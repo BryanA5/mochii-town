@@ -305,8 +305,10 @@ function onFriend(c: Client, m: Extract<ClientMsg, { t: 'friend' }>) {
   }
   const other = social.uidOfFid(String(m.to));
   if (!other) return;
-  if (m.op === 'accept') social.accept(me, other);
-  else if (m.op === 'decline') social.decline(me, other);
+  // the one who asked hears the answer (if connected)
+  const asker = byUser(other), myName = c.p.name;
+  if (m.op === 'accept') { if (social.accept(me, other) && asker) send(asker, { t: 'notice', msg: `${myName} aceptó tu solicitud de amistad.` }); }
+  else if (m.op === 'decline') { social.decline(me, other); if (asker) send(asker, { t: 'notice', msg: `${myName} rechazó tu solicitud de amistad.` }); }
   else if (m.op === 'remove') social.unfriend(me, other);
   sendSocial(me); sendSocial(other);
 }
@@ -357,6 +359,7 @@ wss.on('connection', (ws) => {
     let m: ClientMsg;
     try { m = JSON.parse(String(raw)); } catch { return; }
     if (m.t === 'hello') void onHello(c, m);
+    else if (m.t === 'getSocial') { if (c.userId) sendSocial(c.userId); }
     else if (m.t === 'move') onMove(c, m);
     else if (m.t === 'chat') onChat(c, m);
     else if (m.t === 'look') onLook(c, m);
@@ -401,6 +404,6 @@ setInterval(() => {
   if (list.length) broadcast({ t: 'moves', list });
 }, 100);
 
-for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { social.flush(); process.exit(0); });
+for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { void social.flush().finally(() => process.exit(0)); });
 
 http.listen(PORT, () => console.log(`Mochii Town server en ws://localhost:${PORT}${REQUIRE_AUTH ? ' (requiere cuenta)' : ''}`));

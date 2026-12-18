@@ -1021,6 +1021,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // ---- render: integer device pixels per world pixel => crisp, no shimmer
     dpr = fitCanvas(canvas, window.innerWidth, window.innerHeight);
     const W = canvas.width, H = canvas.height;
+    // until the server says where we are, nothing: no flash of the spawn point before the real place
+    if (!myId) { ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, W, H); raf = requestAnimationFrame(frame); return; }
     // the camera follows the player; at the map's edges it stops and the player walks on to the edge
     const minScale = Math.max(1, Math.ceil(Math.sqrt((W * H) / MAX_VIEW_AREA)), Math.ceil(W / WORLD_W), Math.ceil(H / WORLD_H));
     const zm = Math.max(1, Math.ceil(minScale / dpr - 1e-9));

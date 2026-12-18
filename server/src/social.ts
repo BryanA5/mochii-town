@@ -5,6 +5,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 import { DEFAULT_APPEARANCE, type Appearance } from '../../shared/src/character.ts';
 
 export interface Profile {
@@ -24,7 +25,27 @@ const FILE = new URL('social.json', DIR);
 /** Friends per account at most (the list stays light). */
 export const MAX_FRIENDS = 200;
 
-const users: Record<string, Profile> = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
+/**
+ * With SUPABASE_SERVICE_ROLE_KEY (server only, never the client) everything is also kept in Supabase
+ * (table social_state, one row): Render's disk is wiped on every restart and deploy.
+ */
+const dbUrl = process.env.VITE_SUPABASE_URL, dbKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const db = dbUrl && dbKey ? createClient(dbUrl, dbKey, { auth: { persistSession: false } }) : null;
+async function loadUsers(): Promise<Record<string, Profile>> {
+  if (db) {
+    const { data, error } = await db.from('social_state').select('data').eq('id', 1).maybeSingle();
+    if (error) console.error('social: no se pudo leer Supabase:', error.message);
+    else if (data?.data) return data.data as Record<string, Profile>;
+  }
+  return existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
+}
+const users: Record<string, Profile> = await loadUsers();
+console.log(`social: ${Object.keys(users).length} cuentas (${db ? 'Supabase' : 'archivo local'})`);
+function saveDb(): Promise<void> {
+  if (!db) return Promise.resolve();
+  return Promise.resolve(db.from('social_state').upsert({ id: 1, data: users, updated_at: new Date().toISOString() })
+    .then(({ error }) => { if (error) console.error('social: no se pudo guardar en Supabase:', error.message); }));
+}
 const byFid = new Map<string, string>();
 for (const [uid, p] of Object.entries(users)) byFid.set(p.fid, uid);
 
@@ -38,13 +59,15 @@ function save() {
     const tmp = new URL('social.json.tmp', DIR);
     writeFileSync(tmp, JSON.stringify(users));
     renameSync(tmp, FILE);
+    void saveDb();
   }, 500);
 }
-export function flush() {
-  if (!saveTimer) return;
+export function flush(): Promise<void> {
+  if (!saveTimer) return Promise.resolve();
   clearTimeout(saveTimer); saveTimer = null;
   mkdirSync(DIR, { recursive: true });
   writeFileSync(FILE, JSON.stringify(users));
+  return saveDb();
 }
 
 export const fidOf = (uid: string) => createHash('sha256').update('ht-friend:' + uid).digest('hex').slice(0, 16);

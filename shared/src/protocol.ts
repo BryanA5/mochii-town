@@ -44,6 +44,7 @@ export interface FriendInfo {
 
 export type ClientMsg =
   /** at: where this player was when they left (their character doesn't always start at the spawn point). */
+  | { t: 'getSocial' }
   | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number] }
   | { t: 'move'; x: number; y: number; anim: Anim; hf?: boolean; g?: number; ex?: Expression | null }
   | { t: 'look'; name: string; appearance: Appearance }

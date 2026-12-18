@@ -28,7 +28,10 @@ const MELODY = [72, 74, 76, 79, 81, 84];
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
-/** Phones and tablets: fewer voices and a shorter reverb, so the audio thread keeps up. */
+/**
+ * Phones and tablets: the whole loop (one minute) is made once ahead of time and played as a
+ * recording, so the audio never stutters while the game draws. Computers play it live.
+ */
 const LITE = matchMedia('(pointer: coarse)').matches;
 
 export class Music {
@@ -74,6 +77,7 @@ export class Music {
     master.gain.value = 0;
     master.gain.setTargetAtTime(this.gainFor(this.vol), ctx.currentTime, 1.5); // fade in
     this.master = master;
+    if (LITE) { master.connect(ctx.destination); void this.prerender(ctx, master); return; }
     // warm: the highs rolled off, like an old recording
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass'; tone.frequency.value = 2600; tone.Q.value = 0.3;
@@ -81,24 +85,58 @@ export class Music {
     master.connect(ctx.destination);
     // a long, soft reverb (made from decaying noise)
     const verb = ctx.createConvolver();
-    verb.buffer = this.impulse(ctx, LITE ? 2.5 : 4.5);
+    verb.buffer = this.impulse(ctx, 4.5);
     const wet = ctx.createGain(); wet.gain.value = 0.55;
     verb.connect(wet).connect(tone);
     this.dry = ctx.createGain(); this.dry.gain.value = 0.75;
     this.dry.connect(tone);
     this.dry.connect(verb);
     this.vinyl(ctx, tone);
+    this.nctx = ctx;
     this.nextTime = ctx.currentTime + 0.3;
     this.step = 0;
     this.timer = window.setInterval(() => this.schedule(), 400);
     this.schedule();
   }
   private dry: GainNode | null = null;
+  /** The context notes are made in: the live one, or the offline one while pre-rendering. */
+  private nctx: BaseAudioContext | null = null;
+
+  /** Makes one full round of the music offline, then loops it (its reverb tail wraps to the start). */
+  private async prerender(ctx: AudioContext, out: AudioNode) {
+    const sr = ctx.sampleRate, steps = CHORDS.length * BEATS_PER_CHORD, loop = steps * BEAT, tail = 5;
+    const off = new OfflineAudioContext(2, Math.ceil(sr * (loop + tail)), sr);
+    const tone = off.createBiquadFilter();
+    tone.type = 'lowpass'; tone.frequency.value = 2600; tone.Q.value = 0.3;
+    tone.connect(off.destination);
+    const verb = off.createConvolver();
+    verb.buffer = this.impulse(off, 4.5);
+    const wet = off.createGain(); wet.gain.value = 0.55;
+    verb.connect(wet).connect(tone);
+    const dry = off.createGain(); dry.gain.value = 0.75;
+    dry.connect(tone); dry.connect(verb);
+    this.nctx = off; this.dry = dry;
+    for (let s = 0; s < steps; s++) this.beat(s, s * BEAT);
+    this.nctx = null; this.dry = null;
+    const r = await off.startRendering();
+    if (this.ctx !== ctx) return; // stopped meanwhile
+    const n = Math.floor(sr * loop), buf = ctx.createBuffer(2, n, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = r.getChannelData(ch), o = buf.getChannelData(ch);
+      o.set(d.subarray(0, n));
+      for (let i = n; i < d.length; i++) o[i - n] += d[i];
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    src.connect(out);
+    this.vinyl(ctx, out);
+    src.start();
+  }
 
   stop() {
     clearInterval(this.timer);
     void this.ctx?.close();
-    this.ctx = null; this.master = null; this.dry = null;
+    this.ctx = null; this.master = null; this.dry = null; this.nctx = null;
     this.listeners.clear();
   }
 
@@ -141,7 +179,7 @@ export class Music {
 
   /** One felt-piano note: a soft hammer, a few harmonics, a long fading tail. */
   private note(midi: number, t: number, vel: number, len: number) {
-    const ctx = this.ctx, out = this.dry;
+    const ctx = this.nctx, out = this.dry;
     if (!ctx || !out) return;
     t = Math.max(t, ctx.currentTime);
     const f = hz(midi);
@@ -159,8 +197,7 @@ export class Music {
     const parts: [OscillatorType, number, number, number][] = [
       ['sine', 1, 1, 0], ['sine', 1, 0.5, 4], ['triangle', 2, 0.22, -3], ['sine', 3, 0.08, 2], ['sine', 4, 0.04, 0],
     ];
-    if (LITE) len = Math.min(len, 3);
-    for (const [type, mul, amp, cents] of LITE ? parts.slice(0, 3) : parts) {
+    for (const [type, mul, amp, cents] of parts) {
       const o = ctx.createOscillator();
       o.type = type; o.frequency.value = f * mul; o.detune.value = cents;
       const a = ctx.createGain(); a.gain.value = amp;
@@ -169,7 +206,7 @@ export class Music {
     }
   }
 
-  private impulse(ctx: AudioContext, secs: number) {
+  private impulse(ctx: BaseAudioContext, secs: number) {
     const n = Math.floor(ctx.sampleRate * secs), buf = ctx.createBuffer(2, n, ctx.sampleRate);
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);

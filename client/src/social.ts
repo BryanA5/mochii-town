@@ -274,10 +274,12 @@ export function socialUI(api: SocialApi) {
       dropGift(m.from);
     } else if (m.t === 'giftEnd') {
       offerTo = null;
-      if (m.result === 'declined') {
-        notes.push({ id: ++noteId, text: `${m.name || 'El jugador'} rechazó tu objeto.` });
+      const who = m.name || 'El jugador';
+      const text = m.result === 'declined' ? `${who} rechazó tu objeto.` : m.result === 'accepted' ? `${who} aceptó tu objeto.` : m.result === 'expired' ? `${who} no respondió a tu objeto.` : '';
+      if (text) {
+        notes.push({ id: ++noteId, text });
         markFresh('n:' + noteId);
-        api.log(`${m.name || 'El jugador'} rechazó tu objeto.`);
+        api.log(text);
         changed();
       }
       renderCard();
@@ -303,7 +305,7 @@ export function socialUI(api: SocialApi) {
     toggleFriends(show?: boolean) {
       const on = show ?? fpanel.classList.contains('hidden');
       fpanel.classList.toggle('hidden', !on);
-      if (on) { search.value = ''; renderFriends(); }
+      if (on) { search.value = ''; renderFriends(); if (api.hasAccount) api.send({ t: 'getSocial' }); }
       return on;
     },
   };

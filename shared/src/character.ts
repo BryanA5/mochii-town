@@ -160,6 +160,9 @@ export interface Appearance {
   /** The head's own color (null = the skin's) and its outline (null = automatic). */
   headC: string | null;
   headO: string | null;
+  /** Animal ears' own color and outline (null = the head's color). */
+  earC: string | null;
+  earO: string | null;
   /** Markings painted on the head, from the bottom layer up. */
   marks: Mark[];
   brows: { id: number; c: string };
@@ -193,7 +196,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   v: 3,
   skin: '#ffe6df',
   eyes: { id: 0, iris: '#5e5468', white: '#ffffff', lashes: '#000000', look: 0, idL: null, irisL: null, whiteL: null, lookL: null },
-  headC: null, headO: null, marks: [],
+  headC: null, headO: null, earC: null, earO: null, marks: [],
   brows: { id: 0, c: '#b79aa2' },
   mouth: { id: 0 },
   blush: { on: false, c: '#ffb3c1' },
@@ -250,6 +253,8 @@ export function sanitizeAppearance(raw: unknown): Appearance {
     },
     headC: isHex(a.headC) ? hex(a.headC, '') : null,
     headO: isHex(a.headO) ? hex(a.headO, '') : null,
+    earC: isHex(a.earC) ? hex(a.earC, '') : null,
+    earO: isHex(a.earO) ? hex(a.earO, '') : null,
     marks: (Array.isArray(a.marks) ? a.marks : []).slice(0, MAX_MARKS).map((m: any) => {
       const id = idIn(m?.id, MARKINGS.length);
       return { id, c: markColors({ id, c: Array.isArray(m?.c) ? m.c : [] }) };
@@ -943,7 +948,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   };
   garment(SOCK_ART[app.socks.id - 1], 'socks', seated ? 5.72 : 4.7, 'sockArt'); // under the trousers
   garment(BOTTOM_ART[app.bottom.id - ART_FROM.bottom], 'bottom', seated ? SEATED_Z.bottomArt : 4.8, 'bottomArt');
-  garment(SHOE_ART[app.shoes.id - 1], 'shoes', seated ? 5.8 : 4.9, 'shoeArt'); // over the trousers
+  garment(SHOE_ART[app.shoes.id - 1], 'shoes', seated ? 5.73 : 4.75, 'shoeArt'); // over the socks, under the trousers
   garment(TOP_ART[app.top.id - ART_FROM.top], 'top', 5.5, 'topArt');
   const neckArt = NECK_ART[app.neck.id - ART_FROM.neck];
   if (neckArt) drawArt(neckArt, 'neck', 6, 'neckArt', (x, y) => [pose.bm.nk[0] + x, pose.bm.nk[1] + y]);
@@ -956,8 +961,9 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   // ears (in the head's skin colors): over the head, under the front hair
   const earArt = EAR_ART[app.ears.id - 1];
   if (earArt) {
-    const hc = hexToRgb(app.headC ?? app.skin);
-    const line = app.outlines && (app.headC ? app.headO : app.skinO) ? hexToRgb((app.headC ? app.headO : app.skinO)!) : outlineOf(hc);
+    const hc = hexToRgb(app.earC ?? app.headC ?? app.skin);
+    const own = app.earC ? app.earO : app.headC ? app.headO : app.skinO;
+    const line = app.outlines && own ? hexToRgb(own) : outlineOf(hc);
     const KEYS: Record<string, RGB> = { skin: hc, shade: shadowOf(hc), deep: deepOf(hc), line };
     const idx = earArt.pal.map((k) => b.colorIdx(KEYS[k] ?? hexToRgb(k)));
     earArt.rows.forEach((row, ry) => [...row].forEach((ch, rx) => {

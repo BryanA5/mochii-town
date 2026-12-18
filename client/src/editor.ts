@@ -323,11 +323,26 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
         // ears are painted in the skin's colors: their cards use the player's skin
         // ears: the bare head (in the player's skin) wearing them, the normal ear included
         const inner = slot === 'ears' ? thumb({ ...structuredClone(newCharacter().appearance),
-          skin: a.skin, skinO: a.skinO, headC: a.headC, headO: a.headO, outlines: a.outlines, eyes: a.eyes, ears: a.ears }, CROP.head)
+          skin: a.skin, skinO: a.skinO, headC: a.headC, headO: a.headO, earC: a.earC, earO: a.earO, outlines: a.outlines, eyes: a.eyes, ears: a.ears }, CROP.head)
           : id === 0 ? h('span.x', {}, '∅') : itemCard(slot, a[slot], a.outlines);
         return h('button' + (id === c.appearance[slot].id ? '.on' : ''), { title: st.name, onclick: () => update((x) => apply(x, id)) }, inner);
       }),
     );
+  }
+
+  /** Animal ears: their own color (closed lock: the head's color), and its outline. */
+  function earColorRow() {
+    const A = c.appearance, own = A.earC !== null;
+    const base = () => c.appearance.headC ?? c.appearance.skin;
+    const lock = h('button.lock' + (own ? '' : '.on'), {
+      title: own ? 'Usar el color de la cabeza' : 'Elegir otro color para las orejas',
+      onclick: () => update((a) => { a.earC = own ? null : (a.headC ?? a.skin); if (own) a.earO = null; }),
+    }, own ? '🔓' : '🔒');
+    const outline = own && A.outlines ? outlineInput({
+      get: () => c.appearance.earO, auto: () => autoSkinOutline(c.appearance.earC ?? base()), set: (a, v) => (a.earO = v),
+    }) : null;
+    return lockRow('Color de las orejas', lock,
+      h('div.colors', {}, colorInput(() => c.appearance.earC ?? base(), (a, v) => (a.earC = v), !own), outline));
   }
 
   const DOTS = ['#f59f00', '#339af0', '#51cf66', '#cc5de8', '#ff4d6d', '#63e6be', '#ffe066'];
@@ -615,7 +630,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       const s = sub.accesorios;
       if (s === 'cabeza') rows.push(...itemSection('Accesorios de cabeza', 'head'));
       if (s === 'cuernos') rows.push(...itemSection('Cuernos y orejas de animal', 'horns'));
-      if (s === 'orejas') rows.push(...itemSection('Orejas', 'ears'));
+      if (s === 'orejas') { rows.push(...itemSection('Orejas', 'ears')); if (c.appearance.ears.id) rows.push(earColorRow()); }
       if (s === 'cara') rows.push(...itemSection('Accesorios de cara', 'face'));
       if (s === 'lentes') rows.push(...itemSection('Lentes', 'glasses'));
       if (s === 'cuello') rows.push(...itemSection('Accesorios de cuello', 'neck'));
