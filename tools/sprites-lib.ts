@@ -33,6 +33,12 @@ export const HEAD_ART_DIR = new URL('ropa/cabeza/', ASSETS);
 export const NECK_ART_DIR = new URL('ropa/cuello/', ASSETS);
 export const HORN_ART_DIR = new URL('ropa/cuernos/', ASSETS);
 export const EAR_ART_DIR = new URL('ropa/orejas/', ASSETS);
+/** Socks and shoes: one folder each, a PNG per pose like ropa/piernas (tools/ropa_pies.py draws them from parado). */
+export const SOCK_ART_DIR = new URL('ropa/medias/', ASSETS);
+export const SHOE_ART_DIR = new URL('ropa/calzado/', ASSETS);
+/** Face accessories (masks, marks...) and glasses: one PNG on parado each, head-local like ropa/cabeza. */
+export const FACE_ART_DIR = new URL('ropa/cara/', ASSETS);
+export const GLASSES_ART_DIR = new URL('ropa/lentes/', ASSETS);
 /** Pupil files, in the order the game uses them (gaze directions). */
 export const PUPIL_NAMES = ['centro', 'arriba', 'arriba-derecha', 'derecha', 'abajo-derecha', 'abajo', 'abajo-izquierda', 'izquierda', 'arriba-izquierda'];
 export const GEN_FILE = new URL('../shared/src/poses.gen.ts', import.meta.url);

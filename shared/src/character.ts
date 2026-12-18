@@ -8,7 +8,7 @@ import { hexToRgb, isHex, outlineOf, shadowOf, deepOf, lightOf, mix, type RGB } 
 import { MARKINGS } from './markings.ts';
 import {
   POSE_BITMAPS, HEAD_ROWS, EYE_L as EYE_BOX_L, EYE_R as EYE_BOX_R, NOSE, HAIR_STYLES, BROW_LAYERS, MOUTH_LAYERS, EYE_LAYERS, PUPILS,
-  TOP_ART, BOTTOM_ART, HEAD_ART, NECK_ART, HORN_ART, EAR_ART,
+  TOP_ART, BOTTOM_ART, SOCK_ART, SHOE_ART, HEAD_ART, NECK_ART, HORN_ART, EAR_ART, FACE_ART, GLASSES_ART,
   type PoseBitmap, type FaceLayer, type EyeBox, type ArtStamp,
 } from './poses.gen.ts';
 
@@ -27,8 +27,8 @@ export const ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie'];
 // Catalog
 
 export interface StyleDef { name: string; colors: string[]; slots?: string[] }
-export type ItemSlot = 'hairFront' | 'hairBack' | 'under' | 'top' | 'bottom' | 'shoes' | 'socks' | 'head' | 'face' | 'neck' | 'horns' | 'ears';
-export const ITEM_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'under', 'top', 'bottom', 'shoes', 'socks', 'head', 'face', 'neck', 'horns', 'ears'];
+export type ItemSlot = 'hairFront' | 'hairBack' | 'under' | 'top' | 'bottom' | 'shoes' | 'socks' | 'head' | 'face' | 'glasses' | 'neck' | 'horns' | 'ears';
+export const ITEM_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'under', 'top', 'bottom', 'shoes', 'socks', 'head', 'face', 'glasses', 'neck', 'horns', 'ears'];
 
 const NONE: StyleDef = { name: 'ninguno', colors: [] };
 /** The artist's art as catalog items: one color (white = exactly as drawn). */
@@ -40,6 +40,10 @@ function artStampOf(slot: ItemSlot, id: number): ArtStamp | null {
   if (slot === 'head') return HEAD_ART[id - ART_FROM.head] ?? null;
   if (slot === 'neck') return NECK_ART[id - ART_FROM.neck] ?? null;
   if (slot === 'horns') return HORN_ART[id - 1] ?? null;
+  if (slot === 'socks') return SOCK_ART[id - 1]?.poses.stand ?? null;
+  if (slot === 'shoes') return SHOE_ART[id - 1]?.poses.stand ?? null;
+  if (slot === 'face') return FACE_ART[id - 1] ?? null;
+  if (slot === 'glasses') return GLASSES_ART[id - 1] ?? null;
   return null;
 }
 /** An art palette color marked '!' keeps its drawn color: never tinted (the white of a Christmas hat). */
@@ -81,15 +85,16 @@ export const CATALOG: Record<ItemSlot, StyleDef[]> = {
     NONE,
     ...artItems(BOTTOM_ART, 'Tela'),
   ],
-  /** Shoes and socks: none yet (the artist will draw them). */
-  shoes: [NONE],
-  socks: [NONE],
+  shoes: [NONE, ...artItems(SHOE_ART, 'Color')],
+  socks: [NONE, ...artItems(SOCK_ART, 'Color')],
   head: [
     NONE,
     ...artItems(HEAD_ART, 'Color'),
   ],
   /** Face and neck accessories: none yet besides the artist's (assets/sprites/ropa/cuello). */
-  face: [NONE],
+  face: [NONE, ...artItems(FACE_ART, 'Color')],
+  /** Glasses: apart from face, so glasses and a mask can go together. */
+  glasses: [NONE, ...artItems(GLASSES_ART, 'Color')],
   neck: [NONE, ...artItems(NECK_ART, 'Color')],
   /** Horns and animal ears (assets/sprites/ropa/cuernos): gray art tinted with the player's color. */
   horns: [NONE, ...artItems(HORN_ART, 'Color')],
@@ -136,7 +141,10 @@ export const HAIR_PATTERNS: readonly { name: string; n: number }[] = [
   { name: 'Centro', n: 2 },
   { name: 'Líneas', n: 2 },
   { name: 'Puntas', n: 2 },
+  { name: 'Divisiones horizontales en puntas', n: 4 },
 ];
+/** The order the editor shows the patterns in (new ones go next to their relatives; ids stay). */
+export const HAIR_PATTERN_ORDER = [0, 1, 2, 6, 3, 4, 5];
 export const HAIR_EXTRA = ['#1e90ff', '#32cd32', '#da70d6', '#dc143c', '#7fffd4', '#ffff00'];
 /** The pattern of a hair item (0 for anything else). */
 export const hairPattern = (it: Item) => (Number.isInteger(it.p) && (it.p as number) > 0 && (it.p as number) < HAIR_PATTERNS.length ? (it.p as number) : 0);
@@ -174,6 +182,7 @@ export interface Appearance {
   socks: Item;
   head: Item;
   face: Item;
+  glasses: Item;
   neck: Item;
   horns: Item;
   ears: Item;
@@ -190,7 +199,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   blush: { on: false, c: '#ffb3c1' },
   outlines: false, respawn: false, noEyeShade: false, skinO: null,
   hairFront: none(), hairBack: none(), under: none(), top: none(), bottom: none(), shoes: none(), socks: none(),
-  head: none(), face: none(), neck: none(), horns: none(), ears: none(),
+  head: none(), face: none(), glasses: none(), neck: none(), horns: none(), ears: none(),
 };
 
 const hex = (v: unknown, def: string) => (isHex(v) ? (v.startsWith('#') ? v : '#' + v).toLowerCase() : def);
@@ -268,8 +277,8 @@ export function sanitizeAppearance(raw: unknown): Appearance {
 // Outlines: every color has an automatic outline; with custom outlines on, the player may pick it
 // (skin, hair, clothes, accessories; not the eyes or the face).
 
-/** Slots whose colors can have a custom outline (glasses have none). */
-export const OUTLINE_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'top', 'bottom', 'shoes', 'socks', 'head', 'neck', 'horns'];
+/** Slots whose colors can have a custom outline. */
+export const OUTLINE_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'top', 'bottom', 'shoes', 'socks', 'head', 'face', 'glasses', 'neck', 'horns'];
 /** The custom outline of an item's color i, or null (automatic, or custom outlines off). */
 export function customOutline(app: Appearance, slot: ItemSlot, i: number): string | null {
   return app.outlines && OUTLINE_SLOTS.includes(slot) ? app[slot].o?.[i] ?? null : null;
@@ -645,6 +654,10 @@ function hairRegions(id: number, pat: number) {
       case 3: return Math.abs(x - cx) < width * 0.2 + 0.6 * tri(y, 2) && prog > 0.1 ? 1 : 0; // a color down the middle
       case 4: return prog > 0.18 && ((Math.floor(ang / 0.085) % 4) + 4) % 4 === 0 ? 1 : 0; // thin lines down to the tips
       case 5: return prog + 0.07 * tri(x, 2) > 0.62 ? 1 : 0; // the tips
+      case 6: { // bands from the top of the hair to its tips, with pointed edges
+        const v = Math.min(0.999, Math.max(0, prog));
+        return Math.min(n - 1, Math.max(0, Math.floor(v * n + 0.3 * tri(x, 3))));
+      }
       default: return 0;
     }
   };
@@ -858,7 +871,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   const skinIdx = b.colorIdx(app.skin);
   const shortsIdx = [0, b.colorIdx(SHORTS.W), b.colorIdx(SHORTS.V)];
   const layers: [ItemSlot, (CoverFn | null)[], number][] = [
-    ['socks', COVER_SOCKS, 2], ['bottom', COVER_BOTTOM, 3], ['shoes', COVER_SHOES, 4], ['top', COVER_TOP, 5],
+    ['bottom', COVER_BOTTOM, 3], ['top', COVER_TOP, 5],
   ];
   // the head: its own color, then the marking layers (bottom to top)
   const headIdx = app.headC ? b.colorIdx(app.headC, app.outlines ? app.headO : null) : skinIdx;
@@ -928,10 +941,17 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
     const dx = own ? 0 : pose.hx - stand.hx, dy = own ? 0 : pose.hy - stand.hy;
     drawArt(st, slot, z, g, (x, y) => [x + dx, y + dy]);
   };
+  garment(SOCK_ART[app.socks.id - 1], 'socks', seated ? 5.72 : 4.7, 'sockArt'); // under the trousers
   garment(BOTTOM_ART[app.bottom.id - ART_FROM.bottom], 'bottom', seated ? SEATED_Z.bottomArt : 4.8, 'bottomArt');
+  garment(SHOE_ART[app.shoes.id - 1], 'shoes', seated ? 5.8 : 4.9, 'shoeArt'); // over the trousers
   garment(TOP_ART[app.top.id - ART_FROM.top], 'top', 5.5, 'topArt');
   const neckArt = NECK_ART[app.neck.id - ART_FROM.neck];
   if (neckArt) drawArt(neckArt, 'neck', 6, 'neckArt', (x, y) => [pose.bm.nk[0] + x, pose.bm.nk[1] + y]);
+  // face things and glasses: over the eyes and mouth (z > 7), under the front hair; mirrored with the head
+  const faceArt = FACE_ART[app.face.id - 1];
+  if (faceArt) drawArt(faceArt, 'face', 7.55, 'faceArt', (x, y) => [hx + hm(x), hy + y]);
+  const glassesArt = GLASSES_ART[app.glasses.id - 1];
+  if (glassesArt) drawArt(glassesArt, 'glasses', 7.6, 'glassesArt', (x, y) => [hx + hm(x), hy + y]);
   if (app.hairFront.id) drawHair(b, app.hairFront.id, 'front', hairCols, hairLines, hairPat, hx, hy, hm);
   // ears (in the head's skin colors): over the head, under the front hair
   const earArt = EAR_ART[app.ears.id - 1];

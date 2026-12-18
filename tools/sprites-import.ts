@@ -13,7 +13,7 @@
 // grown from the previous version of the pose (or from parado for new walk frames), then set by
 // the part map (applyParts). A pose without a map gets its arms measured instead (fixArms).
 import { readdirSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs';
-import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, walkFile } from './sprites-lib.ts';
+import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, walkFile } from './sprites-lib.ts';
 import { POSE_BITMAPS } from '../shared/src/poses.gen.ts';
 import { encodePng } from './png.ts';
 import { autoGarment, anchor, looseness, type GarmentConfig, type Part, type Parts, type Pixels, type PoseBody } from './ropa-auto.ts';
@@ -743,6 +743,9 @@ function garments(root: URL, what: string, bodyOf: (p: Out) => PoseBody | null, 
 }
 const topArt = garments(TOP_ART_DIR, 'ropa/torso', torsoBody);
 const bottomArt = garments(BOTTOM_ART_DIR, 'ropa/piernas', legsBody, false);
+// socks and shoes: drawn per pose by tools/ropa_pies.py (missing poses fall back to the automatic clothes)
+const sockArt = garments(SOCK_ART_DIR, 'ropa/medias', legsBody, false);
+const shoeArt = garments(SHOE_ART_DIR, 'ropa/calzado', legsBody, false);
 /** Each pose's neck anchor (top row of the torso and the middle of its first 3 rows): neck accessories follow it. */
 const neckOf = (p: Out): [number, number] => {
   if (p.parts) { const [y, x] = anchor(p.parts); return [x, y]; }
@@ -777,6 +780,9 @@ const headArt = accessories(HEAD_ART_DIR, 'ropa/cabeza', HX, HY);
 const neckArt = accessories(NECK_ART_DIR, 'ropa/cuello', ...NECKS.stand);
 // ropa/cuernos: horns and animal ears, gray (tinted) like ropa/cabeza, head-local
 const hornArt = accessories(HORN_ART_DIR, 'ropa/cuernos', HX, HY);
+// ropa/cara (masks, marks) and ropa/lentes (glasses): gray, tinted, head-local
+const faceArt = accessories(FACE_ART_DIR, 'ropa/cara', HX, HY);
+const glassesArt = accessories(GLASSES_ART_DIR, 'ropa/lentes', HX, HY);
 // ropa/orejas: ears painted with the body's skin colors; the game recolors them with the player's
 // skin like the body, so the palette keeps the names: skin, shade, deep, line
 const EAR_KEYS: Record<string, string> = { [BODY_PAL.b]: 'skin', [BODY_PAL.s]: 'shade', [BODY_PAL.d]: 'deep', [BODY_PAL.o]: 'line' };
@@ -855,14 +861,14 @@ for (const [nm, list] of [['BROW_LAYERS', browLayers], ['MOUTH_LAYERS', mouthLay
 s.push('',
   '/** A piece of the artist\'s art in frame coordinates. rows: index into pal (colors). */',
   'export interface ArtStamp { ox: number; oy: number; rows: string[]; pal: string[] }',
-  '/** Clothes drawn by the artist (assets/sprites/ropa/torso, ropa/piernas): one stamp per pose.',
+  '/** Clothes drawn by the artist (assets/sprites/ropa/torso, piernas, medias, calzado): one stamp per pose.',
   ' *  auto: poses drawn by the automatic clothes from parado.png (not written as PNGs). */',
   'export interface GarmentArt { name: string; poses: Partial<Record<keyof typeof POSE_BITMAPS, ArtStamp>>; auto: string[] }',
-  '/** An accessory drawn on parado.png (ropa/cabeza, cuernos, orejas: head-local; ropa/cuello: relative to the neck anchor nk).',
+  '/** An accessory drawn on parado.png (ropa/cabeza, cuernos, orejas, cara, lentes: head-local; ropa/cuello: relative to the neck anchor nk).',
   ' *  EAR_ART palettes name the skin colors (skin, shade, deep, line): they take the player\'s skin. */',
   'export interface AccessoryArt { name: string; ox: number; oy: number; rows: string[]; pal: string[] }');
 const stampTs = (st: Stamp, ind: string) => `ox: ${st.ox}, oy: ${st.oy}, pal: ${JSON.stringify(st.pal).replace(/"/g, "'").replace(/,/g, ', ')},\n${ind}rows: ${tsRows(st.rows, ind)}`;
-for (const [nm, list] of [['TOP_ART', topArt], ['BOTTOM_ART', bottomArt]] as const) {
+for (const [nm, list] of [['TOP_ART', topArt], ['BOTTOM_ART', bottomArt], ['SOCK_ART', sockArt], ['SHOE_ART', shoeArt]] as const) {
   s.push(`export const ${nm}: GarmentArt[] = [`);
   for (const t of list) {
     s.push(`  {\n    name: '${t.name.replace(/'/g, "\\'")}', auto: ${JSON.stringify(t.auto).replace(/"/g, "'").replace(/,/g, ', ')},\n    poses: {`);
@@ -871,14 +877,14 @@ for (const [nm, list] of [['TOP_ART', topArt], ['BOTTOM_ART', bottomArt]] as con
   }
   s.push('];');
 }
-for (const [nm, list] of [['HEAD_ART', headArt], ['NECK_ART', neckArt], ['HORN_ART', hornArt], ['EAR_ART', earArt]] as const) {
+for (const [nm, list] of [['HEAD_ART', headArt], ['NECK_ART', neckArt], ['HORN_ART', hornArt], ['EAR_ART', earArt], ['FACE_ART', faceArt], ['GLASSES_ART', glassesArt]] as const) {
   s.push(`export const ${nm}: AccessoryArt[] = [`);
   for (const a of list) s.push(`  { name: '${a.name.replace(/'/g, "\\'")}', ${stampTs(a, '    ')} },`);
   s.push('];');
 }
 s.push('');
 writeFileSync(GEN_FILE, s.join('\n'));
-console.log(`poses.gen.ts: ${poses.length} poses (${walkCount} de caminar), ${hairs.length} peinados, ${browLayers.length} cejas, ${mouthLayers.length} bocas, ${eyeLayers.length} ojos, ${pupilLayers.length} pupilas, ${topArt.length} prendas de torso (${topArt.reduce((n, t) => n + t.auto.length, 0)} poses automáticas), ${bottomArt.length} de piernas, ${headArt.length} accesorios de cabeza, ${neckArt.length} de cuello, ${hornArt.length} cuernos u orejas de animal, ${earArt.length} orejas`);
+console.log(`poses.gen.ts: ${poses.length} poses (${walkCount} de caminar), ${hairs.length} peinados, ${browLayers.length} cejas, ${mouthLayers.length} bocas, ${eyeLayers.length} ojos, ${pupilLayers.length} pupilas, ${topArt.length} prendas de torso (${topArt.reduce((n, t) => n + t.auto.length, 0)} poses automáticas), ${bottomArt.length} de piernas, ${sockArt.length} medias, ${shoeArt.length} calzados, ${headArt.length} accesorios de cabeza, ${neckArt.length} de cuello, ${hornArt.length} cuernos u orejas de animal, ${earArt.length} orejas, ${faceArt.length} de cara, ${glassesArt.length} lentes`);
 console.log(`  cabeza de parado: ${HH} filas (${HY} a ${HY + HH - 1}), ${HW} de ancho`);
 for (const h of headInfo) console.log('  ' + h);
 for (const w of warn) console.log('  aviso: ' + w);

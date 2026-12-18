@@ -3,7 +3,7 @@ import { floatingFigure, previewBox } from './preview.ts';
 import { charBar } from './charbar.ts';
 import { getFrame } from './sprites.ts';
 import {
-  renderCharacter, markColors, MAX_MARKS, GAZES, CATALOG, HAIR_PATTERNS, hairPattern, EYE_STYLES, BROW_STYLES, MOUTH_STYLES, itemColors, OUTLINE_SLOTS, autoOutline, autoSkinOutline, STAND_ROWS, ANCHOR_Y, poseHead,
+  renderCharacter, markColors, MAX_MARKS, GAZES, CATALOG, HAIR_PATTERNS, HAIR_PATTERN_ORDER, hairPattern, EYE_STYLES, BROW_STYLES, MOUTH_STYLES, itemColors, OUTLINE_SLOTS, autoOutline, autoSkinOutline, STAND_ROWS, ANCHOR_Y, poseHead,
   type Anim, type Appearance, type ItemSlot,
 } from '../../shared/src/character.ts';
 import { MARKINGS } from '../../shared/src/markings.ts';
@@ -345,7 +345,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     // hair: the color patterns (one color for all, or several by regions), as cards of the hairstyle itself
     if (it.id && slot === 'hairFront') {
       out.push(h('div.subhead', {}, 'Patrón de color'),
-        h('div.igrid.patgrid', {}, ...HAIR_PATTERNS.map((pt, p) => {
+        h('div.igrid.patgrid', {}, ...HAIR_PATTERN_ORDER.map((p) => { const pt = HAIR_PATTERNS[p];
           const item: Appearance[ItemSlot] = { ...structuredClone(it), p };
           item.c = itemColors(slot, item);
           if (!p) delete item.p;
@@ -611,12 +611,13 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       if (s === 'calzado') rows.push(...itemSection('Calzado', 'shoes'));
       if (s === 'medias') rows.push(...itemSection('Medias', 'socks'));
     } else if (tab === 'accesorios') {
-      rows.push(subTabs('accesorios', ['cabeza', 'cuernos', 'orejas', 'cara', 'cuello']));
+      rows.push(subTabs('accesorios', ['cabeza', 'cuernos', 'orejas', 'cara', 'lentes', 'cuello']));
       const s = sub.accesorios;
       if (s === 'cabeza') rows.push(...itemSection('Accesorios de cabeza', 'head'));
       if (s === 'cuernos') rows.push(...itemSection('Cuernos y orejas de animal', 'horns'));
       if (s === 'orejas') rows.push(...itemSection('Orejas', 'ears'));
       if (s === 'cara') rows.push(...itemSection('Accesorios de cara', 'face'));
+      if (s === 'lentes') rows.push(...itemSection('Lentes', 'glasses'));
       if (s === 'cuello') rows.push(...itemSection('Accesorios de cuello', 'neck'));
     }
     panel.replaceChildren(...rows.filter((r): r is HTMLElement => !!r));
