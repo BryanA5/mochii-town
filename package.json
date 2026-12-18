@@ -11,6 +11,7 @@
     "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm run start -w server",
+    "publicar": "npm run typecheck && git add -A && git commit -m \"Actualizacion\" && git push",
     "typecheck": "tsc -p client --noEmit && tsc -p server --noEmit",
     "sprites": "node tools/preview-sprites.ts 6",
     "sprites:import": "node tools/sprites-import.ts",
