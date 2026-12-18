@@ -85,28 +85,24 @@ function settingsModal() {
       h('h2', {}, 'Ajustes'),
       h('div.small', {}, 'Cuenta'),
       h('div', {}, session?.user.email ?? ''),
-      h('div.small', {}, 'Conectado con ' + (session?.user.app_metadata?.provider === 'google' ? 'Google' : session?.user.app_metadata?.provider ?? '—')),
+      h('div.small', {}, 'Conectado con ' + (session?.user.app_metadata?.provider === 'google' ? 'Google' : session?.user.app_metadata?.provider === 'discord' ? 'Discord' : session?.user.app_metadata?.provider === 'twitch' ? 'Twitch' : session?.user.app_metadata?.provider ?? '—')),
       h('div.small', {}, 'Personajes guardados: ' + characters.length + ' / ' + MAX_CHARACTERS),
       h('button.btn', { onclick: close }, 'Cerrar'),
     ),
   );
 }
 
-/** Sign-in providers. Only Google works for now; the others are shown as "Próximamente". */
-const PROVIDERS: { id: 'google' | 'discord' | 'twitch' | 'facebook' | 'twitter'; name: string; bg: string; icon: string; ready: boolean }[] = [
+/** Sign-in providers. Google, Discord and Twitch (each must be enabled in Supabase). */
+const PROVIDERS: { id: 'google' | 'discord' | 'twitch'; name: string; bg: string; icon: string; ready: boolean }[] = [
   { id: 'google', name: 'Google', bg: '#fff', ready: true, icon:
     '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/>' +
     '<path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/>' +
     '<path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/>' +
     '<path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/>' },
-  { id: 'discord', name: 'Discord', bg: '#5865f2', ready: false, icon:
+  { id: 'discord', name: 'Discord', bg: '#5865f2', ready: true, icon:
     '<path fill="#fff" d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15 15 0 0 0-5.8 0l-.5-1a17 17 0 0 0-4.2 1.3C1.7 9.3 1 13.2 1.3 17a17 17 0 0 0 5.1 2.6l1.1-1.7a11 11 0 0 1-1.7-.8l.4-.3a12 12 0 0 0 11.6 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.7a17 17 0 0 0 5.1-2.6c.4-4.4-.7-8.3-3.1-11.7zM8.7 14.7c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/>' },
-  { id: 'twitch', name: 'Twitch', bg: '#9146ff', ready: false, icon:
+  { id: 'twitch', name: 'Twitch', bg: '#9146ff', ready: true, icon:
     '<path fill="#fff" d="M4 2 2.5 6v13h5v3h3l3-3h4l5-5V2zm16 11-3 3h-5l-3 3v-3H5V4h15zM15 7h2v5h-2zm-5 0h2v5h-2z"/>' },
-  { id: 'facebook', name: 'Facebook', bg: '#3b5998', ready: false, icon:
-    '<path fill="#fff" d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.3V10H7v4h3v8h4v-8h3l.5-4H14V8.6c0-.4.3-.6.6-.6z"/>' },
-  { id: 'twitter', name: 'X (Twitter)', bg: '#111', ready: false, icon:
-    '<path fill="#fff" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.5z"/>' },
 ];
 
 /**
@@ -123,7 +119,7 @@ function authModal(mode: 'login' | 'signup' = 'login') {
       const { error } = await supabase.auth.signInWithOAuth({ provider: p.id, options: { redirectTo: location.origin + location.pathname } });
       if (error) err.textContent = 'No se pudo abrir el inicio de sesión: ' + error.message;
     };
-    const list = (mode === 'login' ? PROVIDERS : PROVIDERS.filter((p) => p.id !== 'facebook')).map((p) => {
+    const list = PROVIDERS.map((p) => {
       const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       ic.setAttribute('viewBox', '0 0 24 24');
       ic.innerHTML = p.icon;
