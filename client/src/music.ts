@@ -28,6 +28,9 @@ const MELODY = [72, 74, 76, 79, 81, 84];
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
+/** Phones and tablets: fewer voices and a shorter reverb, so the audio thread keeps up. */
+const LITE = matchMedia('(pointer: coarse)').matches;
+
 export class Music {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -64,7 +67,8 @@ export class Music {
     if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
-    const ctx = new AC();
+    // "playback": a bigger audio buffer, so a busy phone does not stutter
+    const ctx = new AC({ latencyHint: 'playback' });
     this.ctx = ctx;
     const master = ctx.createGain();
     master.gain.value = 0;
@@ -77,7 +81,7 @@ export class Music {
     master.connect(ctx.destination);
     // a long, soft reverb (made from decaying noise)
     const verb = ctx.createConvolver();
-    verb.buffer = this.impulse(ctx, 4.5);
+    verb.buffer = this.impulse(ctx, LITE ? 2.5 : 4.5);
     const wet = ctx.createGain(); wet.gain.value = 0.55;
     verb.connect(wet).connect(tone);
     this.dry = ctx.createGain(); this.dry.gain.value = 0.75;
@@ -86,7 +90,7 @@ export class Music {
     this.vinyl(ctx, tone);
     this.nextTime = ctx.currentTime + 0.3;
     this.step = 0;
-    this.timer = window.setInterval(() => this.schedule(), 200);
+    this.timer = window.setInterval(() => this.schedule(), 400);
     this.schedule();
   }
   private dry: GainNode | null = null;
@@ -102,7 +106,7 @@ export class Music {
   private schedule() {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
-    while (this.nextTime < ctx.currentTime + 1.2) {
+    while (this.nextTime < ctx.currentTime + 2.5) {
       this.beat(this.step, this.nextTime);
       this.nextTime += BEAT;
       this.step++;
@@ -155,7 +159,8 @@ export class Music {
     const parts: [OscillatorType, number, number, number][] = [
       ['sine', 1, 1, 0], ['sine', 1, 0.5, 4], ['triangle', 2, 0.22, -3], ['sine', 3, 0.08, 2], ['sine', 4, 0.04, 0],
     ];
-    for (const [type, mul, amp, cents] of parts) {
+    if (LITE) len = Math.min(len, 3);
+    for (const [type, mul, amp, cents] of LITE ? parts.slice(0, 3) : parts) {
       const o = ctx.createOscillator();
       o.type = type; o.frequency.value = f * mul; o.detune.value = cents;
       const a = ctx.createGain(); a.gain.value = amp;

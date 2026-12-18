@@ -198,36 +198,56 @@ export function socialUI(api: SocialApi) {
   const giftTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   // ---------------- notifications: friend requests, offers of objects, notes
+  // A new one shows first as a toast outside the bell; after FRESH_MS it moves into the bell's list.
+  const FRESH_MS = 15000;
+  const fresh = new Set<string>();
+  function markFresh(key: string) {
+    fresh.add(key);
+    setTimeout(() => { fresh.delete(key); changed(); }, FRESH_MS);
+  }
   const badge = h('span.badge.hidden', {});
-  function renderRequests(): HTMLElement[] {
-    const rows: HTMLElement[] = [];
-    for (const [from, g] of gifts) {
-      const p = api.player(from);
-      rows.push(h('div.nrow.ngift', {},
-        p ? faceCircle(p.appearance) : h('span.fface', {}),
-        h('div.nmid', {}, h('b', {}, g.name), h('span', {}, `te quiere dar ${foodName(g.food)}`)),
-        h('img.nfood.pixel', { src: foodUrl(g.food), alt: '' }),
-        h('div.nbtns', {},
-          h('button.nyes', { onclick: () => { api.send({ t: 'giftAnswer', from, ok: true }); dropGift(from); } }, 'Aceptar'),
-          h('button.nno', { onclick: () => { api.send({ t: 'giftAnswer', from, ok: false }); dropGift(from); } }, 'Rechazar')),
-      ));
-    }
-    for (const n of notes) rows.push(h('div.nrow.nnote', {},
+  const toasts = h('div.toasts', {});
+  function giftRow(from: string, g: { name: string; food: string }) {
+    const p = api.player(from);
+    return h('div.nrow.ngift', {},
+      p ? faceCircle(p.appearance) : h('span.fface', {}),
+      h('div.nmid', {}, h('b', {}, g.name), h('span', {}, `te quiere dar ${foodName(g.food)}`)),
+      h('img.nfood.pixel', { src: foodUrl(g.food), alt: '' }),
+      h('div.nbtns', {},
+        h('button.nyes', { onclick: () => { api.send({ t: 'giftAnswer', from, ok: true }); dropGift(from); } }, 'Aceptar'),
+        h('button.nno', { onclick: () => { api.send({ t: 'giftAnswer', from, ok: false }); dropGift(from); } }, 'Rechazar')),
+    );
+  }
+  function noteRow(n: { id: number; text: string }) {
+    return h('div.nrow.nnote', {},
       h('div.nmid', {}, h('span', {}, n.text)),
-      h('button.nclose', { title: 'Quitar', onclick: () => { notes.splice(notes.findIndex((x) => x.id === n.id), 1); changed(); } }, icon('close'))));
-    rows.push(...data.requests.map((r) => h('div.nrow', {},
+      h('button.nclose', { title: 'Quitar', onclick: () => { notes.splice(notes.findIndex((x) => x.id === n.id), 1); changed(); } }, icon('close')));
+  }
+  function reqRow(r: (typeof data.requests)[number]) {
+    return h('div.nrow', {},
       faceCircle(r.appearance),
       h('div.nmid', {}, h('b', {}, r.name), h('span', {}, 'quiere ser tu amigo')),
       h('button.nyes', { onclick: () => api.send({ t: 'friend', op: 'accept', to: r.fid }) }, 'Aceptar'),
-      h('button.nno', { onclick: () => api.send({ t: 'friend', op: 'decline', to: r.fid }) }, 'Rechazar'),
-    )));
+      h('button.nno', { onclick: () => api.send({ t: 'friend', op: 'decline', to: r.fid }) }, 'Rechazar'));
+  }
+  /** Rows for the bell (wantFresh false) or for the toasts (true). */
+  function rowsOf(wantFresh: boolean): HTMLElement[] {
+    const rows: HTMLElement[] = [];
+    for (const [from, g] of gifts) if (fresh.has('g:' + from) === wantFresh) rows.push(giftRow(from, g));
+    for (const n of notes) if (fresh.has('n:' + n.id) === wantFresh) rows.push(noteRow(n));
+    for (const r of data.requests) if (fresh.has('r:' + r.fid) === wantFresh) rows.push(reqRow(r));
+    return rows;
+  }
+  function renderRequests(): HTMLElement[] {
+    const rows = rowsOf(false);
     return rows.length ? rows : [h('div.muted', {}, 'No tienes notificaciones.')];
   }
-  /** The badge and an open notifications popup follow every change. */
+  /** The badge, the toasts and an open notifications popup follow every change. */
   function changed() {
-    const n = data.requests.length + gifts.size + notes.length;
+    const n = rowsOf(false).length;
     badge.textContent = String(n);
     badge.classList.toggle('hidden', !n);
+    toasts.replaceChildren(...rowsOf(true));
     onRequests?.();
   }
   function dropGift(from: string) {
@@ -241,9 +261,14 @@ export function socialUI(api: SocialApi) {
     if (m.t === 'gift') {
       gifts.set(m.from, { name: m.name, food: m.food, until: Date.now() + m.ms });
       clearTimeout(giftTimers.get(m.from));
-      // the request goes away by itself when its time is up
-      giftTimers.set(m.from, setTimeout(() => dropGift(m.from), m.ms));
-      api.log(`${m.name} te quiere dar ${foodName(m.food)} (mira las notificaciones).`);
+      markFresh('g:' + m.from);
+      // the offer goes away by itself when its time is up; a note stays in the bell
+      giftTimers.set(m.from, setTimeout(() => {
+        dropGift(m.from);
+        notes.push({ id: ++noteId, text: `${m.name} quiso darte ${foodName(m.food)}.` });
+        changed();
+      }, m.ms));
+      api.log(`${m.name} te quiere dar ${foodName(m.food)}.`);
       changed();
     } else if (m.t === 'giftGone') {
       dropGift(m.from);
@@ -251,19 +276,19 @@ export function socialUI(api: SocialApi) {
       offerTo = null;
       if (m.result === 'declined') {
         notes.push({ id: ++noteId, text: `${m.name || 'El jugador'} rechazó tu objeto.` });
+        markFresh('n:' + noteId);
         api.log(`${m.name || 'El jugador'} rechazó tu objeto.`);
         changed();
       }
       renderCard();
     }
   }
-
   /** Called on every 'social' message: friends, requests, blocks. */
   let onRequests: (() => void) | null = null;
   function setData(d: Extract<ServerMsg, { t: 'social' }>) {
     const before = new Set(data.requests.map((r) => r.fid));
     data = d;
-    for (const r of d.requests) if (!before.has(r.fid)) api.log(`${r.name} quiere ser tu amigo (mira las notificaciones).`);
+    for (const r of d.requests) if (!before.has(r.fid)) { markFresh('r:' + r.fid); api.log(`${r.name} quiere ser tu amigo.`); }
     renderFriends();
     renderCard();
     changed();
@@ -271,7 +296,7 @@ export function socialUI(api: SocialApi) {
   renderFriends();
 
   return {
-    card, fpanel, badge,
+    card, fpanel, badge, toasts,
     select, renderCard, renderFriends, renderRequests, setData, isHidden, onGift,
     get selected() { return selected; },
     set onRequests(fn: (() => void) | null) { onRequests = fn; },

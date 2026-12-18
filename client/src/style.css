@@ -575,3 +575,16 @@ img.logo { display: block; image-rendering: auto; user-select: none; }
 .nrow.ngift { flex-wrap: wrap; }
 .ngift .nfood { width: 30px; height: 34px; }
 .ngift .nbtns { flex-basis: 100%; display: flex; justify-content: flex-end; gap: 6px; }
+
+/* ---------------- notifications that just arrived: outside the bell for 15 s */
+.toasts { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 16px)); display: flex; flex-direction: column; gap: 6px; z-index: 15; pointer-events: none; }
+.toasts .nrow { pointer-events: auto; background: #fff; color: #222; border-radius: 8px; box-shadow: 0 4px 16px #0007; padding: 8px 10px; animation: toastin .25s ease-out; }
+@keyframes toastin { from { opacity: 0; transform: translateY(-8px); } }
+@media (max-height: 500px) {
+  .toasts { top: 6px; width: min(320px, calc(100vw - 260px)); }
+  /* sideways phones: the pose buttons go under the top icons, smaller */
+  .actions { top: 48px; bottom: auto; transform: none; gap: 3px; }
+  .abtn { width: 38px; height: 38px; padding: 1px; border-radius: 6px; }
+  .abtn canvas { width: 32px; height: 34px; }
+  .abtn img { width: 22px; height: 27px; }
+}
