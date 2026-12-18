@@ -1,0 +1,24 @@
+{
+  "name": "mochii-town",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=23.6" },
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "typecheck": "tsc -p client --noEmit && tsc -p server --noEmit",
+    "sprites": "node tools/preview-sprites.ts 6",
+    "sprites:import": "node tools/sprites-import.ts",
+    "sprites:export": "node tools/sprites-export.ts",
+    "map:import": "node tools/map-import.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "typescript": "^5.6.0"
+  }
+}

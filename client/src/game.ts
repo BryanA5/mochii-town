@@ -1,0 +1,1290 @@
+import { h, toast } from './dom.ts';
+import { Animator, Blinker, drawCharacter, drawCharacterOutline, fitCanvas, gazeToward, getFrame, headCenterOf, headTopOf } from './sprites.ts';
+import { expressionBar } from './expressions.ts';
+import { socialUI } from './social.ts';
+import { faceIcon } from './charbar.ts';
+import { drawText, textUnits, wrapText, FONT_LINE, FONT_TOP } from './pixelfont.ts';
+import { loadMap, spriteFrame, garlandPieces, bulbOn, isTree, opaqueAt, type Light, type MapArt, type MapSprite } from './mapArt.ts';
+import { Lighting, lightsOn } from './lighting.ts';
+import { Snow } from './snow.ts';
+import { Music } from './music.ts';
+import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
+import { MAP_OBJECTS, type MapObject } from '../../shared/src/map.gen.ts';
+import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
+import { feetBlocked, SPAWN_POINT, WORLD_W, WORLD_H } from '../../shared/src/world.ts';
+import { CHAT_MAX, WALK_SPEED, RUN_SPEED, TAKE_REACH, type ClientMsg, type PlayerState, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
+import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
+import type { Character } from './store.ts';
+
+/** A message over the head. w: a whisper (pink). until: when it is gone (it fades just before). */
+interface Bubble { text: string; w: boolean; until: number }
+/** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
+/** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
+interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz }
+/** Each message stays over the head this long; at most this many are stacked. */
+const BUBBLE_MS = 10000, BUBBLE_MAX = 3, BUBBLE_FADE = 600;
+/** Adds a message to a player's stack (the oldest goes when there are already 3). */
+function pushBubble(who: { bubbles?: Bubble[] }, text: string, w: boolean) {
+  const now = performance.now();
+  const list = (who.bubbles ?? []).filter((b) => b.until > now);
+  list.push({ text, w, until: now + BUBBLE_MS });
+  who.bubbles = list.slice(-BUBBLE_MAX);
+}
+type Typing = '' | 'l' | 'w';
+/** A chat panel line. name/id: the other person (clicking the name opens their card). tab: 'local' or a whisper tab (the other person's id). */
+interface Line { time: string; pre: string; name: string; id: string; text: string; cls: string; tab: string }
+/** At the farthest zoom-out, at most this many world pixels on screen (about 1024x640). */
+const MAX_VIEW_AREA = 1024 * 640;
+
+/**
+ * editInGame: opens the editor over the game (the swap list's pencil). It gets the character being
+ * played and how to put another one (or a changed one) into the game; returns when it closes.
+ */
+interface GameHooks {
+  onExit: () => void;
+  characters: () => Character[];
+  onSwitch: (c: Character) => void;
+  editInGame: (playing: () => Character, use: (c: Character) => void) => Promise<void>;
+}
+/** Where this player was (to come back there next time, unless the character always starts at the spawn point). */
+const POS_KEY = 'ht.pos';
+
+
+const ICON: Record<string, string> = {
+  bell: '<path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm0 19a3 3 0 0 0 3-3H9a3 3 0 0 0 3 3z"/>',
+  swap: '<path d="M4 7h13l-3-3 1.4-1.4L21.8 9l-6.4 6.4L14 14l3-3H4zM20 17H7l3 3-1.4 1.4L2.2 15l6.4-6.4L10 10l-3 3h13z" transform="scale(.9) translate(1.3 1.3)"/>',
+  friends: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM16 20c0-2.5-.8-4.3-2.2-5.6 3.9-.9 8.2 1 8.2 5.6z"/>',
+  gear: '<path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.3-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/>',
+  chat: '<path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4 21l4.6-2.3c1.1.3 2.2.4 3.4.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z"/>',
+  pin: '<path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z"/>',
+  pencil: '<path d="M3 17.2V21h3.8L17.8 10l-3.8-3.8zM20.7 7.1a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/>',
+  search: '<path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/>',
+  speaker: '<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  mute: '<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  exit: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5v-2H6V6h4z"/><path d="M15 7l-1.4 1.4 2.6 2.6H9v2h7.2l-2.6 2.6L15 17l5-5z"/>',
+  chats: '<path d="M9 2C4.6 2 1 4.9 1 8.5c0 1.9 1 3.6 2.7 4.8L2.8 16.5l3.7-1.8c.8.2 1.6.3 2.5.3 4.4 0 8-2.9 8-6.5S13.4 2 9 2z"/><path d="M18.6 8.6c.3.6.4 1.2.4 1.9 0 4.4-4.3 7.6-9.4 7.9 1.3 1.5 3.6 2.6 6.4 2.6.7 0 1.4-.1 2-.2l3 1.5-.7-2.7c1.6-1 2.7-2.6 2.7-4.4 0-2.9-1.8-5.4-4.4-6.6z"/>',
+};
+const svg = (name: string) => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.innerHTML = ICON[name];
+  return s;
+};
+
+const STATUS_LABEL: Record<Status, string> = { online: 'En línea', away: 'Ausente', busy: 'Ocupado' };
+
+/** A small pixel-art icon from rows of letters (a space or a dot = empty). */
+function pixelIcon(rows: string[], colors: Record<string, string>): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = rows[0].length; cv.height = rows.length;
+  const x = cv.getContext('2d')!;
+  rows.forEach((r, y) => [...r].forEach((ch, i) => { if (colors[ch]) { x.fillStyle = colors[ch]; x.fillRect(i, y, 1, 1); } }));
+  return cv;
+}
+/** Over the head while in a menu (the editor over the game, the expressions): a little window. */
+const MENU_ICON = pixelIcon([
+  '.oooooooooo.',
+  'oLLLLLLLLLLo',
+  'oLLLLLLLLLLo',
+  'oDDDDDDDDDDo',
+  'oDLLDLLLLLDo',
+  'oDDDDDDDDDDo',
+  'oDLLDLLLLLDo',
+  'oDDDDDDDDDDo',
+  '.oooooooooo.',
+], { o: '#2a2226', L: '#e9dfd6', D: '#5a4c52' });
+/** Away (a moon) and busy (a red circle), over the name. */
+const STATUS_ICON: Partial<Record<Status, HTMLCanvasElement>> = {
+  away: pixelIcon([
+    '...ooo...',
+    '..oYYo...',
+    '.oYYo....',
+    'oYYo.....',
+    'oYYo.....',
+    'oYYo...o.',
+    '.oYYoooYo',
+    '..oYYYYo.',
+    '...oooo..',
+  ], { o: '#5b3b06', Y: '#ffc53d' }),
+  busy: pixelIcon([
+    '..ooo..',
+    '.oRRRo.',
+    'oRRRRRo',
+    'oRWWWRo',
+    'oRRRRRo',
+    '.oRRRo.',
+    '..ooo..',
+  ], { o: '#5c0b0b', R: '#e03131', W: '#ffffff' }),
+};
+
+export function startGame(root: HTMLElement, meIn: Character, token: string | undefined, hooks: GameHooks): () => void {
+  let me = meIn;
+  /** The map's images load once; until then only the characters are drawn. */
+  let map: MapArt | null = null;
+  /** Falling snow, fallen flakes and footprints (only on this screen). */
+  let snow: Snow | null = null;
+  loadMap().then((m) => { map = m; snow = new Snow(m.surface); }, (e) => { console.error(e); toast('No se pudo cargar el mapa'); });
+
+  const canvas = h('canvas', {}) as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  /** Only shows connection problems. */
+  const status = h('div.status', {}, 'Conectando…');
+  const input = h('input', { maxlength: CHAT_MAX, placeholder: 'Escribe un mensaje… (Enter)' }) as HTMLInputElement;
+  /** Whispering: who to (the chat bar turns pink until you click the name in it, or go to Local). */
+  let whisperTo: { id: string; name: string } | null = null;
+  const whisperChip = h('span.wchip', {});
+  const chatbar = h('div.chatbar.hidden', {}, svg('chat'), whisperChip, input);
+  /**
+   * The chat panel (the two bubbles button): tabs (Local, and one per whisper conversation) over
+   * the lines "time [name] message", with a scroll bar.
+   */
+  const chatlog = h('div.chatlog', {});
+  const tabbar = h('div.ctabs', {});
+  const chatpanel = h('div.chatpanel.hidden', {}, tabbar, h('div.cbox', {}, chatlog));
+  const lines: Line[] = [];
+  /** Whisper tabs by the other person's id. fresh: a message came while the tab was not open. */
+  const wtabs = new Map<string, { name: string; fresh: boolean }>();
+  let activeTab = 'local';
+  const unread = h('span.unread.hidden', {});
+  const popup = h('div.popup.hidden', {});
+  let zoom = Number(localStorage.getItem('ht.zoom')) || (window.innerWidth < 700 ? 1 : 2);
+  /** Names over everyone (off by default: a name shows when the pointer is over that player, or it is selected). */
+  let showNames = localStorage.getItem('ht.allnames') === 'on';
+  /** The player under the pointer ('me' for your own character). */
+  let hoverId: string | null = null;
+  let myStatus: Status = 'online';
+
+  /** hf: head turned to the other side (H). */
+  /** ex: the face expression shown (null = the character's own face). */
+  const self = { x: SPAWN_POINT.x, y: SPAWN_POINT.y, anim: 'idle' as Anim, hf: false, g: 0, ex: null as Expression | null, bubbles: [] as Bubble[], typing: '' as Typing,
+    /** food: what the hand holds. sleep: /zzz. eating: the eating animation playing (ate: the food is already gone). */
+    food: null as string | null, sleep: false, eating: null as Eating | null, ate: false };
+  /** Map food taken by someone (MAP_OBJECTS index): hidden until it comes back. */
+  const foodGone = new Set<number>();
+  const FOOD_INDEX = new Map<MapObject, number>(MAP_OBJECTS.map((o, i) => [o, i]));
+  const crumbs = new CrumbFx();
+  const myZzz = new Zzz();
+  /**
+   * Double click: the eyes look that way (a world direction) and stay so while walking, turning or
+   * sitting, until another double click or /e.
+   */
+  let lookDir: [number, number] | null = null;
+  /** Day and night: the server's clock minus ours; /hora can fix the time on this screen only. */
+  let clockOffset = 0;
+  let timeOverride: number | null = null;
+  const lighting = new Lighting();
+  const blink = new Blinker();
+  let myId = '';
+  /** Where this player was last time (read before anything saves the new position). */
+  let lastPos: [number, number] | undefined;
+  try { const v = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); if (Array.isArray(v) && v.length === 2) lastPos = [Number(v[0]), Number(v[1])]; } catch { /* none saved */ }
+  const others = new Map<string, Remote>();
+  const social = socialUI({
+    send: (m) => send(m),
+    player: (id) => others.get(id),
+    hasAccount: !!token,
+    whisper: (id, name) => { setWhisper({ id, name }); openChat(); },
+    log: (t) => log(t),
+    held: () => (self.eating && self.ate ? null : self.food),
+  });
+  const keys = new Set<string>();
+
+  const animator = new Animator();
+  /** X: stand -> sit -> lie.  C: lie -> sit -> stand. Each step plays its transition. */
+  const poseDown = () => { self.anim = self.anim === 'sit' ? 'lie' : self.anim === 'lie' ? 'lie' : 'sit'; renderActions(); };
+  const poseUp = () => { self.anim = self.anim === 'lie' ? 'sit' : 'idle'; renderActions(); };
+  const setPose = (a: Anim) => { self.anim = a; renderActions(); };
+
+  // ---------------- UI
+  const statusDot = h('span.sdot', {});
+  const topBtn = (icon: string | HTMLElement, title: string, fn: () => void) =>
+    h('button.ibtn', { title, onclick: (e: Event) => { e.stopPropagation(); fn(); } }, typeof icon === 'string' ? svg(icon) : icon);
+
+  function openPopup(title: string, body: HTMLElement[]) {
+    notifOpen = title === 'Notificaciones';
+    toggleGear(false);
+    popup.replaceChildren(h('div.ptitle', {}, title, h('button.pclose', { onclick: () => popup.classList.add('hidden') }, '✕')), ...body);
+    popup.classList.remove('hidden');
+  }
+  const actionBar = h('div.actions', {});
+  function renderActions() {
+    // from a little above the pose's head down to its feet
+    const crop = (pose: PoseName, x: number): [PoseName, number, number, number, number] => {
+      const y = poseHead(pose)[1] - 4;
+      return [pose, x, y, 52, ANCHOR_Y + 3 - y];
+    };
+    const CROPS = { idle: crop('stand', 13), sit: crop('sit', 13), lie: crop('lie', 19) } as Record<string, [PoseName, number, number, number, number]>;
+    const icon = (anim: Anim, label: string) => {
+      const [pose, x, y, w, hh] = CROPS[anim];
+      const cv = h('canvas.pixel', { width: w, height: hh }) as HTMLCanvasElement;
+      cv.getContext('2d')!.drawImage(getFrame(me.appearance, pose, self.hf), x, y, w, hh, 0, 0, w, hh);
+      const on = self.anim === anim || (anim === 'idle' && (self.anim === 'walk' || self.anim === 'run'));
+      return h('button.abtn' + (on ? '.on' : ''), { title: label, onclick: () => setPose(anim) }, cv);
+    };
+    // turn the head: the head already turned to the other side (what pressing it will do)
+    const [HX, HY] = poseHead('stand');
+    const hc = h('canvas.pixel', { width: 34, height: 30 }) as HTMLCanvasElement;
+    hc.getContext('2d')!.drawImage(getFrame(me.appearance, 'stand', !self.hf), HX - 4, HY - 3, 34, 30, 0, 0, 34, 30);
+    const head = h('button.abtn.headbtn', { title: 'Girar la cabeza (H)', onclick: () => turnHead() }, hc);
+    // eat: only with food in the hand
+    const apple = h('img.pixel', { src: foodUrl('manzana'), alt: '' });
+    const eat = h('button.abtn.eatbtn' + (self.food ? '' : '.off'), { title: self.food ? 'Comer (E)' : 'Comer (E): recoge comida del mapa primero', disabled: !self.food, onclick: () => startEat() }, apple);
+    actionBar.replaceChildren(icon('idle', 'Levantarse (C)'), icon('sit', 'Sentarse (X)'), icon('lie', 'Acostarse (X dos veces)'), head, eat);
+  }
+  renderActions();
+
+  /** Notifications: friend requests, with Aceptar and Rechazar (it stays up to date while open). */
+  let notifOpen = false;
+  const showNotifications = () => { notifOpen = true; social.toggleFriends(false); openPopup('Notificaciones', social.renderRequests()); };
+  social.onRequests = () => { if (notifOpen && !popup.classList.contains('hidden')) showNotifications(); };
+  const bellBtn = topBtn('bell', 'Notificaciones', showNotifications);
+  bellBtn.append(social.badge);
+  const topbar = h('div.topbar', {},
+    bellBtn,
+    topBtn(statusDot, 'Estado', () => openPopup('Estado', (Object.keys(STATUS_LABEL) as Status[]).map((s) =>
+      h('button.prow' + (s === myStatus ? '.on' : ''), { onclick: () => { setStatus(s); autoAway = false; popup.classList.add('hidden'); } },
+        h(`span.sdot.${s}`, {}), STATUS_LABEL[s])))),
+    topBtn('swap', 'Cambiar personaje', () => toggleSwap()),
+    topBtn('friends', 'Amigos', () => { popup.classList.add('hidden'); toggleGear(false); social.toggleFriends(); }),
+    topBtn('gear', 'Menú', () => toggleGear()),
+  );
+  function setStatus(s: Status) {
+    if (s === myStatus) return;
+    myStatus = s; statusDot.className = 'sdot ' + s;
+    send({ t: 'status', st: s });
+  }
+  statusDot.className = 'sdot online';
+
+  /** P zooms in, O zooms out (also in the settings). */
+  const zoomLabel = h('span', {}, `${zoom}x`);
+  /**
+   * The farthest zoom-out allowed for this window (it changes with the window size): never more
+   * than MAX_VIEW_AREA world pixels on screen, and never more than the map, so no edge shows.
+   */
+  let zoomMin = 1;
+  const setZoom = (z: number) => {
+    zoom = Math.max(zoomMin, Math.min(Math.max(5, zoomMin), z));
+    localStorage.setItem('ht.zoom', String(zoom)); zoomLabel.textContent = `${zoom}x`;
+  };
+  /**
+   * The swap list (⇄): your characters with a search box, the one played in bold; the pencil opens
+   * the editor over the game.
+   */
+  const swapSearch = h('input.csearch', { type: 'search', spellcheck: false }) as HTMLInputElement;
+  const swapRows = h('div.clist', {});
+  const swapPanel = h('div.cdrop.swapdrop.hidden', {},
+    h('div.swaptop', {},
+      h('div.csearchrow', {}, h('span.cicon', {}, '⌕'), swapSearch),
+      h('button.swapedit', { title: 'Editar personaje', onclick: () => { toggleSwap(false); void editHere(); } }, svg('pencil'))),
+    swapRows);
+  const fillSwap = () => {
+    const all = hooks.characters(), q = swapSearch.value.trim().toLowerCase();
+    const shown = q ? all.filter((c) => c.name.toLowerCase().includes(q)) : all;
+    swapSearch.placeholder = `Buscar (${shown.length} / ${all.length})`;
+    swapRows.replaceChildren(...shown.map((c) =>
+      h('button.crow' + (c.id === me.id ? '.on' : ''), { onclick: () => { toggleSwap(false); if (c.id !== me.id) use(c); } },
+        h('span.cface', {}, faceIcon(c.appearance)), h('span.cn', {}, c.name || 'Sin nombre'))));
+    if (!shown.length) swapRows.append(h('div.cempty', {}, 'Ningún personaje con ese nombre'));
+  };
+  swapSearch.oninput = fillSwap;
+  function toggleSwap(open = swapPanel.classList.contains('hidden')) {
+    swapPanel.classList.toggle('hidden', !open);
+    if (!open) return;
+    popup.classList.add('hidden'); social.toggleFriends(false); toggleGear(false);
+    swapSearch.value = ''; fillSwap();
+    if (window.matchMedia('(hover: hover)').matches) swapSearch.focus();
+  }
+  /** Puts a character into the game (another one, or the same one changed). */
+  function use(c: Character) {
+    me = c; hooks.onSwitch(c); renderActions(); exBar.refresh();
+    send({ t: 'look', name: c.name, appearance: c.appearance });
+  }
+  /** The editor over the game: while it is open, others see the menu icon over your head. */
+  let editing = false;
+  async function editHere() {
+    if (editing) return;
+    editing = true; keys.clear();
+    try { await hooks.editInGame(() => me, use); } finally { editing = false; }
+  }
+
+  /** /zzz: asleep (eyes closed, z's) until moving or writing something else. Everyone sees it. */
+  function setSleep(on: boolean) {
+    if (on === self.sleep) return;
+    self.sleep = on;
+    send({ t: 'sleep', on });
+  }
+  /** E or the apple button: eats the food in the hand (standing, sitting or lying; walking cancels it). */
+  function startEat() {
+    const now = performance.now();
+    const mode = eatMode(self.anim);
+    if (!self.food || self.eating || !mode || animator.busy(now)) return;
+    setSleep(false);
+    self.eating = { start: now, mode, food: self.food }; self.ate = false;
+    send({ t: 'eat' });
+  }
+  /** Clicking food on the map: near enough, the server gives it to you (and hides it for everyone). */
+  function foodAt(clientX: number, clientY: number): number | null {
+    if (!map) return null;
+    const r = canvas.getBoundingClientRect();
+    const wx = cam.x + ((clientX - r.left) * dpr) / scale, wy = cam.y + ((clientY - r.top) * dpr) / scale;
+    for (const sp of map.sprites) {
+      const o = sp.o;
+      if (!o.food) continue;
+      const i = FOOD_INDEX.get(o);
+      if (i === undefined || foodGone.has(i)) continue;
+      const im = spriteFrame(sp, performance.now());
+      // its picture, with 3 px around (small things are hard to hit on a phone)
+      if (wx >= o.x0 - 3 && wx <= o.x0 + im.width * sp.sx + 3 && wy >= o.y0 - 3 && wy <= o.y0 + im.height * sp.sy + 3) return i;
+    }
+    return null;
+  }
+  function takeFood(i: number) {
+    const o = MAP_OBJECTS[i];
+    if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast('Acércate más para recogerla', 1500); return; }
+    send({ t: 'take', i });
+  }
+
+  /** H turns the head to the other side (standing, sitting or lying). */
+  const turnHead = () => { self.hf = !self.hf; renderActions(); };
+
+  // ---------------- the gear menu (zoom, music volume, settings, leave) and the settings window
+  const music = new Music();
+  /** A volume slider with its speaker (the speaker mutes / unmutes). Kept in step with every other one. */
+  let volBeforeMute = 0.4;
+  function volumeRow() {
+    const range = h('input.vol', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(music.volume * 100) }) as HTMLInputElement;
+    const spk = h('button.spk', { title: 'Silenciar' }) as HTMLButtonElement;
+    const paint = (v: number) => {
+      range.value = String(Math.round(v * 100));
+      range.style.setProperty('--p', `${Math.round(v * 100)}%`);
+      spk.replaceChildren(svg(v > 0 ? 'speaker' : 'mute'));
+    };
+    paint(music.volume);
+    range.oninput = () => music.setVolume(Number(range.value) / 100);
+    spk.onclick = () => {
+      if (music.volume > 0) { volBeforeMute = music.volume; music.setVolume(0); } else music.setVolume(volBeforeMute || 0.4);
+    };
+    const off = music.onChange(paint);
+    const row = h('div.gvol', {}, spk, range);
+    // stop listening once the row is gone
+    new MutationObserver((_, ob) => { if (!row.isConnected) { off(); ob.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
+    return row;
+  }
+  const gearMenu = h('div.gearmenu.hidden', {});
+  function toggleGear(open = gearMenu.classList.contains('hidden')) {
+    gearMenu.classList.toggle('hidden', !open);
+    if (!open) { gearMenu.replaceChildren(); return; }
+    popup.classList.add('hidden'); toggleSwap(false); social.toggleFriends(false);
+    gearMenu.replaceChildren(
+      h('div.gzoom', {}, svg('search'), h('span', {}, 'Zoom '), zoomLabel, h('span.grow', {}),
+        h('button.gmini', { title: 'Alejar (O)', onclick: () => setZoom(zoom - 1) }, '−'),
+        h('button.gmini', { title: 'Acercar (P)', onclick: () => setZoom(zoom + 1) }, '+')),
+      volumeRow(),
+      h('button.gitem', { onclick: () => { toggleGear(false); openSettings(); } }, 'Configuración'),
+      h('div.gsep', {}),
+      h('button.gitem.gexit', { onclick: () => hooks.onExit() }, svg('exit'), 'Salir del juego'),
+    );
+  }
+
+  /** Settings saved on this device. */
+  const AFK_KEY = 'ht.afk', AWAY_KEY = 'ht.ausente', SEE_KEY = 'ht.atraves', FPS_KEY = 'ht.fps';
+  const AFK_OPTIONS = [5, 10, 15, 30, 60];
+  const AWAY_OPTIONS = [0, 1, 3, 5, 10, 15];
+  /** Minutes doing nothing before the game takes you out. */
+  let afkMin = AFK_OPTIONS.includes(Number(localStorage.getItem(AFK_KEY))) ? Number(localStorage.getItem(AFK_KEY)) : 15;
+  /** Minutes doing nothing before the status turns to Ausente by itself (0 = never). */
+  let awayMin = AWAY_OPTIONS.includes(Number(localStorage.getItem(AWAY_KEY))) ? Number(localStorage.getItem(AWAY_KEY)) : 0;
+  /** Every tree see-through (F4), not only the one you are behind. */
+  let seeThrough = localStorage.getItem(SEE_KEY) === 'on';
+  let showFps = localStorage.getItem(FPS_KEY) === 'on';
+  const setSeeThrough = (on: boolean) => { seeThrough = on; localStorage.setItem(SEE_KEY, on ? 'on' : 'off'); };
+  const fpsEl = h('div.fps.hidden', {});
+  const setShowFps = (on: boolean) => { showFps = on; localStorage.setItem(FPS_KEY, on ? 'on' : 'off'); fpsEl.classList.toggle('hidden', !on); };
+  setShowFps(showFps);
+
+  let settingsBg: HTMLElement | null = null;
+  /**
+   * The settings window: tabs (Juego, Pantalla, Sonido, Controles). Changes apply with OK; Cancelar
+   * puts everything back (the volume is heard while moving it, and goes back too).
+   */
+  function openSettings() {
+    if (settingsBg) return;
+    const start = { afk: afkMin, away: awayMin, names: showNames, see: seeThrough, snow: localStorage.getItem('ht.nieve') !== 'off', fps: showFps, vol: music.volume };
+    const d = { ...start };
+    const DEFAULTS = { afk: 15, away: 0, names: false, see: false, snow: true, fps: false, vol: 0.4 };
+
+    const select = (opts: number[], val: number, label: (n: number) => string, set: (n: number) => void) => {
+      const s = h('select.sselect', {}, ...opts.map((n) => h('option', { value: n, selected: n === val }, label(n)))) as HTMLSelectElement;
+      s.onchange = () => set(Number(s.value));
+      return s;
+    };
+    const selRow = (title: string, control: HTMLElement, after: string, desc: string) =>
+      h('div.srow', {}, h('div.sline', {}, h('b', {}, title), control, after ? h('b', {}, after) : ''), h('div.sdesc', {}, desc));
+    const check = (title: string, val: boolean, desc: string, set: (v: boolean) => void) => {
+      const c = h('input', { type: 'checkbox', checked: val }) as HTMLInputElement;
+      c.onchange = () => set(c.checked);
+      return h('label.srow.schk', {}, c, h('div', {}, h('b', {}, title), h('div.sdesc', {}, desc)));
+    };
+    const keyRow = (k: string, what: string) => h('div.skey', {}, h('span.kbd', {}, k), h('span', {}, what));
+
+    const tabs: Record<string, () => HTMLElement[]> = {
+      Juego: () => [
+        selRow('Tiempo de inactividad', select(AFK_OPTIONS, d.afk, String, (n) => (d.afk = n)), 'minutos',
+          'Cuánto tiempo puedes quedarte sin hacer nada antes de que el juego te saque.'),
+        selRow('Mostrar ausente después de', select(AWAY_OPTIONS, d.away, (n) => (n ? `${n} min` : 'Nunca'), (n) => (d.away = n)), '',
+          'Pone tu estado en Ausente cuando no haces nada (no cambia el estado Ocupado).'),
+      ],
+      Pantalla: () => [
+        check('Mostrar siempre los nombres', d.names, 'Los nombres de todos encima de su cabeza, sin pasarles el cursor.', (v) => (d.names = v)),
+        check('Ver a través de los obstáculos', d.see, 'Todos los árboles se ven transparentes, para ver lo que hay detrás [F4].', (v) => (d.see = v)),
+        check('Nieve cayendo', d.snow, 'Desactívala si el juego va lento (las huellas se quedan).', (v) => (d.snow = v)),
+        check('Mostrar FPS', d.fps, 'Muestra cuántas imágenes por segundo dibuja el juego.', (v) => (d.fps = v)),
+      ],
+      Sonido: () => {
+        const r = volumeRow();
+        return [h('div.srow', {}, h('div.sline', {}, h('b', {}, 'Volumen de la música')), r,
+          h('div.sdesc', {}, 'Piano tranquilo de fondo. Se guarda en este dispositivo.'))];
+      },
+      Controles: () => [
+        keyRow('W A S D / flechas', 'Moverse (o arrastra el dedo en el celular)'),
+        keyRow('Shift', 'Caminar en vez de correr'),
+        keyRow('X', 'Sentarse; dos veces: acostarse'),
+        keyRow('C', 'Levantarse'),
+        keyRow('H', 'Girar la cabeza'),
+        keyRow('Doble clic', 'Mirar hacia ese lado'),
+        keyRow('1 … 0', 'Expresiones'),
+        keyRow('Enter', 'Escribir en el chat'),
+        keyRow('P / O', 'Acercar / alejar'),
+        keyRow('F4', 'Ver a través de los obstáculos'),
+        keyRow('Esc', 'Cerrar menús'),
+      ],
+    };
+    let tab = 'Juego';
+    const tabBar = h('div.stabs', {});
+    const body = h('div.sbody', {});
+    const show = (t: string) => {
+      tab = t;
+      tabBar.replaceChildren(...Object.keys(tabs).map((k) => h('button.stab' + (k === tab ? '.on' : ''), { onclick: () => show(k) }, k)));
+      body.replaceChildren(...tabs[t]());
+    };
+    const close = () => { settingsBg?.remove(); settingsBg = null; window.removeEventListener('keydown', onEsc, true); };
+    const cancel = () => { if (music.volume !== start.vol) music.setVolume(start.vol); close(); };
+    const ok = () => {
+      afkMin = d.afk; localStorage.setItem(AFK_KEY, String(d.afk));
+      awayMin = d.away; localStorage.setItem(AWAY_KEY, String(d.away));
+      if (!awayMin && autoAway) { autoAway = false; setStatus('online'); }
+      showNames = d.names; localStorage.setItem('ht.allnames', d.names ? 'on' : 'off');
+      setSeeThrough(d.see);
+      if (snow) snow.setFalling(d.snow); else localStorage.setItem('ht.nieve', d.snow ? 'on' : 'off');
+      setShowFps(d.fps);
+      close();
+    };
+    const reset = () => { Object.assign(d, DEFAULTS); music.setVolume(DEFAULTS.vol); show(tab); };
+    const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); cancel(); } };
+    window.addEventListener('keydown', onEsc, true);
+    settingsBg = h('div.modal-bg.setbg', { onclick: (e: Event) => { if (e.target === settingsBg) cancel(); } },
+      h('div.settings', {},
+        h('div.ahead', {}, h('h2', {}, 'Configuración'), h('button.aclose', { title: 'Cerrar', onclick: cancel }, '✕')),
+        tabBar, body,
+        h('div.sfoot', {},
+          h('button.btn.ghost', { onclick: reset }, 'Restablecer'),
+          h('span.grow', {}),
+          h('button.btn.ghost', { onclick: cancel }, 'Cancelar'),
+          h('button.btn.ghost', { onclick: ok }, 'OK'))));
+    show('Juego');
+    root.querySelector('.game')?.append(settingsBg);
+  }
+
+  /** The bottom bar of face expressions (and its editor, from the pencil). */
+  // using an expression also drops the double-click gaze (the expression's face is what shows)
+  const exBar = expressionBar(() => me.appearance, () => self.ex, (e) => { self.ex = e; lookDir = null; });
+  /** /e: back to the own face, eyes to the center. */
+  const resetFace = () => { self.ex = null; lookDir = null; exBar.refresh(); };
+
+  const logBtn = h('button.ibtn.logbtn', { title: 'Ver el chat', onclick: () => toggleLog() }, svg('chats'), unread);
+  // touch: a joystick appears where the thumb goes down (and goes away when it lifts)
+  const joyKnob = h('div.joyknob', {});
+  const joyEl = h('div.joy.hidden', {}, joyKnob);
+  root.append(h('div.game', {},
+    canvas, joyEl, status, fpsEl, social.card, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, chatbar,
+    logBtn,
+    h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
+  ));
+
+  function openChat() { chatbar.classList.remove('hidden'); input.focus(); updateTyping(); }
+  function closeChat() { input.blur(); chatbar.classList.add('hidden'); updateTyping(); }
+  /** Whisper mode: the bar turns pink and shows "Para [name]:"; clicking the name goes back to Local. */
+  function setWhisper(w: { id: string; name: string } | null) {
+    whisperTo = w;
+    chatbar.classList.toggle('whisper', !!w);
+    whisperChip.replaceChildren(...(w ? ['Para ', h('button.wname', { title: 'Volver a hablar en Local', onclick: () => { setWhisper(null); input.focus(); } }, `[${w.name}]`), ':'] : []));
+    input.placeholder = w ? '' : 'Escribe un mensaje… (Enter)';
+    updateTyping();
+  }
+  function toggleLog(show?: boolean) {
+    const on = show ?? chatpanel.classList.contains('hidden');
+    chatpanel.classList.toggle('hidden', !on);
+    logBtn.classList.toggle('on', on);
+    if (on) { unread.classList.add('hidden'); chatlog.scrollTop = chatlog.scrollHeight; }
+  }
+
+  // ---------------- chat tabs
+  function renderTabs() {
+    tabbar.replaceChildren(
+      h('button.ctab' + (activeTab === 'local' ? '.on' : ''), { onclick: () => showTab('local') }, svg('pin'), 'Local'),
+      ...[...wtabs].map(([id, t]) => h('button.ctab.wtab' + (activeTab === id ? '.on' : '') + (t.fresh ? '.fresh' : ''), { onclick: () => showTab(id) },
+        svg('chat'), t.name,
+        h('span.cx', { title: 'Cerrar', onclick: (e: Event) => { e.stopPropagation(); closeTab(id); } }, '✕'))),
+    );
+  }
+  /** Local: back to talking to everyone in view. A whisper tab: its conversation, and the bar whispers to that person. */
+  function showTab(id: string) {
+    const t = wtabs.get(id);
+    activeTab = t ? id : 'local';
+    if (t) { t.fresh = false; setWhisper({ id, name: t.name }); openChat(); } else setWhisper(null);
+    renderTabs(); renderLog();
+  }
+  function closeTab(id: string) {
+    wtabs.delete(id);
+    if (whisperTo?.id === id) setWhisper(null);
+    if (activeTab === id) showTab('local'); else renderTabs();
+  }
+  const shown = (l: Line) => activeTab === 'local' || l.tab === activeTab;
+  function lineEl(l: Line) {
+    const who = l.name
+      ? [l.pre, h('span.lwho' + (l.id && l.id !== myId ? '.link' : ''), { onclick: () => clickName(l) }, `[${l.name}]`), ' ']
+      : [];
+    return h('div' + (l.cls ? '.' + l.cls : ''), {}, h('span.ltime', {}, l.time + ' '), ...who, l.text);
+  }
+  function renderLog() {
+    chatlog.replaceChildren(...lines.filter(shown).map(lineEl));
+    chatlog.scrollTop = chatlog.scrollHeight;
+  }
+  /** Clicking a [name]: their card (top left); on a whisper line, the bar also whispers to them. */
+  function clickName(l: Line) {
+    if (!l.id || l.id === myId) return;
+    if (others.has(l.id)) social.select(l.id);
+    if (l.cls === 'whisper') { setWhisper({ id: l.id, name: l.name }); openChat(); }
+  }
+
+  // ---------------- typing dots (over your head; a whisper's only for that person, in pink)
+  let typingSent = '';
+  function updateTyping() {
+    const v = input.value.trim();
+    const on = !chatbar.classList.contains('hidden') && v !== '' && !v.startsWith('/');
+    const key = on ? (whisperTo ? 'w:' + whisperTo.id : 'l') : '';
+    if (key === typingSent) return;
+    if (typingSent) send({ t: 'typing', on: false });
+    if (on) send({ t: 'typing', on: true, to: whisperTo?.id });
+    typingSent = key;
+    self.typing = on ? (whisperTo ? 'w' : 'l') : '';
+  }
+  input.addEventListener('input', updateTyping);
+
+  /** The world rectangle on screen: chat from players outside it is not heard. */
+  let view = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  const inCamera = (p: Remote) => p.rx >= view.x0 - 8 && p.rx <= view.x1 + 8 && p.ry >= view.y0 && p.ry - 60 <= view.y1;
+
+  // ---------------- network
+  // in development (Vite) the game server is on port 2567; otherwise it is the same address that served
+  // the page (npm run build + the server, or a tunnel to it)
+  const url = import.meta.env.VITE_SERVER_URL
+    ?? (import.meta.env.DEV ? `ws://${location.hostname}:2567` : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  const ws = new WebSocket(url);
+  const send = (m: ClientMsg) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
+  ws.onopen = () => send({ t: 'hello', token, name: me.name, appearance: me.appearance, at: me.appearance.respawn ? undefined : lastPos });
+  ws.onclose = () => (status.textContent = 'Desconectado. Recarga para volver a entrar.');
+  ws.onerror = () => (status.textContent = 'No se pudo conectar con el servidor.');
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data) as ServerMsg;
+    if (m.t === 'welcome') {
+      myId = m.id;
+      clockOffset = m.time - Date.now();
+      for (const p of m.players) if (p.id !== myId) others.set(p.id, { ...p, rx: p.x, ry: p.y, animator: new Animator(p.anim), blink: new Blinker(), zzz: new Zzz() });
+      foodGone.clear(); for (const i of m.gone ?? []) foodGone.add(i);
+      const mine = m.players.find((p) => p.id === myId);
+      if (mine) { self.x = mine.x; self.y = mine.y; }
+      status.textContent = '';
+    } else if (m.t === 'clock') {
+      clockOffset = m.time - Date.now();
+    } else if (m.t === 'add') {
+      others.set(m.p.id, { ...m.p, rx: m.p.x, ry: m.p.y, animator: new Animator(m.p.anim), blink: new Blinker(), zzz: new Zzz() });
+    } else if (m.t === 'remove') {
+      others.delete(m.id);
+      if (social.selected === m.id) social.select(null);
+      if (wtabs.has(m.id)) addLine({ pre: '', name: '', id: '', text: `${wtabs.get(m.id)!.name} se desconectó.`, cls: 'sys', tab: m.id });
+      if (whisperTo?.id === m.id) setWhisper(null);
+    } else if (m.t === 'typing') {
+      const p = others.get(m.id);
+      if (p) p.typing = m.on ? (m.w ? 'w' : 'l') : '';
+    } else if (m.t === 'ui') {
+      const p = others.get(m.id);
+      if (p) p.ui = m.on;
+    } else if (m.t === 'sleep') {
+      const p = others.get(m.id);
+      if (p) p.sleep = m.on;
+    } else if (m.t === 'food') {
+      if (m.on) foodGone.delete(m.i); else foodGone.add(m.i);
+    } else if (m.t === 'held') {
+      if (m.id === myId) { self.food = m.food; if (m.food) self.eating = null; renderActions(); social.renderCard(); }
+      else { const p = others.get(m.id); if (p) { p.food = m.food; if (m.food) p.eating = null; } }
+    } else if (m.t === 'gift' || m.t === 'giftGone' || m.t === 'giftEnd') {
+      social.onGift(m);
+    } else if (m.t === 'eat') {
+      const p = others.get(m.id);
+      const mode = p && eatMode(p.anim);
+      if (p?.food && mode) { p.eating = { start: performance.now(), mode, food: p.food }; p.ate = false; }
+    } else if (m.t === 'status') {
+      const p = others.get(m.id);
+      if (p) { p.st = m.st; if (social.selected === m.id) social.renderCard(); }
+    } else if (m.t === 'whisper') {
+      const mine = m.from === myId;
+      const otherId = mine ? m.to : m.from, otherName = mine ? m.toName : m.fromName;
+      const other = others.get(otherId);
+      if (!mine && other && social.isHidden(other)) return;
+      // the pink bubble: only the two of you see it
+      const speaker = mine ? self : other;
+      if (speaker) pushBubble(speaker, m.text, true);
+      if (!mine && other) other.typing = '';
+      const t = wtabs.get(otherId);
+      if (!t) { wtabs.set(otherId, { name: otherName, fresh: activeTab !== otherId }); renderTabs(); }
+      else if (activeTab !== otherId && !mine && !t.fresh) { t.fresh = true; renderTabs(); }
+      addLine({ pre: mine ? 'Para ' : 'De ', name: otherName, id: otherId, text: m.text, cls: 'whisper', tab: otherId });
+      if (!mine && chatpanel.classList.contains('hidden')) unread.classList.remove('hidden');
+    } else if (m.t === 'social') {
+      social.setData(m);
+    } else if (m.t === 'notice') {
+      log(m.msg);
+      toast(m.msg);
+    } else if (m.t === 'moves') {
+      for (const [id, x, y, anim, hf, g, ex] of m.list) {
+        const p = others.get(id);
+        if (p) Object.assign(p, { x, y, anim, hf: !!hf, g: g ?? 0, ex: ex ?? null });
+      }
+    } else if (m.t === 'look') {
+      const p = others.get(m.id);
+      if (p) { p.name = m.name; p.appearance = m.appearance as Appearance; if (social.selected === m.id) social.renderCard(); }
+      const t = wtabs.get(m.id);
+      if (t) { t.name = m.name; renderTabs(); }
+    } else if (m.t === 'chat') {
+      const other = others.get(m.id);
+      // hidden or blocked: not heard; Local is only who is on your screen
+      if (m.id !== myId && (!other || social.isHidden(other) || !inCamera(other))) { if (other) other.typing = ''; return; }
+      const who = m.id === myId ? self : other!;
+      const name = m.id === myId ? me.name : other!.name;
+      pushBubble(who, m.text, false);
+      if (other) other.typing = '';
+      addLine({ pre: '', name, id: m.id, text: m.text, cls: '', tab: 'local' });
+    } else if (m.t === 'error') {
+      status.textContent = m.msg;
+      toast(m.msg);
+    }
+  };
+  /** Adds a chat panel line (with the time). Keeps the last 300; follows new lines when at the bottom. */
+  function addLine(l: Omit<Line, 'time'>) {
+    const d = new Date();
+    const line = { ...l, time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` };
+    lines.push(line);
+    if (lines.length > 300) lines.shift();
+    if (!shown(line)) return;
+    const atBottom = chatlog.scrollHeight - chatlog.scrollTop - chatlog.clientHeight < 24;
+    chatlog.append(lineEl(line));
+    while (chatlog.children.length > 300) chatlog.firstChild!.remove();
+    if (atBottom) chatlog.scrollTop = chatlog.scrollHeight;
+  }
+  /** A system line (in grey). */
+  const log = (text: string) => addLine({ pre: '', name: '', id: '', text, cls: 'sys', tab: 'local' });
+  /** Chat commands run here and are not sent. */
+  function command(text: string) {
+    let [cmd, arg = ''] = text.slice(1).split(/\s+/);
+    // TEMPORARY (for testing): /night and /day = /hora noche and /hora dia
+    if (/^(night|day)$/i.test(cmd)) { arg = cmd.toLowerCase() === 'night' ? 'noche' : 'dia'; cmd = 'hora'; }
+    if (cmd.toLowerCase() !== 'zzz') setSleep(false);
+    if (cmd.toLowerCase() === 'e') resetFace();
+    else if (cmd.toLowerCase() === 'zzz') setSleep(true);
+    else if (cmd.toLowerCase() === 'hora') {
+      // only on this screen: to see the map at another time of day (auto = the world's clock)
+      const half = (a: number, b: number) => (a + b) / 2;
+      const at: Record<string, number | null> = {
+        dia: 0.2, atardecer: half(PHASES.dusk, PHASES.night), noche: half(PHASES.night, PHASES.dawn), amanecer: half(PHASES.dawn, 1), auto: null,
+      };
+      const k = arg.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!(k in at)) return log('Uso: /hora dia | atardecer | noche | amanecer | auto');
+      timeOverride = at[k];
+      log(k === 'auto' ? 'Hora: la del mundo' : `Hora (solo en tu pantalla): ${k}`);
+    }
+    else log(`Comando desconocido: /${cmd}`);
+  }
+  function sendChat() {
+    const text = input.value.trim();
+    // writing anything else wakes you up
+    if (text && !text.startsWith('/')) setSleep(false);
+    if (text.startsWith('/')) command(text);
+    else if (text && whisperTo) send({ t: 'whisper', to: whisperTo.id, text });
+    else if (text) send({ t: 'chat', text });
+    input.value = '';
+    closeChat();
+    updateTyping();
+  }
+
+  // ---------------- input
+  const onKey = (e: KeyboardEvent) => {
+    if (editing || settingsBg) return; // the editor over the game (or the settings) takes the keys
+    if (document.activeElement === input) {
+      if (e.type === 'keydown' && e.key === 'Enter') sendChat();
+      if (e.type === 'keydown' && e.key === 'Escape') closeChat();
+      return;
+    }
+    if (document.activeElement instanceof HTMLInputElement) return;
+    const k = e.key.toLowerCase();
+    if (e.type === 'keydown') {
+      if (k === 'enter') { openChat(); e.preventDefault(); return; }
+      if (k === 'x' && !e.repeat) poseDown();
+      if (k === 'c' && !e.repeat) poseUp();
+      if (k === 'h' && !e.repeat) turnHead();
+      if (k === 'e' && !e.repeat) startEat();
+      if (k === 'p') setZoom(zoom + 1);
+      if (k === 'o') setZoom(zoom - 1);
+      if (k === 'f4') { setSeeThrough(!seeThrough); toast(seeThrough ? 'Ver a través de los obstáculos: sí' : 'Ver a través de los obstáculos: no', 1500); e.preventDefault(); }
+      if (k === 'escape') { popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); exBar.close(); social.toggleFriends(false); social.select(null); }
+      if (/^[0-9]$/.test(k) && !e.repeat) exBar.pick((Number(k) + 9) % 10);
+      keys.add(k);
+      if (k.startsWith('arrow')) e.preventDefault();
+    } else keys.delete(k);
+  };
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('keyup', onKey);
+  const onBlur = () => keys.clear();
+  window.addEventListener('blur', onBlur);
+
+  // ---------------- doing something: keeps you in the game (AFK timeout) and takes away the automatic
+  // Ausente. The first click or key also starts the music (browsers only allow sound after one).
+  let lastActive = performance.now();
+  let autoAway = false;
+  let kicked = false;
+  const onActive = () => {
+    lastActive = performance.now();
+    if (autoAway) { autoAway = false; if (myStatus === 'away') setStatus('online'); }
+    music.start();
+  };
+  window.addEventListener('keydown', onActive, true);
+  window.addEventListener('pointerdown', onActive, true);
+  window.addEventListener('wheel', onActive, true);
+
+  let cam = { x: 0, y: 0 };
+  let scale = 2;
+  let dpr = 1;
+  // clicking the world closes the chat and popups; clicking a player shows their card (top left)
+  const tapWorld = (x: number, y: number) => {
+    closeChat();
+    popup.classList.add('hidden');
+    toggleSwap(false);
+    toggleGear(false);
+    const who = playerAt(x, y), food = who ? null : foodAt(x, y);
+    if (food !== null) { takeFood(food); return; }
+    social.select(who);
+  };
+  /**
+   * Touch (phone, tablet): a finger that moves becomes a joystick centered where it went down (far from
+   * the center runs, near it walks); a finger that only taps works like a click; two quick taps on the
+   * same spot = double click (the character looks there).
+   */
+  const JOY_R = 52, JOY_DEAD = 8, JOY_WALK = 30, TAP_MOVE = 10;
+  let touch: { id: number; x0: number; y0: number; x: number; y: number; joy: boolean } | null = null;
+  let lastTap = { t: 0, x: 0, y: 0 };
+  let lastPointer = 'mouse';
+  canvas.onpointerdown = (e) => {
+    lastPointer = e.pointerType;
+    if (e.pointerType === 'mouse') return tapWorld(e.clientX, e.clientY);
+    if (touch) return; // one finger moves; the others don't
+    touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, joy: false };
+    canvas.setPointerCapture(e.pointerId);
+  };
+  // the pointer over a player shows their name
+  canvas.onpointermove = (e) => {
+    if (touch && e.pointerId === touch.id) {
+      touch.x = e.clientX; touch.y = e.clientY;
+      if (!touch.joy && Math.hypot(touch.x - touch.x0, touch.y - touch.y0) > TAP_MOVE) {
+        touch.joy = true;
+        closeChat();
+        joyEl.style.left = `${touch.x0}px`; joyEl.style.top = `${touch.y0}px`;
+        joyEl.classList.remove('hidden');
+      }
+      if (touch.joy) {
+        const dx = touch.x - touch.x0, dy = touch.y - touch.y0, d = Math.hypot(dx, dy), k = d > JOY_R ? JOY_R / d : 1;
+        joyKnob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+      }
+      return;
+    }
+    if (e.pointerType !== 'mouse') return;
+    hoverId = playerAt(e.clientX, e.clientY, true);
+    canvas.style.cursor = (hoverId && hoverId !== 'me') || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
+  };
+  const touchEnd = (e: PointerEvent) => {
+    if (!touch || e.pointerId !== touch.id) return;
+    const t = touch;
+    touch = null;
+    joyEl.classList.add('hidden');
+    joyKnob.style.transform = '';
+    if (t.joy || e.type === 'pointercancel') return;
+    const now = performance.now();
+    if (now - lastTap.t < 350 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 30) {
+      lookAt(t.x, t.y);
+      lastTap.t = 0;
+    } else {
+      tapWorld(t.x, t.y);
+      lastTap = { t: now, x: t.x, y: t.y };
+    }
+  };
+  canvas.onpointerup = touchEnd;
+  canvas.onpointercancel = touchEnd;
+  /** The joystick's push: [x, y] from -1 to 1 and whether it walks (near the center) — or null. */
+  const joyPush = () => {
+    if (!touch?.joy) return null;
+    const dx = touch.x - touch.x0, dy = touch.y - touch.y0, d = Math.hypot(dx, dy);
+    return d < JOY_DEAD ? null : { x: dx / d, y: dy / d, walk: d < JOY_WALK };
+  };
+  canvas.onpointerleave = () => { hoverId = null; canvas.style.cursor = ''; };
+  /** The player under a screen point (the one in front), or null. withSelf: your own character counts too ('me'). */
+  function playerAt(clientX: number, clientY: number, withSelf = false): string | null {
+    const r = canvas.getBoundingClientRect();
+    const wx = cam.x + ((clientX - r.left) * dpr) / scale, wy = cam.y + ((clientY - r.top) * dpr) / scale;
+    let best: Remote | null = null;
+    const now = performance.now();
+    for (const p of others.values()) {
+      if (social.isHidden(p)) continue;
+      const top = p.ry - headTopOf(p.animator.pose(now)) - 6;
+      if (Math.abs(wx - p.rx) <= 12 && wy >= top && wy <= p.ry + 3 && (!best || p.ry > best.ry)) best = p;
+    }
+    if (withSelf) {
+      const top = self.y - headTopOf(animator.pose(now)) - 6;
+      if (Math.abs(wx - self.x) <= 12 && wy >= top && wy <= self.y + 3 && (!best || self.y > best.ry)) return 'me';
+    }
+    return best?.id ?? null;
+  }
+  // double click: the character looks that way, and keeps looking that way
+  canvas.ondblclick = (e) => { if (lastPointer === 'mouse') lookAt(e.clientX, e.clientY); };
+  function lookAt(clientX: number, clientY: number) {
+    const r = canvas.getBoundingClientRect();
+    const [hx, hy] = headCenterOf(animator.pose(performance.now()), animator.face);
+    const dx = cam.x + ((clientX - r.left) * dpr) / scale - (self.x + hx);
+    const dy = cam.y + ((clientY - r.top) * dpr) / scale - (self.y + hy);
+    const len = Math.hypot(dx, dy);
+    lookDir = gazeToward(dx, dy, 1, false) ? [(dx / len) * 100, (dy / len) * 100] : null;
+  }
+
+  // ---------------- trees you walk behind turn see-through (only on your screen)
+  const SEE_THROUGH = 0.45;
+  const treeFade = new Map<MapSprite, number>();
+  /** True when the tree is drawn over your character: you are behind it and it covers you. */
+  function behindTree(sp: MapSprite, im: HTMLImageElement, pose: PoseName) {
+    const o = sp.o;
+    if (!isTree(o) || self.y >= o.y) return false;
+    const x0 = Math.round(self.x) - 9, x1 = Math.round(self.x) + 9;
+    const y1 = Math.round(self.y), y0 = y1 - headTopOf(pose);
+    const w = im.width * sp.sx;
+    if (x1 < o.x0 || x0 >= o.x0 + w || y1 < o.y0 || y0 >= o.y) return false;
+    for (let y = Math.max(y0, o.y0); y <= Math.min(y1, o.y - 1); y += 2)
+      for (let x = Math.max(x0, o.x0); x <= Math.min(x1, o.x0 + w - 1); x += 2)
+        if (opaqueAt(im, Math.floor((x - o.x0) / sp.sx), Math.floor((y - o.y0) / sp.sy))) return true;
+    return false;
+  }
+  /** The tree's opacity this frame, easing towards see-through or back. */
+  function treeAlpha(sp: MapSprite, im: HTMLImageElement, pose: PoseName, dt: number) {
+    const target = (seeThrough && isTree(sp.o)) || behindTree(sp, im, pose) ? SEE_THROUGH : 1;
+    const cur = treeFade.get(sp) ?? 1;
+    if (cur === target) return cur;
+    const step = dt * 4;
+    const next = cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step);
+    if (next === 1) treeFade.delete(sp); else treeFade.set(sp, next);
+    return next;
+  }
+
+  // ---------------- eating and sleeping, for you and the others
+  type Eater = { eating?: Eating | null; ate?: boolean; food?: string | null };
+  /**
+   * The eating animation this frame (null: not eating). When the food is gone it drops the crumbs and
+   * empties the hand (yours: tells the server).
+   */
+  function eatTick(w: Eater, mine: boolean, anim: Anim, x: number, y: number, face: 1 | -1, now: number) {
+    const e = w.eating;
+    if (!e) return null;
+    // sat down, got up or walked meanwhile: stops (the food stays in the hand if not eaten yet)
+    if (eatMode(anim) !== e.mode) { w.eating = null; return null; }
+    const fr = eatFrame(e, now);
+    if (!w.ate && now - e.start >= EAT_GONE_MS) {
+      w.ate = true;
+      const [mx, my] = mouthOffset(fr?.pose ?? 'eat1', face);
+      crumbs.drop(e.food, x + mx, y + my, face, now);
+      if (mine) { self.food = null; send({ t: 'eaten' }); renderActions(); social.renderCard(); } else w.food = null;
+    }
+    if (!fr) { w.eating = null; return null; }
+    return fr;
+  }
+  /** What the hand shows: while eating, that food until it is gone; otherwise what it holds. */
+  const heldNow = (w: Eater, eat: ReturnType<typeof eatTick>) => {
+    const f = w.eating ? (w.ate || (eat && eat.bites < 0) ? null : w.eating.food) : w.food;
+    return isFood(f) ? f : null;
+  };
+  /** Asleep: eyes closed (over any expression or blink). Chewing: the mouth opens and closes. */
+  const faceNow = (f: FaceOverride, asleep: boolean, mouth?: number): FaceOverride => {
+    if (!asleep && mouth === undefined) return f;
+    const out = { ...f };
+    if (asleep) { out.eyes = BLINK_EYES.closed; out.eyesL = undefined; }
+    if (mouth !== undefined) out.mouth = mouth;
+    return out;
+  };
+
+  // ---------------- loop
+  let last = performance.now();
+  let lastSent = 0;
+  let sentState = '';
+  let raf = 0;
+  let lastAnim: Anim = 'idle';
+  let inMenu = false;
+  let lastPosSave = 0;
+  let fpsFrames = 0, fpsAt = performance.now();
+
+  const frame = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+
+    // movement (the sprite mirrors to face left or right, never shows its back)
+    let vx = 0, vy = 0;
+    if (keys.has('a') || keys.has('arrowleft')) vx -= 1;
+    if (keys.has('d') || keys.has('arrowright')) vx += 1;
+    if (keys.has('w') || keys.has('arrowup')) vy -= 1;
+    if (keys.has('s') || keys.has('arrowdown')) vy += 1;
+    // running is the default; holding Shift walks (same frames, slower); the joystick walks near its center
+    const joy = joyPush();
+    if (joy) { vx = joy.x; vy = joy.y; }
+    const walking = joy ? joy.walk : keys.has('shift');
+    if (vx || vy) {
+      const len = Math.hypot(vx, vy), speed = walking ? WALK_SPEED : RUN_SPEED;
+      const sx = (vx / len) * speed * dt, sy = (vy / len) * speed * dt;
+      // in steps of at most 2 px: a slow frame must not jump over a thin collision area
+      const n = Math.max(1, Math.ceil(Math.max(Math.abs(sx), Math.abs(sy)) / 2));
+      for (let k = 0; k < n; k++) {
+        if (sx && !feetBlocked(self.x + sx / n, self.y)) self.x += sx / n;
+        if (sy && !feetBlocked(self.x, self.y + sy / n)) self.y += sy / n;
+      }
+      animator.turn(vx);
+      self.anim = walking ? 'walk' : 'run';
+      // walking wakes you up and stops eating (the food stays in the hand, unless already eaten)
+      setSleep(false);
+      self.eating = null;
+    } else if (self.anim === 'walk' || self.anim === 'run') self.anim = 'idle';
+    animator.set(self.anim, now);
+    // the action icons only change between standing, sitting and lying
+    const iconAnim: Anim = self.anim === 'walk' || self.anim === 'run' ? 'idle' : self.anim;
+    if (iconAnim !== lastAnim) { lastAnim = iconAnim; renderActions(); }
+
+    // gaze: the double-clicked direction, in the world (so it holds while walking or turning)
+    const myEat = eatTick(self, true, self.anim, self.x, self.y, animator.face, now);
+    const myPose = myEat?.pose ?? animator.pose(now);
+    self.g = lookDir ? gazeToward(lookDir[0], lookDir[1], animator.face, self.hf) : 0;
+
+    // a menu open (the editor over the game, the expressions): the others see an icon over the head
+    const menuNow = editing || exBar.isOpen();
+    if (menuNow !== inMenu) { inMenu = menuNow; send({ t: 'ui', on: inMenu }); }
+    // doing nothing: Ausente by itself after a while (never over Ocupado), and out of the game later
+    const idle = now - lastActive;
+    if (awayMin && !autoAway && myStatus === 'online' && idle > awayMin * 60000) { autoAway = true; setStatus('away'); }
+    if (!kicked && idle > afkMin * 60000) {
+      kicked = true;
+      toast('Saliste del juego por estar inactivo mucho tiempo', 6000);
+      hooks.onExit();
+      return;
+    }
+    // frames per second (Configuración > Pantalla)
+    if (showFps) {
+      fpsFrames++;
+      if (now - fpsAt >= 500) { fpsEl.textContent = `${Math.round((fpsFrames * 1000) / (now - fpsAt))} FPS`; fpsFrames = 0; fpsAt = now; }
+    }
+    // where you are, to come back here next time
+    if (myId && now - lastPosSave > 2000) { lastPosSave = now; localStorage.setItem(POS_KEY, JSON.stringify([Math.round(self.x), Math.round(self.y)])); }
+    const state = `${Math.round(self.x)},${Math.round(self.y)},${self.anim},${self.hf},${self.g},${self.ex}`;
+    if (state !== sentState && now - lastSent > 100) {
+      send({ t: 'move', x: Math.round(self.x), y: Math.round(self.y), anim: self.anim, hf: self.hf, g: self.g, ex: self.ex });
+      sentState = state; lastSent = now;
+    }
+    for (const p of others.values()) {
+      const k = Math.min(1, dt * 10);
+      p.animator.turn(p.x - p.rx);
+      p.rx += (p.x - p.rx) * k;
+      p.ry += (p.y - p.ry) * k;
+      if (Math.abs(p.x - p.rx) < 0.5) p.rx = p.x;
+      if (Math.abs(p.y - p.ry) < 0.5) p.ry = p.y;
+      p.animator.set(p.anim, now);
+    }
+
+    // ---- render: integer device pixels per world pixel => crisp, no shimmer
+    dpr = fitCanvas(canvas, window.innerWidth, window.innerHeight);
+    const W = canvas.width, H = canvas.height;
+    // the camera follows the player; at the map's edges it stops and the player walks on to the edge
+    const minScale = Math.max(1, Math.ceil(Math.sqrt((W * H) / MAX_VIEW_AREA)), Math.ceil(W / WORLD_W), Math.ceil(H / WORLD_H));
+    const zm = Math.max(1, Math.ceil(minScale / dpr - 1e-9));
+    if (zm !== zoomMin) { zoomMin = zm; if (zoom < zoomMin) setZoom(zoomMin); }
+    scale = Math.max(minScale, Math.round(zoom * dpr));
+    const vw = Math.ceil(W / scale), vh = Math.ceil(H / scale);
+    cam = {
+      x: Math.max(0, Math.min(WORLD_W - vw, Math.round(self.x) - Math.floor(vw / 2))),
+      y: Math.max(0, Math.min(WORLD_H - vh, Math.round(self.y) - 30 - Math.floor(vh / 2))),
+    };
+    view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh };
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#e6ecf7';
+    ctx.fillRect(0, 0, W, H);
+    // the time of day (the same for everyone)
+    const sky = skyAt(timeOverride ?? phaseAt(Date.now() + clockOffset));
+    // ground and flat decorations; footprints and fallen snow; the shadows (at night they fade: hardly any sun)
+    const sv = { camX: cam.x, camY: cam.y, vw, vh, scale };
+    if (map) {
+      ctx.drawImage(map.ground, cam.x, cam.y, vw, vh, 0, 0, vw * scale, vh * scale);
+      if (snow) {
+        const walkers = [{ id: 'me', x: self.x, y: self.y }];
+        for (const p of others.values()) if (inCamera(p)) walkers.push({ id: p.id, x: p.rx, y: p.ry });
+        snow.update(dt, now, sv, W * H, walkers);
+        snow.drawGround(ctx, sv, now);
+      }
+      ctx.globalAlpha = 1 - 0.75 * sky.night;
+      ctx.drawImage(map.shadows, cam.x, cam.y, vw, vh, 0, 0, vw * scale, vh * scale);
+      // the shadows of the food still on the map (they go away with it)
+      for (const sp of map.sprites) {
+        const fs = sp.foodShadow;
+        if (!fs || foodGone.has(FOOD_INDEX.get(sp.o) ?? -1)) continue;
+        if (fs[1] > cam.x + vw || fs[1] + fs[0].width < cam.x || fs[2] > cam.y + vh || fs[2] + fs[0].height < cam.y) continue;
+        ctx.drawImage(fs[0], (fs[1] - cam.x) * scale, (fs[2] - cam.y) * scale, fs[0].width * scale, fs[0].height * scale);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const toScreen = (x: number, y: number) => [(Math.round(x) - cam.x) * scale, (Math.round(y) - cam.y) * scale];
+    type D = { y: number; draw: () => void };
+    const list: D[] = [];
+    const inView = (x: number, y: number) => x > cam.x - 80 && x < cam.x + vw + 80 && y > cam.y - 20 && y < cam.y + vh + 110;
+    // map objects, sorted by the y of their base together with the characters
+    if (map) {
+      for (const sp of map.sprites) {
+        const o = sp.o, im = spriteFrame(sp, now);
+        if (o.food && foodGone.has(FOOD_INDEX.get(o) ?? -1)) continue;
+        if (o.x0 > cam.x + vw || o.x0 + im.width * sp.sx < cam.x || o.y0 > cam.y + vh || o.y < cam.y) continue;
+        const [sx, sy] = toScreen(o.x0, o.y0);
+        const a = treeAlpha(sp, im, myPose, dt);
+        list.push({ y: o.sortY ?? o.y, draw: () => {
+          if (a < 1) ctx.globalAlpha = a;
+          ctx.drawImage(im, sx, sy, im.width * sp.sx * scale, im.height * sp.sy * scale);
+          ctx.globalAlpha = 1;
+        } });
+      }
+      for (const gl of map.garlands) {
+        if (Math.max(gl.ax, gl.bx) < cam.x || Math.min(gl.ax, gl.bx) > cam.x + vw || Math.max(gl.ay, gl.by) + 40 < cam.y || Math.min(gl.ay, gl.by) > cam.y + vh) continue;
+        for (const piece of garlandPieces(gl)) list.push({ y: piece.y, draw: () => piece.draw(ctx, toScreen, scale, now) });
+      }
+    }
+    const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: boolean }[] = [];
+    for (const p of others.values()) {
+      if (!inView(p.rx, p.ry) || social.isHidden(p)) continue;
+      const [sx, sy] = toScreen(p.rx, p.ry);
+      const eat = eatTick(p, false, p.anim, p.rx, p.ry, p.animator.face, now);
+      const pose = eat?.pose ?? p.animator.pose(now);
+      const look = faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth);
+      const held = heldNow(p, eat);
+      // the player you clicked: a thick white outline
+      const picked = social.selected === p.id;
+      list.push({ y: p.ry, draw: () => {
+        if (picked) drawCharacterOutline(ctx, p.appearance, pose, sx, sy, scale, p.animator.face, p.hf, p.g, look);
+        drawCharacter(ctx, p.appearance, pose, sx, sy, scale, p.animator.face, p.hf, p.g, look);
+        if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, sy, scale, p.animator.face, eat?.atMouth);
+      } });
+      people.push({ id: p.id, x: p.rx, y: p.ry, name: p.name, bubbles: p.bubbles, typing: p.typing, pose, st: p.st, ui: !!p.ui });
+    }
+    {
+      const [sx, sy] = toScreen(self.x, self.y);
+      const pose = myPose;
+      const g = self.g, look = faceNow(blink.face(me.appearance, self.ex, now), self.sleep, myEat?.mouth);
+      const held = heldNow(self, myEat), bites = myEat?.bites ?? 0, atMouth = myEat?.atMouth;
+      list.push({ y: self.y, draw: () => {
+        drawCharacter(ctx, me.appearance, pose, sx, sy, scale, animator.face, self.hf, g, look);
+        if (held) drawHeldFood(ctx, held, bites, pose, sx, sy, scale, animator.face, atMouth);
+      } });
+      people.push({ id: 'me', x: self.x, y: self.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose, st: myStatus, ui: inMenu });
+    }
+    list.sort((a, b) => a.y - b.y);
+    for (const d of list) d.draw();
+    // the falling snow, over the whole world (before the night's lightmap: dark, except near a light)
+    snow?.drawAir(ctx, sv, now);
+    // crumbs falling from a mouth, and the z's of whoever sleeps (in the world: the night darkens them too)
+    crumbs.draw(ctx, toScreen, scale, now);
+    for (const p of others.values()) if ((p.sleep || p.zzz.busy) && inView(p.rx, p.ry) && !social.isHidden(p))
+      p.zzz.draw(ctx, !!p.sleep, p.animator.pose(now), p.rx, p.ry, p.animator.face, toScreen, scale, now);
+    myZzz.draw(ctx, self.sleep, myPose, self.x, self.y, animator.face, toScreen, scale, now);
+    // night and lights over the whole scene (names and bubbles go on top, unlit)
+    if (map) {
+      const near = (l: Light) => l.x + l.r * 2 > cam.x && l.x - l.r * 2 < cam.x + vw && l.y + l.r * 2 > cam.y && l.y - l.h - l.r * 2 < cam.y + vh;
+      const lights: Light[] = [...map.lights.filter(near), ...map.bulbs.filter(near)];
+      lighting.apply(ctx, { camX: cam.x, camY: cam.y, vw, vh, scale }, lights, sky, now,
+        (l) => (l.kind === 'bulb' ? 0.7 * bulbOn((l as Light & { i: number }).i, now) : 1));
+      // the Christmas tree's baubles and star shine by themselves (over the darkness), twinkling
+      const on = lightsOn(sky);
+      if (on > 0) {
+        // characters standing in front of the tree hide its lights (roughly: their box)
+        const front = people.map((p) => [p.x - 10, p.y - headTopOf(p.pose) - 2, p.x + 10, p.y + 2, p.y]);
+        const hidden = (gw: { oy: number }, x: number, y: number) => front.some(([a, b, c, d, py]) => py > gw.oy && x >= a && x <= c && y >= b && y <= d);
+        for (const gw of map.glows) {
+          const [x, y] = [gw.px[0], gw.px[1]];
+          if (x < cam.x - 4 || x > cam.x + vw + 4 || y < cam.y - 4 || y > cam.y + vh + 4) continue;
+          ctx.globalAlpha = on * (gw.star ? 1 : 0.35 + 0.65 * bulbOn(gw.i, now));
+          ctx.fillStyle = gw.fill;
+          for (let k = 0; k < gw.px.length; k += 2) {
+            if (hidden(gw, gw.px[k], gw.px[k + 1])) continue;
+            const [sx, sy] = toScreen(gw.px[k], gw.px[k + 1]);
+            ctx.fillRect(sx, sy, scale, scale);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // name tags + chat bubbles
+    // the bubbles' pixels grow with the zoom (never smaller than 2 screen pixels)
+    const bu = Math.max(Math.round(2 * dpr), Math.round(scale * 0.75));
+    const nameSize = Math.max(Math.round(13 * dpr), Math.round(scale * 5));
+    for (const p of people) {
+      const headTop = headTopOf(p.pose) + 2;
+      const [sx, sy0] = toScreen(p.x, p.y - headTop);
+      const sy = sy0 - 6 * dpr;
+      const named = showNames || p.id === hoverId || p.id === social.selected;
+      if (named) {
+        // the name grows with the zoom, like the bubbles
+        ctx.font = `bold ${nameSize}px "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = Math.max(3 * dpr, nameSize / 4.5); ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff';
+        ctx.strokeText(p.name, sx, sy); ctx.fillText(p.name, sx, sy);
+      }
+      // over the name: the status (away, busy: only with the name, like on hover) and the menu icon
+      // (in the editor or the expressions: always, they may not be looking)
+      const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? MENU_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
+      let by = sy - (named ? nameSize + 4 * dpr : 2 * dpr);
+      if (marks.length) {
+        const gap = 2 * bu, w = marks.reduce((t, m) => t + m.width * bu, 0) + gap * (marks.length - 1);
+        let mx = Math.round(sx - w / 2);
+        const mh = Math.max(...marks.map((m) => m.height)) * bu;
+        for (const m of marks) {
+          ctx.drawImage(m, mx, Math.round(by - mh + (mh - m.height * bu) / 2), m.width * bu, m.height * bu);
+          mx += m.width * bu + gap;
+        }
+        by -= mh + 2 * dpr;
+      }
+      // a message stays up for a while; with none, the dots while writing
+      // the stack: the newest message at the bottom (with the tail), older ones above; while writing,
+      // the dots go at the bottom. Each one fades out on its own when its time is up.
+      let bottom = by;
+      if (p.typing) bottom -= drawTyping(ctx, sx, bottom, bu, p.typing === 'w', now) + bu;
+      const live = (p.bubbles ?? []).filter((b) => b.until > now);
+      for (let i = live.length - 1; i >= 0; i--) {
+        const b = live[i];
+        ctx.globalAlpha = Math.min(1, (b.until - now) / BUBBLE_FADE);
+        bottom -= drawBubble(ctx, b.text, sx, bottom, bu, b.w, !p.typing && i === live.length - 1) + bu;
+        ctx.globalAlpha = 1;
+      }
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+
+  return () => {
+    if (myId) localStorage.setItem(POS_KEY, JSON.stringify([Math.round(self.x), Math.round(self.y)]));
+    cancelAnimationFrame(raf);
+    ws.close();
+    music.stop();
+    settingsBg?.remove();
+    window.removeEventListener('keydown', onActive, true);
+    window.removeEventListener('pointerdown', onActive, true);
+    window.removeEventListener('wheel', onActive, true);
+    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('keyup', onKey);
+    window.removeEventListener('blur', onBlur);
+  };
+}
+
+// ---------------- chat bubbles: see-through dark boxes of square pixels over the head
+const BUBBLE_BG = 'rgba(50,52,60,0.78)';
+const PINK = '#ff9fd2';
+
+/** A box with stepped corners. The pieces never overlap, so the see-through color stays even. */
+function pixelBox(ctx: CanvasRenderingContext2D, x0: number, y0: number, w: number, hgt: number, u: number) {
+  ctx.fillRect(x0 + 2 * u, y0, w - 4 * u, u);
+  ctx.fillRect(x0 + u, y0 + u, w - 2 * u, u);
+  ctx.fillRect(x0, y0 + 2 * u, w, hgt - 4 * u);
+  ctx.fillRect(x0 + u, y0 + hgt - 2 * u, w - 2 * u, u);
+  ctx.fillRect(x0 + 2 * u, y0 + hgt - u, w - 4 * u, u);
+}
+
+/**
+ * Under the box, pointing at the head: a small pointed tail, or for a whisper a dashed line with a V
+ * in the middle. cx is the left edge of the middle bubble pixel column.
+ */
+function bubbleTail(ctx: CanvasRenderingContext2D, cx: number, x0: number, w: number, bottom: number, u: number, whisper: boolean) {
+  if (!whisper) {
+    ctx.fillRect(cx - 2 * u, bottom, 5 * u, u);
+    ctx.fillRect(cx - u, bottom + u, 3 * u, u);
+    ctx.fillRect(cx, bottom + 2 * u, u, u);
+    return;
+  }
+  const y = bottom + u;
+  // dashes of 4 pixels with a 1 pixel gap, from the V out to the box's edges
+  for (let end = cx - u; end > x0 + u; end -= 5 * u) {
+    const a = Math.max(x0 + u, end - 4 * u);
+    ctx.fillRect(a, y, end - a, u);
+  }
+  for (let a = cx + 2 * u; a < x0 + w - u; a += 5 * u) ctx.fillRect(a, y, Math.min(4 * u, x0 + w - u - a), u);
+  ctx.fillRect(cx - u, y + u, u, u);
+  ctx.fillRect(cx + u, y + u, u, u);
+  ctx.fillRect(cx, y + 2 * u, u, u);
+}
+
+/**
+ * A message over the head (bottom: the box's lower edge; u: one bubble pixel on screen), in the
+ * chat's pixel font. Whispers: pink letters and the dashed tail.
+ */
+function drawBubble(ctx: CanvasRenderingContext2D, text: string, x: number, bottom: number, u: number, whisper: boolean, tail: boolean): number {
+  const lines = wrapText(ctx, text, u, 110);
+  const widths = lines.map((l) => textUnits(ctx, l, u) - 1);
+  // an odd number of bubble pixels wide (4 of space each side), so the tail sits in the middle
+  const half = Math.ceil((Math.max(...widths) + 8 - 1) / 2);
+  const w = (2 * half + 1) * u;
+  const hgt = (lines.length * (FONT_LINE + 1) + 2) * u;
+  const cx = Math.round(x) - Math.floor(u / 2);
+  const x0 = cx - half * u, y0 = Math.round(bottom) - hgt;
+  ctx.fillStyle = BUBBLE_BG;
+  pixelBox(ctx, x0, y0, w, hgt, u);
+  if (tail) bubbleTail(ctx, cx, x0, w, y0 + hgt, u, whisper);
+  ctx.fillStyle = whisper ? PINK : '#fff';
+  lines.forEach((l, i) => {
+    // each line centered, on whole bubble pixels
+    const lx = cx - Math.floor((widths[i] - 1) / 2) * u;
+    drawText(ctx, l, lx, y0 + (1 - FONT_TOP + i * (FONT_LINE + 1)) * u, u);
+  });
+  return hgt;
+}
+
+/** Writing a message: three dots that light up and hop one after the other (pink for a whisper). */
+function drawTyping(ctx: CanvasRenderingContext2D, x: number, bottom: number, u: number, whisper: boolean, now: number): number {
+  const d = 3 * u, gap = 2 * u;
+  const half = 9; // 19 bubble pixels wide: 3 pixels of space, dots of 3 with 2 between
+  const w = (2 * half + 1) * u, hgt = 11 * u;
+  const cx = Math.round(x) - Math.floor(u / 2);
+  const x0 = cx - half * u, y0 = Math.round(bottom) - hgt;
+  ctx.fillStyle = BUBBLE_BG;
+  pixelBox(ctx, x0, y0, w, hgt, u);
+  bubbleTail(ctx, cx, x0, w, y0 + hgt, u, whisper);
+  const step = Math.floor(now / 220) % 4; // 0..2: that dot is lit; 3: a short rest
+  for (let i = 0; i < 3; i++) {
+    const on = i === step;
+    ctx.fillStyle = on ? (whisper ? PINK : '#fff') : (whisper ? '#9c6a86' : '#8e9199');
+    ctx.fillRect(x0 + 3 * u + i * (d + gap), y0 + 4 * u - (on ? u : 0), d, d);
+  }
+  return hgt;
+}

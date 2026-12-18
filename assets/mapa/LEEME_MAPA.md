@@ -1,0 +1,150 @@
+# Mapa de Human Town (formato Tiled)
+
+Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las casillas miden 32×32. El mapa tiene 64×50 casillas (2048×1600 px).
+
+## Carpetas
+- `suelo/suelo.png` + `suelo/suelo.tsj`: casillas de nieve, camino y hielo, con sus orillas.
+  - Las orillas usan un conjunto de terreno por esquinas llamado "Terreno" con tres colores: Nieve, Camino y Hielo.
+  - En Tiled, pinta con la herramienta de terreno: elige "Camino" o "Hielo" y las orillas se ponen solas.
+  - No pongas camino tocando hielo, porque no hay casilla para esa unión. Deja al menos una casilla de nieve entre los dos.
+  - Las casillas de hielo traen la propiedad `bloqueo`: 16 caracteres, uno por cada cuadro de 8×8 px, en filas de 4. Un "1" significa que no se puede pisar.
+- `objetos/`: un PNG por objeto, con fondo transparente. El tileset `objetos.tsj` es una colección de imágenes.
+  - El punto de apoyo es el centro de la base (alineación `bottom`). Con ese punto se decide quién se dibuja delante.
+  - La zona de choque es el rectángulo "choque" del objeto. En Tiled se edita con el Editor de colisiones del tileset.
+  - Cada objeto puede tener sombra en `<nombre>-sombra.png` (propiedades `sombra`, `sombra_x`, `sombra_y`). La sombra se dibuja sobre el suelo y debajo de todo, con el color y la opacidad de las propiedades del mapa.
+  - `fogata`, `antorcha`, `farol` y `farol-doble` están animados (la llama titila): 4 cuadros de 140 ms.
+  - Los objetos con `capa = suelo` (manta de picnic, cojines, escaleras de la colina) se dibujan pegados al suelo, debajo de personajes y objetos, y no tienen choque.
+  - Un objeto puede tener **varios** rectángulos "choque"; todos cuentan.
+  - **Luces:** propiedad `luces` del objeto, con el formato `dx,dy,radio,#color,alto;…`.
+    - `dx` y `dy` se miden desde el punto de apoyo (centro de la base) y marcan el centro del halo **en el suelo**, justo debajo de la linterna o la llama.
+    - `alto` dice cuántos px más arriba está la linterna o la llama, donde va su brillo chico.
+    - La traen `farol`, `farol-doble` (una por linterna), `antorcha`, `fogata` y `pino-navidad`.
+    - Para que otro objeto alumbre, ponle esa propiedad en el tileset.
+- `mapa.tmj`: el mapa. Capas:
+  - `suelo`: casillas.
+  - `decoracion_suelo`: objetos planos.
+  - `objetos`: árboles, faroles, paredes de la colina, etc.
+  - `marcas`: punto `spawn`, donde aparece el jugador.
+- `vista_previa.png`: cómo debe verse el mapa de día en el juego. `vista_previa_noche.png`: de noche, con las luces.
+
+## Objetos
+- Tus dibujos (de `assets/MiscreacionesLibreSprites`, los convierte `tools/mapa/mios.py`):
+  - `arbol-nevado` y `pino-nevado`, cada uno con `-chico` y `-grande` y con versión `-espejo` (volteada).
+  - `trineo` y `trineo-espejo`.
+  - Son los árboles grandes del mapa. Si cambias esos PNG y corres `export.py`, se vuelven a convertir.
+- Árboles anteriores (siguen en el tileset): `arbol-ancho`, `arbol-alto`, `arbol-hiedra` (cada uno con `-chico` y `-grande`).
+- Pinos: `pino-chico`, `pino-mediano`, `pino`, `pino-alto`, `pino-grande` y `pino-navidad` (con adornos y estrella).
+- Luces: `farol` (base de piedra, una linterna), `farol-doble` (dos linternas), `farolito` (linterna sobre una piedra, para rincones), `antorcha` (animada), `fogata` (animada).
+- Naturaleza: `roca-nevada`, `roca-nevada-chica`, `arbusto-nevado`, `arbusto-nevado-chico`, `piedras-nevadas`, `tocon`.
+- Relleno:
+  - Piedras: `piedrita`, `piedrita-2`, `rocas`, `rocas-grandes`, `roca-musgo`, `roca-musgo-alta`, `roca-hiedra`.
+  - Matas y arbustos: `matita`, `matorral`, `arbusto-roseta`, `planta-hojas`, `arbusto-redondo`, `arbusto-grande`, `arbusto-bajo`.
+  - Arbolitos: `arbolito`, `arbolito-grande`, `arbol-flaco`, `arbolito-joven`, `arbolito-pelado`.
+  - Troncos: `tronco-caido`, `tronco-hueco`.
+- Muebles: `banca`, `cerca`, `cerca-rota`, `cerca-corta`, `cojin-rojo` y `cojin-verde` (en el suelo), `manta-picnic`, `canasta`, `cartel`.
+- Navidad: `poste-caramelo`, `regalo-1..3`, `muneco-nieve`.
+- Estilo de dibujo (3/4 cenital):
+  - Se ve la cara de arriba y el grosor de adelante.
+  - Formas redondeadas e irregulares: bultos de nieve, telas infladas.
+  - Sombreado en bloques limpios, sin ruido: luces cálidas y sombras frías (azul/morado).
+  - Luz de arriba y de frente, con oclusión oscura abajo.
+  - Contorno de 1 px que cambia de color: más suave arriba, más oscuro abajo; nunca negro puro.
+  - Sombra proyectada semitransparente en el suelo.
+- Paleta: el suelo es `#cdd6e9` y la nieve de los objetos va de `#e4edfa` a `#67719b`, para que los objetos resalten.
+
+## Colinas
+- La parte de arriba del mapa es una colina. Desde abajo no se puede subir; solo por las dos escaleras (`colina-escalera`).
+- La pared son piezas de 32 px de ancho que encajan una al lado de la otra:
+  - `colina-pared-1..3` (variantes de roca) y `colina-pared-fin-izq` / `colina-pared-fin-der` (extremos).
+  - `colina-borde-izq` / `colina-borde-der`: el lado de la colina donde la pared baja un escalón.
+- Cada pieza de pared choca en toda su cara de roca. La escalera es un objeto de suelo sin choque y se pone en un hueco de 2 casillas de la pared.
+- Para cambiar la forma de la colina en el generador, edita `HILL` (de qué fila a qué fila llega en cada tramo de columnas) y `STAIRS` en `tools/mapa/mapgen.py`.
+- En Tiled: para abrir otra subida, borra 2 piezas de pared seguidas y pon una `colina-escalera` (su punto de apoyo va en la base de la pared, centrado en el hueco).
+
+## Zonas de choque
+- Son del tamaño del objeto en su base: rocas, arbustos, bancas, tocones y cercas ocupan toda su base.
+- Los árboles y los pinos chocan en todo el ancho de la copa, en una franja de 18 px de alto a tamaño normal. Los arbolitos, igual.
+- `piedrita`, `piedrita-2`, `matita` y `matorral` no tienen choque: son adornos chicos que se pisan.
+- Los palos (faroles, antorchas, postes) tienen una zona más gruesa que el palo, para que no se atraviesen fácil: 18 a 27 px de ancho en los faroles y 14 px en la antorcha.
+- `npm run map:import` estira hacia abajo el rectángulo de choque más bajo de cada objeto hasta 4 px por debajo de su punto de apoyo (`FRONT` en `tools/map-import.ts`). Así, al chocar de frente, el personaje queda dibujado delante del objeto y no parece que lo atraviesa.
+- Propiedad `orden_y` (opcional, px desde el punto de apoyo, p. ej. `-26` en la `banca`): la línea que ordena el objeto con los personajes cuando no es la base. El choque llega hasta 4 px por debajo de esa línea, así que el personaje puede pisar el asiento, se dibuja delante y al sentarse parece sentado en la banca.
+- El `pino-navidad` se ilumina solo de noche: cada bolita (#c14240, #f9c957, #c9b27a, #69a88c) brilla de su color y la estrella de arriba también. El juego las lee del dibujo: si lo redibujas con esos colores, se siguen encendiendo.
+- **Tamaño:** un objeto se puede agrandar o achicar en Tiled (width/height). Todo escala desde su punto de apoyo (abajo al centro): la imagen, el choque, la sombra, `orden_y` y las luces (el radio por el promedio de las dos escalas). Voltear en Tiled todavía no se respeta: usa el PNG `-espejo`.
+- **Nieve y huellas** (`client/src/snow.ts`, sprites en `assets/efectos/`): las huellas solo quedan en nieve y camino. El hielo se reconoce por su color (verde bastante mayor que rojo, como #bfe2f6), así que si cambias su paleta, mantenlo más azulado. Tampoco quedan sobre `decoracion_suelo`. Los copos que caen no se quedan sobre los objetos.
+- Las esquinas de la colina en diagonal son tiras `colina-diagonal-baja-*` / `colina-diagonal-sube-*`, generadas por `tools/mapa/diagonales.py`.
+
+## Día y noche
+- Propiedades del mapa: `noche_color` (`#2d3a5f`, índigo) y `noche_oscuridad` (1.0).
+- Mapa de luz a resolución completa:
+  - Empieza en el color de la noche.
+  - Cada luz suma un halo suave: gaussiana con corte en smoothstep, **sin bandas**.
+  - El halo va aplastado en Y (×0.7) y centrado en el suelo.
+- La escena se multiplica por ese mapa de luz (`multiply`).
+- Encima, en modo `screen` y muy tenue (≈0.12), va un resplandor amplio y un brillo chico en cada linterna o llama.
+- La luz ilumina el suelo, los objetos y a los personajes que están cerca.
+- `tiled_render.py --noche` dibuja la referencia (función `night()`).
+
+## Para agregar algo nuevo
+- **Un objeto propio:**
+  1. Pon el PNG en `assets/mapa/propios/`.
+     - Fondo transparente, a escala 1 (1 píxel del dibujo = 1 píxel del PNG).
+     - El objeto debe apoyarse en la última fila del PNG.
+     - Si es animado, usa `nombre-1.png`, `nombre-2.png`, etc.
+  2. Si quieres cambiar algo de lo automático, pon un `nombre.json` al lado. Por ejemplo: `{"choque": [x, y, ancho, alto], "capa": "suelo", "luces": "…", "orden_y": -20}`.
+  3. Corre `python tools/mapa/agregar_objeto.py`. Lo agrega al tileset con su choque (toda la base) y su sombra, sin tocar `mapa.tmj`.
+  4. En Tiled, ponlo en la capa `objetos` (o en `decoracion_suelo` si es plano).
+  5. Corre `npm run map:import`.
+- **Más mapa:** en Tiled ve a Map > Resize Map.
+- **Mover cosas:** abre `mapa.tmj` en Tiled, selecciona con la herramienta de selección de objetos (S), arrastra y guarda. Luego corre `npm run map:import`.
+
+## Comida y picnic
+- Comida que se puede recoger (`manzana`, `naranja`, `pera`, `platano`, `palta`, `sandia-tajada`, `uvas`, `arvejas`, `zanahoria`, `pan`, `pretzel`, `pastel`, `caramelo-palo`): tienen las propiedades `comida` (su nombre) y `reaparece` (segundos, 20). Al recogerla desaparece del mapa, vuelve a salir en el mismo lugar y el jugador la lleva en la mano (`assets/sprites/comida/`). No tienen choque.
+- Solo decoración: `plato` (va en la capa `objetos`, con `orden_y` -12 para que lo que pongas encima se dibuje delante), `sandia` (entera, con choque), `manta-cuadros` (grande) y `manta-cuadros-chica` (estas dos en `decoracion_suelo`).
+- Hay tres picnics: en la manta que ya estaba (con la canasta), entre las dos bancas de arriba y frente a la banca de abajo a la derecha. Además una sandía junto al muro de la izquierda.
+- El dibujo sale de `tools/mapa/comida.py` (lo agrega `catalog.py`, en `add_comida`).
+
+## Efectos (assets/efectos/)
+- `z-1.png`, `z-2.png`: las "z" de `/zzz` (chica y grande).
+- `copo-1.png`, `copo-2.png`, `copo-3.png`: copos que caen (1, 2 y 3 px).
+- `copo-suelo.png`: copo que cayó, con su sombrita; dura unos segundos y se desvanece.
+- `huella.png`: un pie (punta hacia arriba); el juego la gira según hacia dónde camina el personaje y la desvanece.
+
+## Llevar el mapa al juego
+- Después de guardar en Tiled, corre `npm run map:import`. Genera `shared/src/map.gen.ts`, que usan el cliente y el servidor, y avisa si encuentra algo raro.
+- El juego dibuja igual que `tiled_render.py`: suelo → sombras → `decoracion_suelo` → objetos y personajes ordenados por la y de su base.
+- Las colisiones son los rectángulos "choque", el `bloqueo` del hielo y los bordes del mapa. Se prueban en el punto de los pies del personaje.
+- Lo que no viene en los PNG se agrega por código en `client/src/mapArt.ts`:
+  - las luces de cada objeto (vienen en `lights` de `map.gen.ts`);
+  - guirnaldas de luces entre dos `poste-caramelo` que estén lado a lado (a menos de 420 px).
+- `npm run map:import` también exporta `NIGHT` (color y oscuridad de la noche) y, por objeto, `lights` (x, y, radio, color en px del mundo).
+- Las imágenes nuevas de `suelo/` y `objetos/` se cargan solas; no hay que registrarlas en ningún otro lado.
+
+## Scripts (tools/mapa/, Python + Pillow + numpy + scipy)
+- `python tools/mapa/export.py`: vuelve a generar las casillas y los objetos.
+  - **No** toca `mapa.tmj`.
+  - Conserva el número (id) de cada imagen del tileset y deja intactos los objetos que no salen del catálogo (las diagonales y los propios). Así lo que pusiste en Tiled no se desordena.
+  - Con `--mapa` sí regenera el mapa, y se pierde lo que hayas editado en Tiled. Después de `--mapa` hay que correr `python tools/mapa/diagonales.py` para que las esquinas de la colina vuelvan a ser diagonales.
+  - `--mapa` reparte también el relleno (piedras, matas, arbolitos) sin pisar caminos, hielo ni la colina, y si un objeto puesto a mano toca un camino, lo corre al lugar libre más cercano.
+- `python tools/mapa/export.py --mapa` ya elige el tamaño de cada árbol y pino (`-chico`, normal o `-grande`) al ponerlo.
+  - Lo hace cuidando que su zona de choque no toque caminos ni hielo, y que quede espacio para pasar entre árboles.
+- `python tools/mapa/variar_tamanos.py --forzar`: vuelve a repartir los tamaños sin mover nada.
+  - Ojo: no revisa caminos ni espacios, por eso pide `--forzar`. Con `--todo-normal` los vuelve a todos al tamaño normal.
+  - Después corre `npm run map:import`.
+- Zonas de choque de los árboles (las calcula `catalog.py`):
+  - En los árboles, todo el ancho de la copa (de hoja a hoja), en la base del tronco.
+  - En los pinos, todo el ancho de las ramas de abajo.
+  - El alto es de 18 px a tamaño normal (`TREE_CHOQUE_ALTO` en `catalog.py`) y crece con el tamaño del árbol.
+- En el juego, el personaje choca con el ancho de sus pies (3 px a cada lado del centro), no con un solo punto.
+- Al pasar detrás de un árbol o pino, ese árbol se vuelve semitransparente, solo en tu pantalla.
+- Dibujo de los objetos:
+  - `pt.py`: paleta, formas orgánicas, contorno selectivo y limpieza de píxeles sueltos.
+  - `arbol.py`: árboles.
+  - `pino.py`: pinos.
+  - `objetos.py`: faroles, antorcha, rocas, arbustos, banca, cerca, cojín, tocón, fogata, muñeco, cartel, caramelo, manta y canasta.
+  - `objetos2.py`: relleno (piedras, matas, arbustos, arbolitos, troncos), regalos y pino de navidad.
+- `agregar_objeto.py`: agrega tus propios PNG de `assets/mapa/propios/` al tileset (ver "Para agregar algo nuevo").
+  - `colina.py`: pared, lados y escalera.
+- `tree2.py`, `pine2.py`, `objs3.py`, `cliff.py`, `pal2.py`, `shade.py`, `objs.py`, `obj_tree.py` y `obj_pine.py` son de versiones anteriores y ya no se usan.
+- `python tools/mapa/tiled_render.py assets/mapa salida.png [--debug] [--noche] [--personaje parado.png]`: dibuja el mapa leyendo solo los archivos de Tiled.
+  - Es la referencia de cómo el juego debe interpretar los archivos.
+  - Con `--debug` marca en rojo las zonas de choque y el hielo bloqueado.

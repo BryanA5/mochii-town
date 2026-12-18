@@ -1,0 +1,3 @@
+Pon aqui tus propios objetos (PNG con fondo transparente, a escala 1, apoyados en la fila de abajo).
+Luego corre: python tools/mapa/agregar_objeto.py
+Detalles en assets/mapa/LEEME_MAPA.md (seccion "Para agregar algo nuevo").

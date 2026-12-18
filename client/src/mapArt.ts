@@ -1,0 +1,333 @@
+/**
+ * Draws the Tiled map (assets/mapa/, imported into shared/src/map.gen.ts) the way
+ * tools/mapa/tiled_render.py does: ground tiles -> shadows (one color, one opacity) -> flat ground
+ * decorations, baked into one canvas; then the objects, sorted by y together with the characters.
+ * The objects' lights come from the map (tile property "luces"); the light garlands between the
+ * candy-cane posts are drawn in code, and their bulbs light up at night too (see lighting.ts).
+ */
+import {
+  MAP_OBJECTS, GROUND, GROUND_IMAGE, GROUND_COLUMNS, SHADOW, MAP_TILE as T, MAP_COLS, MAP_ROWS, type MapObject,
+} from '../../shared/src/map.gen.ts';
+
+// only the game's images (not vista_previa.png)
+const URLS = import.meta.glob(['../../assets/mapa/suelo/*.png', '../../assets/mapa/objetos/*.png'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const PREFIX = '../../assets/mapa/';
+
+function loadImage(file: string): Promise<HTMLImageElement> {
+  const url = URLS[PREFIX + file];
+  if (!url) return Promise.reject(new Error(`Falta la imagen del mapa ${file}`));
+  return new Promise((ok, fail) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => fail(new Error(`No se pudo cargar ${file}`));
+    im.src = url;
+  });
+}
+
+export interface MapSprite {
+  o: MapObject;
+  frames: HTMLImageElement[];
+  /** Total animation time (0 = still). */
+  cycle: number;
+  /** Size scale from Tiled (1, 1 = the image's own size). */
+  sx: number; sy: number;
+  /**
+   * Food you can pick up: its shadow is not in the shadows layer (it goes away with the food), but here,
+   * already in the shadow color, with its world top-left corner.
+   */
+  foodShadow?: [HTMLCanvasElement, number, number];
+}
+/** An object's image scale (resized in Tiled). */
+export const scaleOf = (o: MapObject): [number, number] => o.scale ?? [1, 1];
+/**
+ * A light in the world: (x, y) the center of its halo on the ground, radius, color (0..1 each), and
+ * h: how far above that point the lantern or flame is (its small glow goes there). kind: 'flame'
+ * (torches, campfire: flickers), 'lamp' (lanterns: almost steady), 'bulb' (garland and tree bulbs: twinkle).
+ */
+export interface Light { x: number; y: number; r: number; color: [number, number, number]; h: number; kind: 'flame' | 'lamp' | 'bulb'; seed: number }
+/** oy: the tree's base y (whoever stands lower is in front and hides the glow). px: x, y pairs, world. */
+export interface Glow { i: number; oy: number; px: number[]; fill: string; star: boolean }
+export interface Garland { ax: number; ay: number; bx: number; by: number; ya: number; yb: number; sag: number }
+export interface MapArt {
+  /** Ground tiles and flat decorations, world size, 1 px per world pixel. */
+  ground: HTMLCanvasElement;
+  /** The objects' shadows (one color, one opacity), drawn over the ground; they fade at night. */
+  shadows: HTMLCanvasElement;
+  /** One byte per world pixel: SURF_STEP (footprints can go there), SURF_COVERED (an object is drawn there). */
+  surface: Uint8Array;
+  /** Standing objects, in map order (sort by o.y, stable). */
+  sprites: MapSprite[];
+  lights: Light[];
+  garlands: Garland[];
+  /** The garlands' bulbs as lights (their index i matches garlandPieces, for the twinkle) and the Christmas tree's. */
+  bulbs: (Light & { i: number })[];
+  /** The Christmas tree's baubles and star: their pixels shine on their own at night (drawn over the darkness). */
+  glows: Glow[];
+}
+
+export const rgb01 = (hex: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
+/** Objects with a live flame (their light flickers). */
+const FLAMES = /^(antorcha|fogata|farolito)/;
+/** Garlands hang from the top of the candy-cane posts, between posts side by side and closer than this. */
+const POST = 'poste-caramelo';
+const POST_TOP = { dx: -3, dy: -68 };
+const GARLAND_MAX = 420;
+
+export const SURF_STEP = 1, SURF_COVERED = 2;
+
+/** A food's shadow in the shadow color (not over flat decorations, like the shadows layer). */
+function foodShadow(im: HTMLImageElement, o: MapObject, flats: Uint8ClampedArray, W: number, rgb: number[], a: number): [HTMLCanvasElement, number, number] {
+  const [sx, sy] = scaleOf(o);
+  const w = Math.max(1, Math.round(im.width * sx)), hh = Math.max(1, Math.round(im.height * sy));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = hh;
+  const x = c.getContext('2d')!;
+  x.imageSmoothingEnabled = false;
+  x.drawImage(im, 0, 0, w, hh);
+  const d = x.getImageData(0, 0, w, hh);
+  const x0 = Math.round(o.shadow![1]), y0 = Math.round(o.shadow![2]);
+  for (let py = 0; py < hh; py++)
+    for (let px = 0; px < w; px++) {
+      const i = (py * w + px) * 4, wx = x0 + px, wy = y0 + py;
+      const onFlat = wx >= 0 && wy >= 0 && wx < W && flats[(wy * W + wx) * 4 + 3] > 0;
+      const on = d.data[i + 3] && !onFlat;
+      d.data[i] = rgb[0]; d.data[i + 1] = rgb[1]; d.data[i + 2] = rgb[2]; d.data[i + 3] = on ? a : 0;
+    }
+  x.putImageData(d, 0, 0);
+  return [c, x0, y0];
+}
+
+let cached: Promise<MapArt> | null = null;
+export function loadMap(): Promise<MapArt> {
+  return (cached ??= build());
+}
+
+async function build(): Promise<MapArt> {
+  const files = new Set<string>([GROUND_IMAGE]);
+  for (const o of MAP_OBJECTS) { o.frames.forEach((f) => files.add(f)); if (o.shadow) files.add(o.shadow[0]); }
+  const img = new Map<string, HTMLImageElement>();
+  await Promise.all([...files].map(async (f) => img.set(f, await loadImage(f))));
+
+  const W = MAP_COLS * T, H = MAP_ROWS * T;
+  const canvas = () => {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true })!;
+    x.imageSmoothingEnabled = false;
+    return [c, x] as const;
+  };
+  const [ground, g] = canvas();
+
+  // 1. ground tiles
+  const sheet = img.get(GROUND_IMAGE)!;
+  GROUND.forEach((id, i) => {
+    if (id < 0) return;
+    const c = id % GROUND_COLUMNS, r = Math.floor(id / GROUND_COLUMNS);
+    g.drawImage(sheet, c * T, r * T, T, T, (i % MAP_COLS) * T, Math.floor(i / MAP_COLS) * T, T, T);
+  });
+  const tiles = g.getImageData(0, 0, W, H).data;
+
+  // 2. flat decorations (picnic blanket…), by y; they go over the shadows (as in tiled_render.py)
+  const flat = MAP_OBJECTS.filter((o) => o.flat).sort((a, b) => a.y - b.y);
+  const [, f] = canvas();
+  for (const o of flat) {
+    const im = img.get(o.frames[0])!, [sx, sy] = scaleOf(o);
+    g.drawImage(im, o.x0, o.y0, im.width * sx, im.height * sy);
+    f.drawImage(im, o.x0, o.y0, im.width * sx, im.height * sy);
+  }
+  const flats = f.getImageData(0, 0, W, H).data;
+
+  // 3. shadows: their union, in one color at one opacity (overlaps don't get darker), as their own
+  // layer: footprints and fallen snow go between the ground and the shadows, and at night the
+  // shadows fade (hardly any sun). Not over the flat decorations.
+  const [shadows, s] = canvas();
+  for (const o of MAP_OBJECTS) {
+    if (!o.shadow || o.food) continue;
+    const im = img.get(o.shadow[0])!, [sx, sy] = scaleOf(o);
+    s.drawImage(im, o.shadow[1], o.shadow[2], im.width * sx, im.height * sy);
+  }
+  const sd = s.getImageData(0, 0, W, H);
+  const src = [1, 3, 5].map((k) => parseInt(SHADOW.color.slice(k, k + 2), 16));
+  const sa = Math.floor(SHADOW.opacity * 255);
+  for (let i = 0; i < sd.data.length; i += 4) {
+    const on = sd.data[i + 3] && !flats[i + 3];
+    sd.data[i] = src[0]; sd.data[i + 1] = src[1]; sd.data[i + 2] = src[2]; sd.data[i + 3] = on ? sa : 0;
+  }
+  s.putImageData(sd, 0, 0);
+
+  // 4. what each world pixel is, for the snow effects: footprints only on snow and path (not on ice,
+  // which is bluer: green well above red, nor on flat decorations); fallen flakes not on objects
+  const [, c] = canvas();
+  for (const o of MAP_OBJECTS) if (!o.flat) {
+    const im = img.get(o.frames[0])!, [sx, sy] = scaleOf(o);
+    c.drawImage(im, o.x0, o.y0, im.width * sx, im.height * sy);
+  }
+  const cover = c.getImageData(0, 0, W, H).data;
+  const surface = new Uint8Array(W * H);
+  for (let p = 0, i = 0; p < surface.length; p++, i += 4) {
+    const ice = tiles[i + 1] - tiles[i] >= 18;
+    surface[p] = (!ice && !flats[i + 3] ? SURF_STEP : 0) | (cover[i + 3] > 128 ? SURF_COVERED : 0);
+  }
+
+  const sprites: MapSprite[] = MAP_OBJECTS.filter((o) => !o.flat).map((o) => ({
+    o, frames: o.frames.map((f) => img.get(f)!), cycle: o.ms.length > 1 ? o.ms.reduce((a, b) => a + b, 0) : 0,
+    sx: scaleOf(o)[0], sy: scaleOf(o)[1],
+    foodShadow: o.food && o.shadow ? foodShadow(img.get(o.shadow[0])!, o, flats, W, src, sa) : undefined,
+  }));
+
+  const lights: Light[] = [];
+  for (const o of MAP_OBJECTS)
+    for (const [x, y, r, c, h] of o.lights ?? [])
+      lights.push({ x, y, r, color: rgb01(c), h, kind: FLAMES.test(o.name) ? 'flame' : 'lamp', seed: (x * 12.9898 + y * 78.233) % 100 });
+
+  // the Christmas tree: every bauble glows in its own color, and so does the star on top
+  const tree: (Light & { i: number })[] = [], glows: Glow[] = [];
+  for (const o of MAP_OBJECTS) if (XMAS_TREE.test(o.name)) treeLights(o, img.get(o.frames[0])!, tree, glows);
+
+  const posts = MAP_OBJECTS.filter((o) => o.name === POST);
+  const garlands: Garland[] = [];
+  posts.forEach((a, i) => posts.slice(i + 1).forEach((b) => {
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    // only across (left to right): a garland running into the screen would be a straight vertical line
+    if (len > GARLAND_MAX || Math.abs(b.y - a.y) > Math.abs(b.x - a.x) * 0.5) return;
+    garlands.push({
+      ax: a.x + POST_TOP.dx, ay: a.y + POST_TOP.dy, bx: b.x + POST_TOP.dx, by: b.y + POST_TOP.dy,
+      ya: a.y, yb: b.y, sag: Math.min(34, 8 + len * 0.06),
+    });
+  }));
+
+  const bulbs = [...garlands.flatMap((gl) => garlandBulbs(gl)), ...tree];
+  return { ground, shadows, surface, sprites, lights, garlands, bulbs, glows };
+}
+
+/** Trees and pines (the ones that turn see-through when you walk behind them). */
+export const isTree = (o: MapObject) => /^(arbol|pino)/.test(o.name);
+
+const ALPHA = new WeakMap<HTMLImageElement, Uint8Array>();
+/** Is the image's pixel (x, y) solid? Read once per image. */
+export function opaqueAt(im: HTMLImageElement, x: number, y: number): boolean {
+  let a = ALPHA.get(im);
+  if (!a) {
+    const c = document.createElement('canvas');
+    c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, im.width, im.height).data;
+    a = new Uint8Array(im.width * im.height);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+    ALPHA.set(im, a);
+  }
+  return x >= 0 && y >= 0 && x < im.width && y < im.height && a[y * im.width + x] === 1;
+}
+
+/** The frame an object shows at `now` (ms). */
+export function spriteFrame(s: MapSprite, now: number): HTMLImageElement {
+  if (!s.cycle) return s.frames[0];
+  let t = now % s.cycle;
+  for (let i = 0; i < s.frames.length; i++) {
+    if (t < s.o.ms[i]) return s.frames[i];
+    t -= s.o.ms[i];
+  }
+  return s.frames[0];
+}
+
+const BULBS = ['#ff4b4b', '#ffd43b', '#51cf66', '#4dabf7', '#f783ac'];
+/**
+ * Christmas tree lights, read from its picture: each patch of a bauble color (or of the star, in the
+ * top rows) becomes a small light of that color at its center. A new tree drawn with the same
+ * colors lights up by itself. i0: where their twinkle index starts (so trees don't blink together).
+ */
+const XMAS_TREE = /^pino-navidad/;
+const BAUBLES: Record<string, string> = { c14240: '#ff5a4a', f9c957: '#ffd75a', c9b27a: '#ffe3a0', '69a88c': '#7dffb0' };
+const STAR = { colors: ['fff6d8', 'f9c957'], rows: 14, color: '#fff0b0', r: 26 };
+function treeLights(o: MapObject, im: HTMLImageElement, out: (Light & { i: number })[], glows: Glow[]) {
+  const c = document.createElement('canvas');
+  c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, im.width, im.height).data;
+  const hex = (p: number) => d[p * 4 + 3] < 200 ? '' : [0, 1, 2].map((k) => d[p * 4 + k].toString(16).padStart(2, '0')).join('');
+  const star = (p: number) => Math.floor(p / im.width) < STAR.rows && STAR.colors.includes(hex(p));
+  const seen = new Uint8Array(im.width * im.height);
+  const [scx, scy] = scaleOf(o);
+  for (let p = 0; p < seen.length; p++) {
+    const k = hex(p);
+    const isStar = star(p);
+    if (seen[p] || (!isStar && !(k in BAUBLES))) continue;
+    // the patch: touching pixels of the same color; the star is one patch with all its pixels
+    // (its loose sparkles too), so it gives one light
+    const same = (q: number) => isStar ? star(q) : hex(q) === k;
+    const stack = [p]; seen[p] = 1;
+    if (isStar) for (let q = p + 1; q < STAR.rows * im.width; q++) if (!seen[q] && star(q)) { seen[q] = 1; stack.push(q); }
+    let sx = 0, sy = 0, n = 0;
+    const px: number[] = [];
+    while (stack.length) {
+      const q = stack.pop()!, qx = q % im.width, qy = Math.floor(q / im.width);
+      sx += qx; sy += qy; n++; px.push(Math.round(o.x0 + qx * scx), Math.round(o.y0 + qy * scy));
+      for (const [nx, ny] of [[qx + 1, qy], [qx - 1, qy], [qx, qy + 1], [qx, qy - 1]])
+        if (nx >= 0 && ny >= 0 && nx < im.width && ny < im.height && !seen[ny * im.width + nx] && same(ny * im.width + nx)) {
+          seen[ny * im.width + nx] = 1; stack.push(ny * im.width + nx);
+        }
+    }
+    const i = out.length, fill = isStar ? STAR.color : BAUBLES[k];
+    // the halo: the color halfway to white (like the garland bulbs), so it reads on the dark tree
+    out.push({
+      x: o.x0 + (sx / n + 0.5) * scx, y: o.y0 + (sy / n + 0.5) * scy, h: 0, i, seed: i,
+      r: isStar ? STAR.r : 14, color: rgb01(fill).map((c) => (c + 1) / 2) as [number, number, number],
+      kind: isStar ? 'lamp' : 'bulb',
+    });
+    glows.push({ i, oy: o.y, px, fill, star: isStar });
+  }
+}
+
+/** Bulb spacing along a garland, in world pixels. */
+const BULB_STEP = 9;
+
+/**
+ * Pieces of a garland, each with the ground y it hangs over (to sort it with the characters).
+ * draw(ctx, toScreen, scale, now) paints the wire to the next bulb and the bulb.
+ */
+function garlandShape(gl: Garland) {
+  const len = Math.hypot(gl.bx - gl.ax, gl.by - gl.ay);
+  const n = Math.max(2, Math.round(len / BULB_STEP));
+  const at = (t: number): [number, number] => [gl.ax + (gl.bx - gl.ax) * t, gl.ay + (gl.by - gl.ay) * t + gl.sag * 4 * t * (1 - t)];
+  return { n, at };
+}
+/** How bright bulb i of a garland is now (they twinkle one after another), 0.1..1. */
+export const bulbOn = (i: number, now: number) => 0.55 + 0.45 * Math.sin(now / 380 + i * 1.7);
+/** The bulbs as small colored lights (none on the first post). */
+function garlandBulbs(gl: Garland): (Light & { i: number })[] {
+  const { n, at } = garlandShape(gl);
+  return Array.from({ length: n - 1 }, (_, k) => {
+    const i = k + 1, [x, y] = at(i / n);
+    // pastel: the bulb's color, halfway to white
+    const color = rgb01(BULBS[i % BULBS.length]).map((c) => (c + 1) / 2) as [number, number, number];
+    return { x: x + 0.5, y: y + 2, r: 12, color, h: 0, kind: 'bulb' as const, seed: i, i };
+  });
+}
+export function garlandPieces(gl: Garland) {
+  const { n, at } = garlandShape(gl);
+  return Array.from({ length: n }, (_, i) => {
+    const t0 = i / n, t1 = (i + 1) / n;
+    return {
+      y: gl.ya + (gl.yb - gl.ya) * t0,
+      draw: (ctx: CanvasRenderingContext2D, toScreen: (x: number, y: number) => number[], scale: number, now: number) => {
+        const [x0, y0] = at(t0), [x1, y1] = at(t1);
+        // the wire, pixel by pixel
+        ctx.fillStyle = '#2b2a3a';
+        const steps = Math.max(Math.abs(Math.round(x1) - Math.round(x0)), Math.abs(Math.round(y1) - Math.round(y0)), 1);
+        for (let k = 0; k < steps; k++) {
+          const [sx, sy] = toScreen(x0 + ((x1 - x0) * k) / steps, y0 + ((y1 - y0) * k) / steps);
+          ctx.fillRect(sx, sy, scale, scale);
+        }
+        if (i === 0) return; // no bulb on the post itself
+        const on = bulbOn(i, now);
+        const [bx, by] = toScreen(x0, y0 + 1);
+        ctx.globalAlpha = on;
+        ctx.fillStyle = BULBS[i % BULBS.length];
+        ctx.fillRect(bx - scale / 2, by, scale * 2, scale * 2);
+        ctx.globalAlpha = 1;
+      },
+    };
+  });
+}

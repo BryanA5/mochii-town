@@ -1,0 +1,115 @@
+import type { Anim, Appearance, Expression } from './character.ts';
+
+export const NET_ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie'];
+
+/** What a player shows to others: online shows nothing, away a moon, busy a red circle. */
+export type Status = 'online' | 'away' | 'busy';
+export const STATUSES: readonly Status[] = ['online', 'away', 'busy'];
+
+export interface PlayerState {
+  id: string;
+  name: string;
+  appearance: Appearance;
+  x: number;
+  y: number;
+  anim: Anim;
+  /** Head turned to the other side (H). */
+  hf: boolean;
+  /** Where the pupils look (0 center ... 8, see GAZES in character.ts). */
+  g: number;
+  /** The face expression shown (null = the character's own face). */
+  ex: Expression | null;
+  st: Status;
+  /** The account's public key (an opaque hash), or null for guests: only accounts have friends. */
+  fid: string | null;
+  /** In a menu (the editor or the expressions): an icon over the head says they may not be looking. */
+  ui?: boolean;
+  /** Asleep (/zzz): eyes closed and z's over the head, until they move or write something else. */
+  sleep?: boolean;
+  /** The food in the hand (its name in assets/sprites/comida/), or none. */
+  food?: string | null;
+}
+
+/** A friend (or someone asking to be one), with the character they last played. */
+export interface FriendInfo {
+  fid: string;
+  name: string;
+  appearance: Appearance;
+  /** Their player id while they are connected, else null (offline). */
+  id: string | null;
+  st: Status;
+  /** Last time they were seen connected (ms since 1970). */
+  seen: number;
+}
+
+export type ClientMsg =
+  /** at: where this player was when they left (their character doesn't always start at the spawn point). */
+  | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number] }
+  | { t: 'move'; x: number; y: number; anim: Anim; hf?: boolean; g?: number; ex?: Expression | null }
+  | { t: 'look'; name: string; appearance: Appearance }
+  | { t: 'chat'; text: string }
+  | { t: 'status'; st: Status }
+  /** Opened or closed a menu (the editor, the expressions). */
+  | { t: 'ui'; on: boolean }
+  | { t: 'whisper'; to: string; text: string }
+  /** Writing a message not sent yet (to: a whisper, only that person sees the dots). */
+  | { t: 'typing'; on: boolean; to?: string }
+  /** to: a player id (add) or a friend key fid (accept, decline, remove). */
+  | { t: 'friend'; op: 'add' | 'accept' | 'decline' | 'remove'; to: string }
+  | { t: 'block'; to: string }
+  /** /zzz (on) or woke up (moved, wrote something). */
+  | { t: 'sleep'; on: boolean }
+  /** Picks up the food of map object i (MAP_OBJECTS index); the server decides who gets it. */
+  | { t: 'take'; i: number }
+  /** Started eating the food in the hand (everyone plays the animation). */
+  | { t: 'eat' }
+  /** Finished eating: the food is gone from the hand. */
+  | { t: 'eaten' }
+  /** Offers what the hand holds to another player (one offer at a time; it lapses after GIFT_MS). */
+  | { t: 'give'; to: string }
+  /** The answer to an offer from player `from`. */
+  | { t: 'giftAnswer'; from: string; ok: boolean };
+
+export type ServerMsg =
+  /** time: the server's clock (ms since 1970), for day and night (see clock.ts). */
+  | { t: 'welcome'; id: string; players: PlayerState[]; time: number; gone: number[] }
+  /** The server's clock again (every minute), so day and night stay in step. */
+  | { t: 'clock'; time: number }
+  | { t: 'add'; p: PlayerState }
+  | { t: 'remove'; id: string }
+  | { t: 'moves'; list: [id: string, x: number, y: number, anim: Anim, hf: 0 | 1, g: number, ex: Expression | null][] }
+  | { t: 'look'; id: string; name: string; appearance: Appearance }
+  | { t: 'chat'; id: string; text: string }
+  | { t: 'status'; id: string; st: Status }
+  | { t: 'ui'; id: string; on: boolean }
+  /** A whisper: to you (from someone) or yours echoed back (to someone). */
+  | { t: 'whisper'; from: string; fromName: string; to: string; toName: string; text: string }
+  /** Your friends, the requests waiting for your answer, those you asked, and who you blocked. */
+  | { t: 'social'; friends: FriendInfo[]; requests: FriendInfo[]; sent: string[]; blocked: string[] }
+  | { t: 'notice'; msg: string }
+  /** w: the dots are a whisper to you (pink). */
+  | { t: 'typing'; id: string; on: boolean; w?: 1 }
+  | { t: 'error'; msg: string }
+  | { t: 'sleep'; id: string; on: boolean }
+  /** Map food i was taken (on: false, hidden for everyone) or came back (on: true). */
+  | { t: 'food'; i: number; on: boolean }
+  /** What a player holds now (null: nothing). */
+  | { t: 'held'; id: string; food: string | null }
+  /** A player started eating. */
+  | { t: 'eat'; id: string }
+  /** Someone offers you what they hold (until: ms left to answer). */
+  | { t: 'gift'; from: string; name: string; food: string; ms: number }
+  /** That offer is over (answered, lapsed, or the giver left / no longer has it). */
+  | { t: 'giftGone'; from: string }
+  /** Your offer to `to` ended: accepted, declined, lapsed, or not possible. */
+  | { t: 'giftEnd'; to: string; name: string; result: 'accepted' | 'declined' | 'expired' | 'failed' };
+
+/** World pixels per second: walking (Shift held) and running (the default). */
+export const WALK_SPEED = 92;
+export const RUN_SPEED = 150;
+export const CHAT_MAX = 120;
+export const NAME_MAX = 24;
+/** How near (world px, from the feet to the food's base) you must be to pick food up. */
+export const TAKE_REACH = 72;
+/** How long an offer of an object waits for an answer. */
+export const GIFT_MS = 15_000;

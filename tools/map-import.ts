@@ -1,0 +1,221 @@
+// Reads the Tiled map (assets/mapa/mapa.tmj and its .tsj tilesets) and writes shared/src/map.gen.ts:
+// the ground tiles, the objects (placed as tools/mapa/tiled_render.py does), the collisions and the spawn.
+//   node tools/map-import.ts      (npm run map:import)
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../assets/mapa/', import.meta.url));
+const OUT = fileURLToPath(new URL('../shared/src/map.gen.ts', import.meta.url));
+/** Tiled stores flips in the top bits of a gid. */
+const GID_MASK = 0x0fffffff;
+
+interface Prop { name: string; type?: string; value: unknown }
+interface TsjTile {
+  id: number; image?: string; imagewidth?: number; imageheight?: number; properties?: Prop[];
+  objectgroup?: { objects: { name: string; x: number; y: number; width: number; height: number }[] };
+  animation?: { tileid: number; duration: number }[];
+}
+interface Tsj { name: string; image?: string; columns: number; tilecount: number; tiles?: TsjTile[]; objectalignment?: string; _dir: string }
+interface TmjObject { id: number; gid?: number; name: string; x: number; y: number; width?: number; height?: number; point?: boolean; visible?: boolean }
+interface TmjLayer { name: string; type: string; width?: number; data?: number[]; objects?: TmjObject[]; visible?: boolean }
+
+const warnings: string[] = [];
+const warn = (m: string) => warnings.push(m);
+const props = (list?: Prop[]) => Object.fromEntries((list ?? []).map((p) => [p.name, p.value])) as Record<string, any>;
+/** Python's round(): halves go to the even neighbour (the reference renderer uses it). */
+const pyRound = (v: number) => { const f = Math.floor(v), d = v - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : f % 2 === 0 ? f : f + 1; };
+
+function pngSize(file: string): [number, number] {
+  const b = readFileSync(file);
+  if (b.toString('latin1', 1, 4) !== 'PNG') throw new Error(`${file} no es un PNG`);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+
+const tmjFile = join(ROOT, 'mapa.tmj');
+const tmj = JSON.parse(readFileSync(tmjFile, 'utf8'));
+if (tmj.orientation !== 'orthogonal' || tmj.infinite) throw new Error('mapa.tmj debe ser ortogonal y no infinito');
+const TW: number = tmj.tilewidth, TH: number = tmj.tileheight;
+const MW: number = tmj.width, MH: number = tmj.height;
+const W = MW * TW, H = MH * TH;
+
+const tilesets: [firstgid: number, Tsj][] = tmj.tilesets.map((ts: { firstgid: number; source?: string }) => {
+  if (!ts.source) throw new Error('Los tilesets deben ser externos (.tsj)');
+  const file = join(ROOT, ts.source);
+  return [ts.firstgid, { ...JSON.parse(readFileSync(file, 'utf8')), _dir: dirname(file) }];
+});
+tilesets.sort((a, b) => a[0] - b[0]);
+function find(gid: number): [Tsj, number] {
+  for (let i = tilesets.length - 1; i >= 0; i--) if (gid >= tilesets[i][0]) return [tilesets[i][1], gid - tilesets[i][0]];
+  throw new Error(`gid ${gid} sin tileset`);
+}
+const tileInfo = (d: Tsj, id: number) => d.tiles?.find((t) => t.id === id) ?? ({ id } as TsjTile);
+/** Path of an image relative to assets/mapa/, with forward slashes. */
+const rel = (d: Tsj, file: string) => {
+  const abs = join(d._dir, file);
+  if (!existsSync(abs)) throw new Error(`Falta la imagen ${relative(ROOT, abs)}`);
+  return relative(ROOT, abs).split('\\').join('/');
+};
+
+// ---------------- ground
+const groundLayers = tmj.layers.filter((l: TmjLayer) => l.type === 'tilelayer') as TmjLayer[];
+if (groundLayers.length !== 1) warn(`Se esperaba 1 capa de casillas y hay ${groundLayers.length}; se usa la primera.`);
+const groundLayer = groundLayers[0];
+let groundSet: Tsj | null = null;
+const tiles: number[] = [];
+/** Blocked 8x8 cells of the ice, merged into rectangles. */
+const blocks: [number, number, number, number][] = [];
+groundLayer.data!.forEach((raw, i) => {
+  const gid = raw & GID_MASK;
+  if (raw !== gid) warn(`Casilla ${i % MW},${Math.floor(i / MW)} volteada: se dibuja sin voltear.`);
+  if (!gid) { tiles.push(-1); return; }
+  const [d, id] = find(gid);
+  if (!d.image) throw new Error(`La capa de suelo usa el tileset "${d.name}", que no es una imagen de casillas`);
+  if (groundSet && groundSet !== d) throw new Error('La capa de suelo mezcla tilesets');
+  groundSet = d;
+  tiles.push(id);
+  const bl = props(tileInfo(d, id).properties).bloqueo as string | undefined;
+  if (!bl) return;
+  if (!/^[01]{16}$/.test(bl)) warn(`Casilla ${id} de ${d.name}: "bloqueo" debe tener 16 caracteres 0/1.`);
+  const tx = (i % MW) * TW, ty = Math.floor(i / MW) * TH;
+  for (let r = 0; r < 4; r++) {
+    let c = 0;
+    while (c < 4) {
+      if (bl[r * 4 + c] !== '1') { c++; continue; }
+      const c0 = c;
+      while (c < 4 && bl[r * 4 + c] === '1') c++;
+      blocks.push([tx + c0 * 8, ty + r * 8, (c - c0) * 8, 8]);
+    }
+  }
+});
+if (!groundSet) throw new Error('La capa de suelo está vacía');
+const gs = groundSet as Tsj;
+const groundImage = rel(gs, gs.image!);
+const [giw] = pngSize(join(gs._dir, gs.image!));
+if (giw !== gs.columns * TW) warn(`${groundImage} mide ${giw} px de ancho; con ${gs.columns} columnas deberían ser ${gs.columns * TW}.`);
+const kinds = Array.from({ length: gs.tilecount }, (_, id) => String(props(tileInfo(gs, id).properties).suelo ?? ''));
+
+// ---------------- objects
+interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number }
+/** How far below an object's base point its collision reaches (see the "choque" rectangles below). */
+const FRONT = 4;
+const objects: ObjOut[] = [];
+let spawn: [number, number] | null = null;
+for (const L of tmj.layers as TmjLayer[]) {
+  if (L.type !== 'objectgroup') continue;
+  for (const o of L.objects ?? []) {
+    if (o.name === 'spawn') { spawn = [Math.round(o.x), Math.round(o.y)]; continue; }
+    if (!o.gid) continue;
+    const gid = o.gid & GID_MASK;
+    if (o.gid !== gid) warn(`El objeto ${o.name || o.id} está volteado: se dibuja sin voltear.`);
+    const [d, id] = find(gid);
+    if (d.objectalignment !== 'bottom') warn(`El tileset "${d.name}" no tiene objectalignment "bottom".`);
+    const t = tileInfo(d, id);
+    if (!t.image) { warn(`El objeto ${o.name || o.id} no es una imagen; se omite.`); continue; }
+    const [iw, ih] = pngSize(join(d._dir, t.image));
+    const tp = props(t.properties);
+    // Size from Tiled: the object can be resized there (width/height); everything scales from its
+    // bottom-center (the base point): image, collision, shadow, orden_y and lights.
+    const sx = o.width ? o.width / iw : 1, sy = o.height ? o.height / ih : 1;
+    const scaled = Math.abs(sx - 1) > 1e-3 || Math.abs(sy - 1) > 1e-3;
+    const x0 = pyRound(o.x - (iw * sx) / 2), y0 = pyRound(o.y - ih * sy);
+    const anim = t.animation?.length ? t.animation : [{ tileid: id, duration: 0 }];
+    const frames = anim.map((f) => {
+      const ft = tileInfo(d, f.tileid);
+      if (!ft.image) throw new Error(`Animación de ${o.name}: el cuadro ${f.tileid} no es una imagen`);
+      return rel(d, ft.image);
+    });
+    const out: ObjOut = {
+      name: String(tp.nombre ?? o.name ?? ''), x: o.x, y: o.y, x0, y0,
+      flat: tp.capa === 'suelo', frames, ms: anim.map((f) => f.duration),
+    };
+    if (scaled) out.scale = [sx, sy];
+    // food you can pick up (tile properties "comida" = its name in assets/sprites/comida/, "reaparece" = seconds)
+    if (tp.comida) { out.food = String(tp.comida); out.respawn = Number(tp.reaparece ?? 20); }
+    // "orden_y": the line (px from the base point, e.g. -28) that orders it with the characters, when it is
+    // not the base: a bench whose seat you step onto (feet below the line = drawn in front of it).
+    if (tp.orden_y !== undefined) out.sortY = o.y + Number(tp.orden_y) * sy;
+    if (tp.sombra) out.shadow = [rel(d, tp.sombra), pyRound(o.x + Number(tp.sombra_x ?? 0) * sx), pyRound(o.y + Number(tp.sombra_y ?? 0) * sy)];
+    if (tp.luces) {
+      // "dx,dy,radio,#color,alto;..." relative to the object's base point. (dx, dy) = center of the halo on the
+      // ground; alto = how many px above that point the flame/lantern is (for its small glow). alto is optional.
+      out.lights = String(tp.luces).split(';').filter(Boolean).map((l) => {
+        const [dx, dy, r, c, h] = l.split(',');
+        return [pyRound(o.x + Number(dx) * sx), pyRound(o.y + Number(dy) * sy), Number(r) * (sx + sy) / 2, c.trim(), Number(h ?? 0) * sy] as [number, number, number, string, number];
+      });
+    }
+    // The "choque" rectangles. The lowest one always reaches FRONT px below the base point (or below
+    // orden_y, if it has one): walking up
+    // from the front, the feet stop below the base, so the character is drawn in front of the object
+    // (whoever is lower is drawn on top). If it stopped above the base, it would look as if it went
+    // behind the object, through it.
+    const rects = (t.objectgroup?.objects ?? []).filter((c) => c.width > 0 && c.height > 0)
+      .map((c) => (scaled ? [o.x + (c.x - iw / 2) * sx, o.y + (c.y - ih) * sy, c.width * sx, c.height * sy] : [x0 + c.x, y0 + c.y, c.width, c.height]) as [number, number, number, number]);
+    if (rects.length && !out.flat) {
+      const bottom = Math.max(...rects.map((r) => r[1] + r[3]));
+      for (const r of rects) if (r[1] + r[3] >= bottom - 0.5) r[3] = Math.max(r[3], (out.sortY ?? o.y) + FRONT - r[1]);
+    }
+    blocks.push(...rects);
+    if (L.name === 'decoracion_suelo' && !out.flat) warn(`${out.name} está en decoracion_suelo pero su capa no es "suelo".`);
+    objects.push(out);
+  }
+}
+if (!spawn) { warn('No hay punto "spawn" en la capa marcas: se usa el centro del mapa.'); spawn = [W / 2, H / 2]; }
+
+const mp = props(tmj.properties);
+/** Tiled writes colors as #AARRGGBB. */
+const color = (v: unknown, def: string) => { const s = String(v ?? def); return s.length === 9 ? '#' + s.slice(3) : s; };
+const shadow = { color: color(mp.sombra_color, '#1c2440'), opacity: Number(mp.sombra_opacidad ?? 0.22) };
+const night = { color: color(mp.noche_color, '#2d3a5f'), darkness: Number(mp.noche_oscuridad ?? 1) };
+
+// ---------------- write
+const js = (v: unknown) => JSON.stringify(v);
+const lines = [
+  '// Generated by tools/map-import.ts from assets/mapa/ (Tiled). Do not edit: run npm run map:import.',
+  '',
+  'export interface MapObject {',
+  '  name: string;',
+  '  /** Middle of the base (where it stands): its y orders it with the characters. */',
+  '  x: number; y: number;',
+  '  /** Top-left corner of the image. */',
+  '  x0: number; y0: number;',
+  '  /** Drawn flat on the ground, under everything else. */',
+  '  flat: boolean;',
+  '  /** Images (relative to assets/mapa/), one per animation frame, and each frame\'s ms. */',
+  '  frames: string[]; ms: number[];',
+  '  /** Shadow image and its top-left corner. */',
+  '  shadow?: [file: string, x: number, y: number];',
+  '  /** World y that orders it with the characters, when it is not y (tile property "orden_y"). */',
+  '  sortY?: number;',
+  '  /** Resized in Tiled: [x, y] scale of the image and its shadow, from the base point (absent = 1). */',
+  '  scale?: [number, number];',
+  '  /** Lights (tile property "luces"), world px: x, y = halo center ON THE GROUND, radius, color, height of the flame/lantern above that point. */',
+  '  lights?: [x: number, y: number, radius: number, color: string, height: number][];',
+  '  /** Food you can pick up (tile property "comida": its name in assets/sprites/comida/) and the seconds it takes to come back ("reaparece"). */',
+  '  food?: string; respawn?: number;',
+  '}',
+  '',
+  `export const MAP_TILE = ${TW};`,
+  `export const MAP_COLS = ${MW};`,
+  `export const MAP_ROWS = ${MH};`,
+  `export const GROUND_IMAGE = ${js(groundImage)};`,
+  `export const GROUND_COLUMNS = ${gs.columns};`,
+  '/** Ground tile of each cell (left to right, top to bottom), -1 = empty. */',
+  `export const GROUND: number[] = ${js(tiles)};`,
+  '/** What each ground tile is ("nieve", "camino", "hielo", "nieve+camino"…), for footsteps. */',
+  `export const GROUND_KINDS: string[] = ${js(kinds)};`,
+  `export const SHADOW = ${js(shadow)};`,
+  '/** Night: scene *= (mix(white, color, darkness * nightAmount) + lights); see tools/mapa/tiled_render.py night(). */',
+  `export const NIGHT = ${js(night)};`,
+  `export const SPAWN: [number, number] = ${js(spawn)};`,
+  '/** Blocked rectangles in world pixels: the objects\' "choque" and the blocked ice. */',
+  `export const BLOCKS: [number, number, number, number][] = ${js(blocks)};`,
+  '/** In the map\'s order (the reference sorts by y keeping this order on ties). */',
+  'export const MAP_OBJECTS: MapObject[] = [',
+  ...objects.map((o) => `  ${js(o)},`),
+  '];',
+  '',
+];
+writeFileSync(OUT, lines.join('\n'));
+for (const w of warnings) console.warn('aviso: ' + w);
+console.log(`map.gen.ts: ${MW}x${MH} casillas de ${TW} px, ${objects.length} objetos (${objects.filter((o) => o.flat).length} en el suelo), ${blocks.length} zonas de choque, spawn ${spawn.join(',')}${warnings.length ? `, ${warnings.length} avisos` : ', sin avisos'}`);
