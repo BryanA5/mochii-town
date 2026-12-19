@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 
 const run = (cmd, args) => {
-  const r = spawnSync(cmd, args, { encoding: 'utf8', shell: cmd === 'npm' && process.platform === 'win32' });
+  const r = cmd === 'npm' ? spawnSync(['npm', ...args].join(' '), { encoding: 'utf8', shell: true }) : spawnSync(cmd, args, { encoding: 'utf8' });
   return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim() };
 };
 const fail = (msg, out) => { console.log(`\n✗ ${msg}`); if (out) console.log(out); process.exit(1); };
