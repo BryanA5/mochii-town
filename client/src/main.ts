@@ -215,7 +215,7 @@ export function showHome() {
         bar.setName(current.name);
       }
     },
-    onNew: () => editCharacter(newCharacter('Nuevo'), true),
+    onNew: () => editCharacter(newCharacter('Mochi'), true),
     onEdit: () => editCharacter(current, false),
     onPick: (c) => { current = c; setSelectedId(c.id); bar.setName(c.name); },
   });
@@ -251,7 +251,7 @@ function editCharacter(c: Character, isNew: boolean) {
     },
     onDeleted: (id) => {
       characters = characters.filter((x) => x.id !== id);
-      if (!characters.length) characters.push(newCharacter('Humano'));
+      if (!characters.length) characters.push(newCharacter('Mochi'));
       current = characters[0];
       setSelectedId(current.id);
     },
@@ -288,7 +288,7 @@ function editInGame(playing: () => Character, use: (c: Character) => void): Prom
       },
       onDeleted: (id) => {
         characters = characters.filter((x) => x.id !== id);
-        if (!characters.length) characters.push(newCharacter('Humano'));
+        if (!characters.length) characters.push(newCharacter('Mochi'));
       },
       onPlay: () => void playNow(),
       inGame: true,
@@ -324,7 +324,7 @@ async function reload() {
     characters = await loadCharacters();
   } catch (e) {
     console.error(e);
-    characters = [newCharacter('Humano')];
+    characters = [newCharacter('Mochi')];
   }
   current = characters.find((c) => c.id === getSelectedId()) ?? characters[0];
   showHome();

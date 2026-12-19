@@ -38,7 +38,7 @@ function writeLocal(list: Character[]) {
 export async function loadCharacters(): Promise<Character[]> {
   if (!session) {
     const list = readLocal();
-    return list.length ? list : [newCharacter('Humano')];
+    return list.length ? list : [newCharacter('Mochi')];
   }
   const { data, error } = await supabase.from('characters').select('id,name,appearance').order('created_at');
   if (error) throw error;
@@ -49,15 +49,15 @@ export async function loadCharacters(): Promise<Character[]> {
     for (const c of local) list.push(await saveCharacter({ ...c, id: `local-${c.id}` }));
     writeLocal([]);
   }
-  return list.length ? list : [newCharacter('Humano')];
+  return list.length ? list : [newCharacter('Mochi')];
 }
 
-export function newCharacter(name = 'Nuevo', appearance: Appearance = DEFAULT_APPEARANCE): Character {
+export function newCharacter(name = 'Mochi', appearance: Appearance = DEFAULT_APPEARANCE): Character {
   return { id: `local-${crypto.randomUUID()}`, name, appearance: structuredClone(appearance) };
 }
 
 export async function saveCharacter(c: Character): Promise<Character> {
-  const name = c.name.trim().slice(0, 24) || 'Humano';
+  const name = c.name.trim().slice(0, 24) || 'Mochi';
   if (!session) {
     const list = readLocal();
     const saved = { ...c, name };

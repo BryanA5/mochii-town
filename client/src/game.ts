@@ -9,6 +9,7 @@ import { Lighting, lightsOn } from './lighting.ts';
 import { Snow } from './snow.ts';
 import { Music } from './music.ts';
 import { Fireflies } from './fireflies.ts';
+import { SmokeFx } from './smoke.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
 import { MAP_OBJECTS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
@@ -179,6 +180,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let timeOverride: number | null = null;
   const lighting = new Lighting();
   const fireflies = new Fireflies();
+  const smoke = new SmokeFx();
   const blink = new Blinker();
   let myId = '';
   /** Where this player was last time (read before anything saves the new position). */
@@ -309,6 +311,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   /** Puts a character into the game (another one, or the same one changed). */
   function use(c: Character) {
+    smoke.puff(self.x, self.y, performance.now());
     me = c; hooks.onSwitch(c); renderActions(); exBar.refresh();
     send({ t: 'look', name: c.name, appearance: c.appearance });
   }
@@ -710,7 +713,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       }
     } else if (m.t === 'look') {
       const p = others.get(m.id);
-      if (p) { p.name = m.name; p.appearance = m.appearance as Appearance; if (social.selected === m.id) social.renderCard(); }
+      if (p) { smoke.puff(p.rx, p.ry, performance.now()); p.name = m.name; p.appearance = m.appearance as Appearance; if (social.selected === m.id) social.renderCard(); }
       const t = wtabs.get(m.id);
       if (t) { t.name = m.name; renderTabs(); }
     } else if (m.t === 'chat') {
@@ -1235,6 +1238,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     crumbs.draw(ctx, toScreen, scale, now);
     // snowballs in the air and their bursts: over the map, the objects and the players
     snowFx.draw(ctx, toScreen, scale, now, [self.x, self.y]);
+    // the puff of smoke of a change of look
+    smoke.draw(ctx, toScreen, scale, now);
     for (const p of others.values()) if ((p.sleep || p.zzz.busy) && inView(p.rx, p.ry) && !social.isHidden(p))
       p.zzz.draw(ctx, !!p.sleep, p.animator.pose(now), p.rx, p.ry, p.animator.face, toScreen, scale, now);
     myZzz.draw(ctx, self.sleep, myPose, self.x, self.y, animator.face, toScreen, scale, now);
