@@ -52,8 +52,9 @@ def export():
             var = var_c.get(key, 0); var_c[key] = var + 1
             prob = 1.0
             if kind == 'hielo':
+                # dónde hay hielo dentro de la casilla (4x4 cuadros de 8 px): ahí se patina (ya no bloquea)
                 bm = '1' * 16 if full else block_mask(m, var, 'i')
-                props.append({'name': 'bloqueo', 'type': 'string', 'value': bm})
+                props.append({'name': 'hielo', 'type': 'string', 'value': bm})
         tl, tr, br, bl = corners
         wt.append({'tileid': i, 'wangid': [0, tr, 0, br, 0, bl, 0, tl]})
         t = {'id': i, 'properties': props}

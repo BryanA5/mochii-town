@@ -20,7 +20,8 @@ export const ANCHOR_Y = 73;
 
 /** Stable states (sent over the network). Transitions between them are animated locally.
  * walk (Shift held) and run (the default) play the same frames at different speeds. */
-export type Anim = 'idle' | 'walk' | 'run' | 'sit' | 'lie';
+/** skate: pushing on the ice (gliding is idle on the ice). */
+export type Anim = 'idle' | 'walk' | 'run' | 'sit' | 'lie' | 'skate';
 export const ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie'];
 
 // ---------------------------------------------------------------------------------------------
@@ -322,7 +323,8 @@ export function sanitizeExpression(raw: unknown): Expression | null {
   return e[0] >= 0 || e[1] >= 0 || e[2] >= 0 || e[4] >= 0 ? e : null;
 }
 /** The face a character shows: its own, with an expression (and a blink) on top. */
-export interface FaceOverride { eyes?: number; eyesL?: number; brows?: number; mouth?: number; look?: number; lookL?: number }
+/** noShadow: without the ground shadow (skating: the body is lifted, the shadow is drawn apart). */
+export interface FaceOverride { eyes?: number; eyesL?: number; brows?: number; mouth?: number; look?: number; lookL?: number; noShadow?: boolean }
 export function expressionFace(e: Expression | null): FaceOverride {
   if (!e) return {};
   const f: FaceOverride = {};
@@ -981,7 +983,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   // 3. ground shadow + outlines (the artist's pixels keep their own outline)
   const out = new Uint8ClampedArray(N * 4);
   const [scx, srx] = pose.shadow;
-  for (let y = ANCHOR_Y - 2; y <= ANCHOR_Y + 2; y++)
+  if (!face.noShadow) for (let y = ANCHOR_Y - 2; y <= ANCHOR_Y + 2; y++)
     for (let x = 0; x < FRAME_W; x++) {
       const dx = (x + 0.5 - scx) / srx, dyy = (y + 0.5 - (ANCHOR_Y + 0.5)) / 2.2;
       if (dx * dx + dyy * dyy <= 1) out[(y * FRAME_W + x) * 4 + 3] = 60;

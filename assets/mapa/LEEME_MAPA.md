@@ -103,7 +103,12 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 - Hay tres picnics: en la manta que ya estaba (con la canasta), entre las dos bancas de arriba y frente a la banca de abajo a la derecha. Además una sandía junto al muro de la izquierda.
 - El dibujo sale de `tools/mapa/comida.py` (lo agrega `catalog.py`, en `add_comida`).
 
+## Hielo (patinar)
+- El lago congelado ya no bloquea: las casillas de hielo tienen la propiedad `hielo` (16 caracteres 0/1, los 4x4 cuadros de 8 px de la casilla donde hay hielo, como era `bloqueo`). Ahí el personaje patina.
+- Para hacer otro lago o agrandarlo, pinta con el terreno "Hielo" en Tiled (Terrain Brush): las orillas salen solas.
+
 ## Efectos (assets/efectos/)
+- `bola-nieve.png` (en la mano y volando), `bola-nieve-sombra.png`, `nieve-estallido-1..5.png`, `mira.png` (cursor, el centro es el píxel 16,16), `boton-bola-nieve.png` y `sonidos/nieve-agarrar.wav`, `nieve-lanzar.wav`, `nieve-estallar.wav`. Los hace `python tools/efectos_nieve.py`.
 - `z-1.png`, `z-2.png`: las "z" de `/zzz` (chica y grande).
 - `copo-1.png`, `copo-2.png`, `copo-3.png`: copos que caen (1, 2 y 3 px).
 - `copo-suelo.png`: copo que cayó, con su sombrita; dura unos segundos y se desvanece.

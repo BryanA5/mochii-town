@@ -65,6 +65,20 @@ let groundSet: Tsj | null = null;
 const tiles: number[] = [];
 /** Blocked 8x8 cells of the ice, merged into rectangles. */
 const blocks: [number, number, number, number][] = [];
+/** Ice (tile property "hielo": the same 4x4 mask of 8 px cells): you skate on it. */
+const ice: [number, number, number, number][] = [];
+/** A 4x4 mask of 8 px cells as rectangles (one per run of 1s in a row). */
+function maskRects(m: string, tx: number, ty: number, out: [number, number, number, number][]) {
+  for (let r = 0; r < 4; r++) {
+    let c = 0;
+    while (c < 4) {
+      if (m[r * 4 + c] !== '1') { c++; continue; }
+      const c0 = c;
+      while (c < 4 && m[r * 4 + c] === '1') c++;
+      out.push([tx + c0 * 8, ty + r * 8, (c - c0) * 8, 8]);
+    }
+  }
+}
 groundLayer.data!.forEach((raw, i) => {
   const gid = raw & GID_MASK;
   if (raw !== gid) warn(`Casilla ${i % MW},${Math.floor(i / MW)} volteada: se dibuja sin voltear.`);
@@ -74,7 +88,13 @@ groundLayer.data!.forEach((raw, i) => {
   if (groundSet && groundSet !== d) throw new Error('La capa de suelo mezcla tilesets');
   groundSet = d;
   tiles.push(id);
-  const bl = props(tileInfo(d, id).properties).bloqueo as string | undefined;
+  const tp = props(tileInfo(d, id).properties);
+  const ic = tp.hielo as string | undefined;
+  if (ic) {
+    if (!/^[01]{16}$/.test(ic)) warn(`Casilla ${id} de ${d.name}: "hielo" debe tener 16 caracteres 0/1.`);
+    else maskRects(ic, (i % MW) * TW, Math.floor(i / MW) * TH, ice);
+  }
+  const bl = tp.bloqueo as string | undefined;
   if (!bl) return;
   if (!/^[01]{16}$/.test(bl)) warn(`Casilla ${id} de ${d.name}: "bloqueo" debe tener 16 caracteres 0/1.`);
   const tx = (i % MW) * TW, ty = Math.floor(i / MW) * TH;
@@ -210,6 +230,8 @@ const lines = [
   `export const SPAWN: [number, number] = ${js(spawn)};`,
   '/** Blocked rectangles in world pixels: the objects\' "choque" and the blocked ice. */',
   `export const BLOCKS: [number, number, number, number][] = ${js(blocks)};`,
+  '/** Ice: world rectangles [x, y, w, h] where the feet skate. */',
+  `export const ICE: [number, number, number, number][] = ${js(ice)};`,
   '/** In the map\'s order (the reference sorts by y keeping this order on ties). */',
   'export const MAP_OBJECTS: MapObject[] = [',
   ...objects.map((o) => `  ${js(o)},`),

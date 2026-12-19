@@ -53,6 +53,12 @@ export const FIXED_POSES: [file: string, pose: string, base?: string][] = [
   ['comer-1', 'eat1', 'stand'], ['comer-2', 'eat2', 'stand'],
   ['sentarse-comer-1', 'sitEat1', 'sit'], ['sentarse-comer-2', 'sitEat2', 'sit'],
   ['acostarse-comer-1', 'lieEat1', 'lie'], ['acostarse-comer-2', 'lieEat2', 'lie'],
+  // patinar: parado con una pierna empujando hacia atrás (1: la de la derecha de la imagen, 2: la otra);
+  // deslizarse es parado. lanzar: el brazo de la comida tira la bola de nieve (1 atrás, 2 suelta)
+  ['patinar-1', 'skate1', 'stand'], ['patinar-2', 'skate2', 'stand'],
+  ['lanzar-1', 'throw1', 'stand'], ['lanzar-2', 'throw2', 'stand'],
+  ['sentarse-lanzar-1', 'sitThrow1', 'sit'], ['sentarse-lanzar-2', 'sitThrow2', 'sit'],
+  ['acostarse-lanzar-1', 'lieThrow1', 'lie'], ['acostarse-lanzar-2', 'lieThrow2', 'lie'],
 ];
 export const walkFile = (i: number) => `caminar-${i + 1}`;
 

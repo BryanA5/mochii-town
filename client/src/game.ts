@@ -11,8 +11,9 @@ import { Music } from './music.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
 import { MAP_OBJECTS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
-import { feetBlocked, SPAWN_POINT, WORLD_W, WORLD_H } from '../../shared/src/world.ts';
-import { CHAT_MAX, WALK_SPEED, RUN_SPEED, TAKE_REACH, type ClientMsg, type PlayerState, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
+import { feetBlocked, isOnIce, onSnow, SPAWN_POINT, WORLD_W, WORLD_H } from '../../shared/src/world.ts';
+import { SnowFx, SNOWBALL, AIM_CURSOR, LIFT, snowballButtonUrl, skatePose, drawSkateShadow, drawBlades, drawHeldSnowball, handPoint, throwMode, throwPose, releasePose, playSfx, setSfxVolume, volumeAt, THROW_BACK_MS, type Throwing } from './winter.ts';
+import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, type ClientMsg, type PlayerState, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
 import type { Character } from './store.ts';
 
@@ -20,7 +21,7 @@ import type { Character } from './store.ts';
 interface Bubble { text: string; w: boolean; until: number }
 /** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
 /** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
-interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz }
+interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; throwing?: Throwing | null }
 /** Each message stays over the head this long; at most this many are stacked. */
 const BUBBLE_MS = 10000, BUBBLE_MAX = 3, BUBBLE_FADE = 600;
 /** Adds a message to a player's stack (the oldest goes when there are already 3). */
@@ -158,7 +159,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** ex: the face expression shown (null = the character's own face). */
   const self = { x: SPAWN_POINT.x, y: SPAWN_POINT.y, anim: 'idle' as Anim, hf: false, g: 0, ex: null as Expression | null, bubbles: [] as Bubble[], typing: '' as Typing,
     /** food: what the hand holds. sleep: /zzz. eating: the eating animation playing (ate: the food is already gone). */
-    food: null as string | null, sleep: false, eating: null as Eating | null, ate: false };
+    food: null as string | null, sleep: false, eating: null as Eating | null, ate: false,
+    /** Skating: the velocity (px/s), which builds up and glides. throwing: a snowball throw playing. */
+    svx: 0, svy: 0, throwing: null as Throwing | null };
+  const snowFx = new SnowFx();
   /** Map food taken by someone (MAP_OBJECTS index): hidden until it comes back. */
   const foodGone = new Set<number>();
   const FOOD_INDEX = new Map<MapObject, number>(MAP_OBJECTS.map((o, i) => [o, i]));
@@ -185,7 +189,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     hasAccount: !!token,
     whisper: (id, name) => { setWhisper({ id, name }); openChat(); },
     log: (t) => log(t),
-    held: () => (self.eating && self.ate ? null : self.food),
+    held: () => (self.eating && self.ate ? null : isFood(self.food) ? self.food : null),
   });
   const keys = new Set<string>();
 
@@ -207,6 +211,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     popup.classList.remove('hidden');
   }
   const actionBar = h('div.actions', {});
+  /** The snowball button, and whether you stand on snow (it follows you every frame). */
+  let snowBtn: HTMLElement | null = null;
+  let snowHere = false;
   function renderActions() {
     // from a little above the pose's head down to its feet
     const crop = (pose: PoseName, x: number): [PoseName, number, number, number, number] => {
@@ -228,8 +235,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const head = h('button.abtn.headbtn', { title: 'Girar la cabeza (H)', onclick: () => turnHead() }, hc);
     // eat: only with food in the hand
     const apple = h('img.pixel', { src: foodUrl('manzana'), alt: '' });
-    const eat = h('button.abtn.eatbtn' + (self.food ? '' : '.off'), { title: self.food ? 'Comer (E)' : 'Comer (E): recoge comida del mapa primero', disabled: !self.food, onclick: () => startEat() }, apple);
-    actionBar.replaceChildren(icon('idle', 'Levantarse (C)'), icon('sit', 'Sentarse (X)'), icon('lie', 'Acostarse (X dos veces)'), head, eat);
+    const hasFood = isFood(self.food);
+    const eat = h('button.abtn.eatbtn' + (hasFood ? '' : '.off'), { title: hasFood ? 'Comer (E)' : 'Comer (E): recoge comida del mapa primero', disabled: !hasFood, onclick: () => startEat() }, apple);
+    // snowball: only standing on snow (not on the path or the ice)
+    snowBtn = h('button.abtn.snowbtn' + (snowHere ? '' : '.off'), { title: snowHere ? 'Bola de nieve (T)' : 'Bola de nieve (T): párate sobre la nieve', disabled: !snowHere, onclick: () => grabSnowball() },
+      h('img.pixel', { src: snowballButtonUrl, alt: '' }));
+    actionBar.replaceChildren(icon('idle', 'Levantarse (C)'), icon('sit', 'Sentarse (X)'), icon('lie', 'Acostarse (X dos veces)'), head, eat, snowBtn);
   }
   renderActions();
 
@@ -313,11 +324,39 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     self.sleep = on;
     send({ t: 'sleep', on });
   }
+  /** T or the snowball button: a snowball in the hand (it replaces what the hand held). */
+  function grabSnowball() {
+    if (!onSnow(self.x, self.y)) { toast('Párate sobre la nieve para hacer una bola', 2000); return; }
+    if (self.food === SNOWBALL || self.throwing) return;
+    self.food = SNOWBALL; self.eating = null;
+    send({ t: 'snowball' });
+    playSfx('grab', 0.7);
+    aimCursor();
+    renderActions(); social.renderCard();
+  }
+  /** Throws the snowball in the hand to a world point. */
+  function throwAt(wx: number, wy: number) {
+    if (self.food !== SNOWBALL || self.throwing) return;
+    self.throwing = { start: performance.now(), mode: throwMode(self.anim), tx: wx, ty: wy, launched: false };
+    animator.face = wx < self.x ? -1 : 1;
+    self.food = null;
+    setSleep(false);
+    send({ t: 'throw', x: Math.round(wx), y: Math.round(wy) });
+    aimCursor();
+    renderActions(); social.renderCard();
+  }
+  /** The aim cursor while holding a snowball (mouse only). */
+  const aimCursor = () => { canvas.style.cursor = self.food === SNOWBALL && lastPointer === 'mouse' ? AIM_CURSOR : ''; };
+  /** A screen point in world px. */
+  const toWorld = (clientX: number, clientY: number): [number, number] => {
+    const r = canvas.getBoundingClientRect();
+    return [cam.x + ((clientX - r.left) * dpr) / scale, cam.y + ((clientY - r.top) * dpr) / scale];
+  };
   /** E or the apple button: eats the food in the hand (standing, sitting or lying; walking cancels it). */
   function startEat() {
     const now = performance.now();
     const mode = eatMode(self.anim);
-    if (!self.food || self.eating || !mode || animator.busy(now)) return;
+    if (!isFood(self.food) || self.eating || !mode || animator.busy(now)) return;
     setSleep(false);
     self.eating = { start: now, mode, food: self.food }; self.ate = false;
     send({ t: 'eat' });
@@ -349,6 +388,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
   // ---------------- the gear menu (zoom, music volume, settings, leave) and the settings window
   const music = new Music();
+  // the game's sounds follow the volume slider too
+  setSfxVolume(Math.min(1, music.volume * 1.8));
+  music.onChange((v) => setSfxVolume(Math.min(1, v * 1.8)));
   /** A volume slider with its speaker (the speaker mutes / unmutes). Kept in step with every other one. */
   let volBeforeMute = 0.4;
   function volumeRow() {
@@ -626,8 +668,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     } else if (m.t === 'food') {
       if (m.on) foodGone.delete(m.i); else foodGone.add(m.i);
     } else if (m.t === 'held') {
-      if (m.id === myId) { self.food = m.food; if (m.food) self.eating = null; renderActions(); social.renderCard(); }
+      if (m.id === myId) { self.food = m.food; if (m.food) self.eating = null; aimCursor(); renderActions(); social.renderCard(); }
       else { const p = others.get(m.id); if (p) { p.food = m.food; if (m.food) p.eating = null; } }
+    } else if (m.t === 'throw') {
+      const p = others.get(m.id);
+      if (p) { p.food = null; p.eating = null; p.throwing = { start: performance.now(), mode: throwMode(p.anim), tx: m.x, ty: m.y, launched: false }; p.animator.face = m.x < p.rx ? -1 : 1; }
     } else if (m.t === 'gift' || m.t === 'giftGone' || m.t === 'giftEnd') {
       social.onGift(m);
     } else if (m.t === 'eat') {
@@ -743,6 +788,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (k === 'c' && !e.repeat) poseUp();
       if (k === 'h' && !e.repeat) turnHead();
       if (k === 'e' && !e.repeat) startEat();
+      if (k === 't' && !e.repeat) grabSnowball();
       if (k === 'p') setZoom(zoom + 1);
       if (k === 'o') setZoom(zoom - 1);
       if (k === 'f4') { setSeeThrough(!seeThrough); toast(seeThrough ? 'Ver a través de los obstáculos: sí' : 'Ver a través de los obstáculos: no', 1500); e.preventDefault(); }
@@ -780,6 +826,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     popup.classList.add('hidden');
     toggleSwap(false);
     toggleGear(false);
+    if (self.food === SNOWBALL) { const [wx, wy] = toWorld(x, y); throwAt(wx, wy); return; }
     const who = playerAt(x, y), food = who ? null : foodAt(x, y);
     if (food !== null) { takeFood(food); return; }
     social.select(who);
@@ -818,7 +865,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     }
     if (e.pointerType !== 'mouse') return;
     hoverId = playerAt(e.clientX, e.clientY, true);
-    canvas.style.cursor = (hoverId && hoverId !== 'me') || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
+    canvas.style.cursor = self.food === SNOWBALL ? AIM_CURSOR : (hoverId && hoverId !== 'me') || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
   };
   const touchEnd = (e: PointerEvent) => {
     if (!touch || e.pointerId !== touch.id) return;
@@ -900,6 +947,26 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     return next;
   }
 
+  // ---------------- snowball throws, for you and the others
+  /** Skating now: on ice, in a pose with skates. */
+  const skating = (x: number, y: number, pose: PoseName) => skatePose(pose) && isOnIce(x, y);
+  /** The throwing pose this frame (null: not throwing); lets the ball go when the arm comes forward. */
+  function throwTick(w: { throwing?: Throwing | null }, x: number, y: number, face: 1 | -1, now: number): PoseName | null {
+    const t = w.throwing;
+    if (!t) return null;
+    const pose = throwPose(t, now);
+    if (!t.launched && now - t.start >= THROW_BACK_MS) {
+      t.launched = true;
+      const rp = releasePose(t);
+      const lift = t.mode === 'stand' && isOnIce(x, y) ? LIFT : 0;
+      const [hx, hy] = handPoint(rp, face);
+      snowFx.launch(x + hx, y + hy - lift, y, t.tx, t.ty, now);
+      playSfx('throw', 0.7 * volumeAt(Math.hypot(x - self.x, y - self.y)));
+    }
+    if (!pose) { w.throwing = null; return null; }
+    return pose;
+  }
+
   // ---------------- eating and sleeping, for you and the others
   type Eater = { eating?: Eating | null; ate?: boolean; food?: string | null };
   /**
@@ -959,9 +1026,36 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const joy = joyPush();
     if (joy) { vx = joy.x; vy = joy.y; }
     const walking = joy ? joy.walk : keys.has('shift');
-    if (vx || vy) {
+    const resting = self.anim === 'sit' || self.anim === 'lie';
+    if (!resting && isOnIce(self.x, self.y)) {
+      // skating: the input pushes the velocity (it builds up slowly), without input it glides and slows down
+      const len = Math.hypot(vx, vy);
+      if (len) {
+        self.svx += (vx / len) * SKATE_ACCEL * dt; self.svy += (vy / len) * SKATE_ACCEL * dt;
+        const sp = Math.hypot(self.svx, self.svy);
+        if (sp > SKATE_MAX) { self.svx *= SKATE_MAX / sp; self.svy *= SKATE_MAX / sp; }
+      } else {
+        const k = Math.pow(0.97, dt * 60);
+        self.svx *= k; self.svy *= k;
+        if (Math.hypot(self.svx, self.svy) < 5) self.svx = self.svy = 0;
+      }
+      const sx = self.svx * dt, sy = self.svy * dt;
+      const n = Math.max(1, Math.ceil(Math.max(Math.abs(sx), Math.abs(sy)) / 2));
+      for (let k = 0; k < n; k++) {
+        // hitting something: that part of the speed bounces back a little
+        if (sx) { if (!feetBlocked(self.x + sx / n, self.y)) self.x += sx / n; else { self.svx *= -0.3; break; } }
+        if (sy) { if (!feetBlocked(self.x, self.y + sy / n)) self.y += sy / n; else { self.svy *= -0.3; break; } }
+      }
+      animator.turn(len ? vx : self.svx);
+      const speed = Math.hypot(self.svx, self.svy);
+      // pushing while it still gains speed; at full speed or without input it glides (standing)
+      self.anim = len && speed < SKATE_MAX * 0.97 ? 'skate' : 'idle';
+      if (len || speed) { setSleep(false); self.eating = null; }
+    } else if (vx || vy) {
       const len = Math.hypot(vx, vy), speed = walking ? WALK_SPEED : RUN_SPEED;
       const sx = (vx / len) * speed * dt, sy = (vy / len) * speed * dt;
+      // stepping onto the ice keeps some of this speed
+      self.svx = (vx / len) * speed * 0.6; self.svy = (vy / len) * speed * 0.6;
       // in steps of at most 2 px: a slow frame must not jump over a thin collision area
       const n = Math.max(1, Math.ceil(Math.max(Math.abs(sx), Math.abs(sy)) / 2));
       for (let k = 0; k < n; k++) {
@@ -973,7 +1067,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       // walking wakes you up and stops eating (the food stays in the hand, unless already eaten)
       setSleep(false);
       self.eating = null;
-    } else if (self.anim === 'walk' || self.anim === 'run') self.anim = 'idle';
+    } else {
+      self.svx = self.svy = 0;
+      if (self.anim === 'walk' || self.anim === 'run' || self.anim === 'skate') self.anim = 'idle';
+    }
+    // the snowball button follows the ground under you
+    const snowNow = !resting && onSnow(self.x, self.y);
+    if (snowNow !== snowHere) { snowHere = snowNow; renderActions(); }
     animator.set(self.anim, now);
     // the action icons only change between standing, sitting and lying
     const iconAnim: Anim = self.anim === 'walk' || self.anim === 'run' ? 'idle' : self.anim;
@@ -981,7 +1081,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
     // gaze: the double-clicked direction, in the world (so it holds while walking or turning)
     const myEat = eatTick(self, true, self.anim, self.x, self.y, animator.face, now);
-    const myPose = myEat?.pose ?? animator.pose(now);
+    const myThrow = throwTick(self, self.x, self.y, animator.face, now);
+    const myPose = myThrow ?? myEat?.pose ?? animator.pose(now);
     self.g = lookDir ? gazeToward(lookDir[0], lookDir[1], animator.face, self.hf) : 0;
 
     // a menu open (the editor over the game, the expressions): the others see an icon over the head
@@ -1090,15 +1191,21 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (!inView(p.rx, p.ry) || social.isHidden(p)) continue;
       const [sx, sy] = toScreen(p.rx, p.ry);
       const eat = eatTick(p, false, p.anim, p.rx, p.ry, p.animator.face, now);
-      const pose = eat?.pose ?? p.animator.pose(now);
-      const look = faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth);
-      const held = heldNow(p, eat);
+      const thr = throwTick(p, p.rx, p.ry, p.animator.face, now);
+      const pose = thr ?? eat?.pose ?? p.animator.pose(now);
+      const sk = skating(p.rx, p.ry, pose);
+      const look0 = faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth);
+      const look = sk ? { ...look0, noShadow: true } : look0;
+      const held = heldNow(p, eat), ball = p.food === SNOWBALL && !p.throwing;
       // the player you clicked: a thick white outline
       const picked = social.selected === p.id;
       list.push({ y: p.ry, draw: () => {
-        if (picked) drawCharacterOutline(ctx, p.appearance, pose, sx, sy, scale, p.animator.face, p.hf, p.g, look);
-        drawCharacter(ctx, p.appearance, pose, sx, sy, scale, p.animator.face, p.hf, p.g, look);
-        if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, sy, scale, p.animator.face, eat?.atMouth);
+        const by = sk ? sy - LIFT * scale : sy;
+        if (sk) { drawSkateShadow(ctx, sx, sy, scale); drawBlades(ctx, pose, sx, by, scale, p.animator.face); }
+        if (picked) drawCharacterOutline(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, p.g, look);
+        drawCharacter(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, p.g, look);
+        if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, by, scale, p.animator.face, eat?.atMouth);
+        if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, p.animator.face);
       } });
       people.push({ id: p.id, x: p.rx, y: p.ry, name: p.name, bubbles: p.bubbles, typing: p.typing, pose, st: p.st, ui: !!p.ui });
     }
@@ -1107,9 +1214,14 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const pose = myPose;
       const g = self.g, look = faceNow(blink.face(me.appearance, self.ex, now), self.sleep, myEat?.mouth);
       const held = heldNow(self, myEat), bites = myEat?.bites ?? 0, atMouth = myEat?.atMouth;
+      const sk = skating(self.x, self.y, pose), ball = self.food === SNOWBALL && !self.throwing;
+      const lookS = sk ? { ...look, noShadow: true } : look;
       list.push({ y: self.y, draw: () => {
-        drawCharacter(ctx, me.appearance, pose, sx, sy, scale, animator.face, self.hf, g, look);
-        if (held) drawHeldFood(ctx, held, bites, pose, sx, sy, scale, animator.face, atMouth);
+        const by = sk ? sy - LIFT * scale : sy;
+        if (sk) { drawSkateShadow(ctx, sx, sy, scale); drawBlades(ctx, pose, sx, by, scale, animator.face); }
+        drawCharacter(ctx, me.appearance, pose, sx, by, scale, animator.face, self.hf, g, lookS);
+        if (held) drawHeldFood(ctx, held, bites, pose, sx, by, scale, animator.face, atMouth);
+        if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, animator.face);
       } });
       people.push({ id: 'me', x: self.x, y: self.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose, st: myStatus, ui: inMenu });
     }
@@ -1119,6 +1231,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     snow?.drawAir(ctx, sv, now);
     // crumbs falling from a mouth, and the z's of whoever sleeps (in the world: the night darkens them too)
     crumbs.draw(ctx, toScreen, scale, now);
+    // snowballs in the air and their bursts: over the map, the objects and the players
+    snowFx.draw(ctx, toScreen, scale, now, [self.x, self.y]);
     for (const p of others.values()) if ((p.sleep || p.zzz.busy) && inView(p.rx, p.ry) && !social.isHidden(p))
       p.zzz.draw(ctx, !!p.sleep, p.animator.pose(now), p.rx, p.ry, p.animator.face, toScreen, scale, now);
     myZzz.draw(ctx, self.sleep, myPose, self.x, self.y, animator.face, toScreen, scale, now);

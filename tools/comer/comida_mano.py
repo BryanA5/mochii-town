@@ -105,7 +105,10 @@ def migajas(cv, pulpa):
 POSES = [('parado', 'stand'), ('sentarse-1', 'sitA'), ('sentarse-2', 'sitB'), ('sentarse-3', 'sit'),
          ('acostarse-1', 'kneel'), ('acostarse-2', 'lie'),
          ('comer-1', 'eat1'), ('comer-2', 'eat2'), ('sentarse-comer-1', 'sitEat1'),
-         ('sentarse-comer-2', 'sitEat2'), ('acostarse-comer-1', 'lieEat1'), ('acostarse-comer-2', 'lieEat2')]
+         ('sentarse-comer-2', 'sitEat2'), ('acostarse-comer-1', 'lieEat1'), ('acostarse-comer-2', 'lieEat2'),
+         ('patinar-1', 'skate1'), ('patinar-2', 'skate2'), ('lanzar-1', 'throw1'), ('lanzar-2', 'throw2'),
+         ('sentarse-lanzar-1', 'sitThrow1'), ('sentarse-lanzar-2', 'sitThrow2'),
+         ('acostarse-lanzar-1', 'lieThrow1'), ('acostarse-lanzar-2', 'lieThrow2')]
 
 
 def manos():

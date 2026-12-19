@@ -166,7 +166,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
 
   // ---------------- left column
   const toolbar = h('div.toolbar', {});
-  const ANIM_LABEL: Record<Anim, string> = { idle: 'parado', walk: 'caminar', run: 'correr', sit: 'sentado', lie: 'echado' };
+  const ANIM_LABEL: Record<Anim, string> = { idle: 'parado', walk: 'caminar', run: 'correr', sit: 'sentado', lie: 'echado', skate: 'patinar' };
   function renderToolbar() {
     const b = (label: string, on: boolean, fn: () => void, title = '', disabled = false) =>
       h('button' + (on ? '.on' : ''), { title, disabled, onclick: () => { fn(); renderToolbar(); } }, label);
@@ -640,7 +640,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
   renderPanel();
 
   function exportPng(k: number) {
-    const fr = getFrame(c.appearance, anim === 'walk' || anim === 'run' ? 'walk0' : anim === 'idle' ? 'stand' : anim, headFlip);
+    const fr = getFrame(c.appearance, anim === 'walk' || anim === 'run' ? 'walk0' : anim === 'idle' || anim === 'skate' ? 'stand' : anim, headFlip);
     const cv = document.createElement('canvas');
     cv.width = fr.width * k; cv.height = fr.height * k;
     const ctx = cv.getContext('2d')!;

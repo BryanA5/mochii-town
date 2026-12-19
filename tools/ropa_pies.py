@@ -24,7 +24,9 @@ RP.FEET = {}          # el largo de la pierna llega hasta la punta del pie
 NB4 = RP.NB4
 POSES = (['parado'] + ['caminar-%d' % i for i in range(1, 14)] +
          ['sentarse-1', 'sentarse-2', 'sentarse-3', 'acostarse-1', 'acostarse-2',
-          'comer-1', 'comer-2', 'sentarse-comer-1', 'sentarse-comer-2', 'acostarse-comer-1', 'acostarse-comer-2'])
+          'comer-1', 'comer-2', 'sentarse-comer-1', 'sentarse-comer-2', 'acostarse-comer-1', 'acostarse-comer-2',
+          'patinar-1', 'patinar-2', 'lanzar-1', 'lanzar-2', 'sentarse-lanzar-1', 'sentarse-lanzar-2',
+          'acostarse-lanzar-1', 'acostarse-lanzar-2'])
 
 
 def lum(c):
@@ -37,7 +39,7 @@ def legs(cuerpo, pose, together=False):
     return B, R, L
 
 
-TUMBADO = {'acostarse-2', 'acostarse-comer-1', 'acostarse-comer-2'}   # piernas estiradas hacia la derecha
+TUMBADO = {'acostarse-2', 'acostarse-comer-1', 'acostarse-comer-2', 'acostarse-lanzar-1', 'acostarse-lanzar-2'}   # piernas estiradas hacia la derecha
 
 
 def design_rows(G):

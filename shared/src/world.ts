@@ -2,7 +2,7 @@
  * The world: the Tiled map in assets/mapa/ (imported into map.gen.ts by npm run map:import).
  * Shared by the client (drawing, collisions) and the server (spawn, collisions).
  */
-import { MAP_TILE, MAP_COLS, MAP_ROWS, GROUND, GROUND_KINDS, BLOCKS, SPAWN } from './map.gen.ts';
+import { MAP_TILE, MAP_COLS, MAP_ROWS, GROUND, GROUND_KINDS, BLOCKS, ICE, SPAWN } from './map.gen.ts';
 
 export const TILE = MAP_TILE;
 export const MAP_W = MAP_COLS;
@@ -25,6 +25,21 @@ for (const [x, y, w, h] of BLOCKS) {
   const y0 = Math.max(0, Math.floor(y)), y1 = Math.min(WORLD_H, Math.ceil(y + h));
   for (let yy = y0; yy < y1; yy++) mask.fill(1, yy * WORLD_W + x0, yy * WORLD_W + x1);
 }
+
+/** One byte per world pixel: 1 = ice (built once from ICE). */
+const iceMask = new Uint8Array(WORLD_W * WORLD_H);
+for (const [x, y, w, h] of ICE) {
+  const x0 = Math.max(0, Math.floor(x)), x1 = Math.min(WORLD_W, Math.ceil(x + w));
+  const y0 = Math.max(0, Math.floor(y)), y1 = Math.min(WORLD_H, Math.ceil(y + h));
+  for (let yy = y0; yy < y1; yy++) iceMask.fill(1, yy * WORLD_W + x0, yy * WORLD_W + x1);
+}
+/** Are the feet (x, y) on ice? */
+export function isOnIce(px: number, py: number): boolean {
+  const x = Math.floor(px), y = Math.floor(py);
+  return x >= 0 && y >= 0 && x < WORLD_W && y < WORLD_H && iceMask[y * WORLD_W + x] === 1;
+}
+/** Plain snow under the feet (not a path, not ice): where you can make a snowball. */
+export const onSnow = (px: number, py: number) => groundAt(px, py) === 'nieve';
 
 /** Collision test for the feet, in world pixels: map edges, objects' "choque" and blocked ice. */
 export function isBlocked(px: number, py: number): boolean {

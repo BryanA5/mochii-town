@@ -1,6 +1,6 @@
 import type { Anim, Appearance, Expression } from './character.ts';
 
-export const NET_ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie'];
+export const NET_ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie', 'skate'];
 
 /** What a player shows to others: online shows nothing, away a moon, busy a red circle. */
 export type Status = 'online' | 'away' | 'busy';
@@ -45,6 +45,10 @@ export interface FriendInfo {
 export type ClientMsg =
   /** at: where this player was when they left (their character doesn't always start at the spawn point). */
   | { t: 'getSocial' }
+  /** Makes a snowball (only standing on snow): it goes in the hand. */
+  | { t: 'snowball' }
+  /** Throws the snowball in the hand to the ground point (x, y). */
+  | { t: 'throw'; x: number; y: number }
   | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number] }
   | { t: 'move'; x: number; y: number; anim: Anim; hf?: boolean; g?: number; ex?: Expression | null }
   | { t: 'look'; name: string; appearance: Appearance }
@@ -96,6 +100,8 @@ export type ServerMsg =
   | { t: 'food'; i: number; on: boolean }
   /** What a player holds now (null: nothing). */
   | { t: 'held'; id: string; food: string | null }
+  /** Someone threw their snowball to (x, y): everyone plays the throw and the flight. */
+  | { t: 'throw'; id: string; x: number; y: number }
   /** A player started eating. */
   | { t: 'eat'; id: string }
   /** Someone offers you what they hold (until: ms left to answer). */
@@ -108,6 +114,11 @@ export type ServerMsg =
 /** World pixels per second: walking (Shift held) and running (the default). */
 export const WALK_SPEED = 92;
 export const RUN_SPEED = 150;
+/** Skating: top speed and how fast it is reached (px/s²). */
+export const SKATE_MAX = RUN_SPEED * 1.6;
+export const SKATE_ACCEL = 220;
+/** What the hand holds when it is a snowball (PlayerState.food). */
+export const SNOWBALL = 'bola-nieve';
 export const CHAT_MAX = 120;
 export const NAME_MAX = 24;
 /** How near (world px, from the feet to the food's base) you must be to pick food up. */

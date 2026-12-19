@@ -35,6 +35,8 @@ function img(name: string): HTMLImageElement | null {
 const loadImg = (url: string) => { const im = new Image(); im.src = url; return im; };
 const Z_SMALL = loadImg(z1Url), Z_BIG = loadImg(z2Url);
 
+/** The middle of the hand in a pose, in the 80×80 frame. */
+export const handOf = (pose: PoseName): [number, number] => HANDS.mano[pose] ?? HANDS.mano.stand ?? [ANCHOR_X + 9, ANCHOR_Y - 14];
 export const isFood = (name: string | null | undefined): name is string => !!name && !!FOODS[name];
 
 // ---------------- eating

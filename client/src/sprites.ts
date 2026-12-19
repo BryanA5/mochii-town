@@ -11,7 +11,7 @@ export function getFrame(app: Appearance, pose: PoseName, headFlip = false, gaze
   let m = cache.get(app);
   if (!m) cache.set(app, (m = new Map()));
   // every field separated: "walk1" + gaze 2 must not read as "walk12" with the eyes centered
-  const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}`;
+  const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}${face.noShadow ? '/ns' : ''}`;
   let cv = m.get(key);
   if (!cv) {
     const fr = renderCharacter(app, pose, headFlip, gaze, face);
@@ -31,7 +31,10 @@ const RUN_MS = 68;
 const TRANS_MS = 120;
 /** Poses from standing to lying down, in order (the artist's sit and lie sequences). */
 const LADDER: PoseName[] = ['stand', 'sitA', 'sitB', 'sit', 'kneel', 'lie'];
-const STEP: Record<Anim, number> = { idle: 0, walk: 0, run: 0, sit: 3, lie: 5 };
+const STEP: Record<Anim, number> = { idle: 0, walk: 0, run: 0, sit: 3, lie: 5, skate: 0 };
+/** Pushing on the ice: one leg, glide, the other leg, glide (ms each). */
+const SKATE_CYCLE: [PoseName, number][] = [['skate1', 180], ['stand', 220], ['skate2', 180], ['stand', 220]];
+const SKATE_MS = SKATE_CYCLE.reduce((t, s) => t + s[1], 0);
 
 /**
  * Plays the pose transitions: stand -> bend -> crouch -> sit -> kneel -> lie back, and the same in
@@ -74,6 +77,10 @@ export class Animator {
     if (p) return p;
     if (this.anim === 'walk' || this.anim === 'run')
       return `walk${Math.floor(now / (this.anim === 'run' ? RUN_MS : WALK_MS)) % WALK_FRAMES}` as PoseName;
+    if (this.anim === 'skate') {
+      let t = now % SKATE_MS;
+      for (const [p, ms] of SKATE_CYCLE) { if (t < ms) return p; t -= ms; }
+    }
     return LADDER[STEP[this.anim]];
   }
 

@@ -6,9 +6,9 @@ import { join, normalize, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../shared/src/character.ts';
-import { SPAWN_POINT, WORLD_W, WORLD_H, feetBlocked, freeSpotNear } from '../../shared/src/world.ts';
+import { SPAWN_POINT, WORLD_W, WORLD_H, feetBlocked, freeSpotNear, isOnIce, onSnow } from '../../shared/src/world.ts';
 import {
-  CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, STATUSES, TAKE_REACH, GIFT_MS,
+  CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIFT_MS, SNOWBALL,
   type ClientMsg, type FriendInfo, type PlayerState, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
 import { MAP_OBJECTS } from '../../shared/src/map.gen.ts';
@@ -157,7 +157,7 @@ function onMove(c: Client, m: Extract<ClientMsg, { t: 'move' }>) {
   const dt = Math.min(1, (now - c.lastMoveAt) / 1000);
   c.lastMoveAt = now;
   // anti-teleport: allow running distance plus some latency slack
-  const maxDist = RUN_SPEED * dt * 1.5 + 24;
+  const maxDist = (isOnIce(p.x, p.y) || isOnIce(m.x, m.y) ? SKATE_MAX : RUN_SPEED) * dt * 1.5 + 24;
   const dx = m.x - p.x, dy = m.y - p.y, dist = Math.hypot(dx, dy);
   const k = dist > maxDist ? maxDist / dist : 1;
   // same collisions as the client; the client checks unrounded positions, so a step that rounds
@@ -216,6 +216,21 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
   p.food = o.food;
   broadcast({ t: 'held', id: p.id, food: p.food });
 }
+/** A snowball in the hand: only on plain snow (a little room: the position here may be one update behind). */
+function onSnowball(c: Client) {
+  const p = c.p;
+  if (!p || p.food === SNOWBALL) return;
+  if (![[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([dx, dy]) => onSnow(p.x + dx, p.y + dy))) return;
+  p.food = SNOWBALL;
+  endOffer(c, 'failed'); // what it offered is gone
+  broadcast({ t: 'held', id: p.id, food: p.food });
+}
+function onThrow(c: Client, m: Extract<ClientMsg, { t: 'throw' }>) {
+  const p = c.p;
+  if (!p || p.food !== SNOWBALL || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+  p.food = null;
+  broadcast({ t: 'throw', id: p.id, x: Math.round(m.x), y: Math.round(m.y) }, c);
+}
 function onEat(c: Client) {
   if (!c.p?.food) return;
   const now = Date.now();
@@ -245,7 +260,7 @@ function endOffer(giver: Client, result: 'accepted' | 'declined' | 'expired' | '
 }
 function onGive(c: Client, m: Extract<ClientMsg, { t: 'give' }>) {
   const p = c.p, to = byId(String(m.to));
-  if (!p?.food || offers.has(c) || !to?.p || to === c) return;
+  if (!p?.food || p.food === SNOWBALL || offers.has(c) || !to?.p || to === c) return;
   // someone who blocked you never gets your offers (it just lapses)
   const blocked = to.blockedIds.has(p.id);
   const offer: Offer = { to, food: p.food, timer: setTimeout(() => endOffer(c, 'expired'), GIFT_MS) };
@@ -360,6 +375,8 @@ wss.on('connection', (ws) => {
     try { m = JSON.parse(String(raw)); } catch { return; }
     if (m.t === 'hello') void onHello(c, m);
     else if (m.t === 'getSocial') { if (c.userId) sendSocial(c.userId); }
+    else if (m.t === 'snowball') onSnowball(c);
+    else if (m.t === 'throw') onThrow(c, m);
     else if (m.t === 'move') onMove(c, m);
     else if (m.t === 'chat') onChat(c, m);
     else if (m.t === 'look') onLook(c, m);
