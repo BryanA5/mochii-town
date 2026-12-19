@@ -127,6 +127,18 @@ a.accent:hover { filter: brightness(1.15); }
 .opts.text button { width: auto; height: auto; padding: 8px 14px; }
 .color { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: #111; width: 100%; max-width: 420px; }
 .color input[type=color] { width: 44px; height: 38px; border: none; padding: 2px; background: none; cursor: pointer; }
+.cswatch { flex: none; width: 34px; height: 30px; margin: 4px; border: 2px solid #fff3; border-radius: 4px; cursor: pointer; padding: 0; }
+.ctoggle { flex: none; align-self: stretch; width: 40px; border: none; border-left: 1px solid var(--border); background: #1c1c1c; color: #ddd; font-size: 20px; cursor: pointer; padding: 6px 0 0; }
+.color.open .ctoggle { background: #fff; color: #222; }
+.ctoggle:disabled, .cswatch:disabled { cursor: default; }
+/* the palette (over the color field) */
+.cpop { position: fixed; z-index: 100; background: #fff; border-radius: 6px; box-shadow: 0 6px 24px #0008; padding: 10px 10px 34px; touch-action: none; }
+.cp-main { display: flex; gap: 10px; }
+.cp-sv { position: relative; width: 220px; height: 220px; border-radius: 2px; cursor: crosshair; touch-action: none; }
+.cp-dot { position: absolute; width: 14px; height: 14px; margin: -9px 0 0 -9px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0008; pointer-events: none; }
+.cp-hue { position: relative; width: 26px; height: 220px; border-radius: 2px; cursor: pointer; touch-action: none; background: linear-gradient(to bottom, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+.cp-bar { position: absolute; left: -3px; right: -3px; height: 6px; margin-top: -4px; border: 2px solid #fff; border-radius: 2px; box-shadow: 0 0 0 1px #0008; pointer-events: none; }
+.cp-close { position: absolute; left: 6px; bottom: 4px; width: 34px; height: 26px; border: none; border-radius: 4px; background: #f1f3f5; color: #333; font-size: 20px; line-height: 1; cursor: pointer; }
 .colors { display: flex; gap: 8px; align-items: center; max-width: 420px; }
 .colors > .color { flex: 1; min-width: 0; }
 .outline { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
@@ -174,6 +186,7 @@ a.accent:hover { filter: brightness(1.15); }
 /* game */
 .game { position: fixed; inset: 0; background: #000; overflow: hidden; touch-action: none; user-select: none; }
 .game > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.game > canvas.hud { pointer-events: none; image-rendering: auto; }
 .status { position: absolute; top: 10px; left: 10px; background: #0008; padding: 4px 10px; border-radius: 4px; font-size: 13px; }
 .topbar { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
 .ibtn { width: 40px; height: 40px; display: grid; place-items: center; background: none; border: none; cursor: pointer; border-radius: 6px; padding: 0; }
@@ -231,6 +244,9 @@ a.accent:hover { filter: brightness(1.15); }
 .chatbar > svg { width: 30px; height: 30px; fill: #fff; flex-shrink: 0; }
 .chatbar input { flex: 1; min-width: 0; background: transparent; color: #fff; border: none; padding: 11px 0; outline: none; font-size: 15px; }
 .chatbar input::placeholder { color: #ced4da; }
+.csend { flex: none; display: grid; place-items: center; width: 40px; height: 34px; margin-right: -4px; border: none; border-radius: 6px; background: #ffffff1a; cursor: pointer; }
+.csend svg { width: 26px; height: 26px; fill: #fff; }
+.csend:hover { background: #ffffff33; }
 .wchip { display: none; color: #ffa8d6; white-space: nowrap; font-size: 15px; }
 .wname { border: none; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; }
 .wname:hover { text-decoration: line-through; }
@@ -238,19 +254,34 @@ a.accent:hover { filter: brightness(1.15); }
 .chatbar.whisper input { color: #ffa8d6; }
 
 /* the clicked player's card (top left) */
-.pcard { position: absolute; top: 10px; left: 10px; z-index: 8; display: grid; grid-template-columns: 96px auto; grid-template-rows: auto auto; align-items: start; }
+.pcard { --cs: 112px; position: absolute; top: 10px; left: 10px; z-index: 8; display: grid; grid-template-columns: var(--cs) auto; grid-template-rows: auto auto; align-items: start; }
 .pcard.hidden { display: none; }
-.pcircle { grid-row: 1 / 3; width: 96px; height: 96px; border-radius: 50%; border: 5px solid #fff; background: #5c5f66; overflow: hidden; z-index: 2; box-shadow: 0 2px 6px #0005; display: grid; place-items: center; }
+.pcircle { grid-row: 1 / 3; width: var(--cs); height: var(--cs); box-sizing: border-box; border-radius: 50%; border: 6px solid #fff; background: #5c5f66; overflow: hidden; z-index: 2; box-shadow: 0 3px 8px #0005; display: grid; place-items: center; }
 .pcircle canvas { width: 100%; height: 100%; image-rendering: pixelated; }
-.pbox { margin: 14px 0 0 -20px; padding: 8px 14px 8px 30px; min-width: 220px; background: #fff; color: #222; border-radius: 0 14px 14px 0; display: flex; align-items: center; gap: 10px; font-size: 20px; box-shadow: 0 2px 6px #0004; }
-.pname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.pbox { margin: 16px 0 0 -26px; padding: 0 22px 0 40px; height: 58px; min-width: 250px; box-sizing: border-box; background: #fff; color: #23262b; border-radius: 0 29px 29px 0; display: flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 700; box-shadow: 0 3px 8px #0004; }
+.pname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
 .stmark { flex: none; display: grid; place-items: center; }
 .stmark.away .ico { width: 24px; height: 24px; fill: #f59f00; }
 .stmark.busy { width: 20px; height: 20px; border-radius: 50%; background: #e03131; box-shadow: inset 0 0 0 3px #fff, 0 0 0 1px #e03131; }
-.popts { justify-self: start; margin: 4px 0 0 -2px; background: #fff; border: none; border-radius: 6px; padding: 3px 6px; cursor: pointer; display: flex; align-items: center; gap: 2px; box-shadow: 0 1px 4px #0004; }
-.popts .ico { width: 20px; height: 20px; fill: #495057; }
+.pfoot { display: flex; align-items: flex-start; margin: 0 0 0 -2px; }
+.popts { background: #fff; border: none; border-radius: 0 0 8px 8px; padding: 5px 10px 6px; cursor: pointer; display: flex; align-items: center; gap: 3px; box-shadow: 0 3px 6px #0003; }
+.popts .ico { width: 22px; height: 22px; fill: #495057; }
 .popts .caret { font-size: 10px; color: #495057; }
-.pmenu { position: absolute; left: 96px; top: 96px; min-width: 240px; background: #fff; color: #222; border-radius: 6px; box-shadow: 0 6px 20px #0006; padding: 6px 0; display: flex; flex-direction: column; }
+.pbadge { align-self: stretch; display: flex; align-items: center; padding: 0 14px; font-size: 16px; font-weight: 700; color: #6b3fc4; background: linear-gradient(90deg, #e3d3ff, #cfe0ff); border-radius: 0 0 0 8px; box-shadow: 0 3px 6px #0003; }
+.rank-supporter .pbadge + .popts { border-radius: 0 0 8px 0; }
+/* tiktoker: the whole card is the picture (assets/perfil/tiktok.png, 740x240); the face, the name and the gear sit on its spots */
+.pcard.rank-tiktoker { display: block; width: 420px; aspect-ratio: 740 / 240; height: auto; filter: drop-shadow(0 3px 6px #0006); }
+.pcard.rank-tiktoker::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--tk) center / 100% 100% no-repeat; }
+.rank-tiktoker .pbox, .rank-tiktoker .pfoot { z-index: 2; }
+.rank-tiktoker .pmenu { left: 38%; top: 84%; z-index: 3; }
+.rank-tiktoker .pcircle { position: absolute; left: 9.4%; top: 6.6%; width: 24%; height: auto; aspect-ratio: 1; border: none; box-shadow: none; z-index: 0; }
+.rank-tiktoker .pbox { position: absolute; left: 36.8%; top: 26.3%; width: 52%; height: 34%; min-width: 0; margin: 0; padding: 0 0 0 4%; background: none; box-shadow: none; color: #2a2140; font-size: 23px; }
+.rank-tiktoker .pname { max-width: none; }
+.rank-tiktoker .pfoot { position: absolute; left: 62.4%; top: 65%; width: 10.7%; height: 17.3%; margin: 0; }
+.rank-tiktoker .popts { width: 100%; height: 100%; padding: 0; background: none; box-shadow: none; border-radius: 10px; }
+.rank-tiktoker .popts > * { visibility: hidden; }
+.rank-tiktoker .popts:hover { background: #fff3; }
+.pmenu { position: absolute; left: var(--cs); top: calc(var(--cs) - 6px); min-width: 240px; background: #fff; color: #222; border-radius: 6px; box-shadow: 0 6px 20px #0006; padding: 6px 0; display: flex; flex-direction: column; }
 .pmenu.hidden { display: none; }
 .pitem { display: flex; align-items: center; gap: 12px; background: none; border: none; padding: 8px 18px; text-align: left; cursor: pointer; font-size: 16px; color: #222; }
 .pitem:hover:not(:disabled) { background: #f1f3f5; }
@@ -450,11 +481,14 @@ a.accent:hover { filter: brightness(1.15); }
   .expanel .grid.ex3, .expanel .grid.ex4 { grid-template-columns: repeat(3, 48px); }
   .expanel .grid button canvas { width: 42px; height: 23px; }
   /* the clicked player's card: smaller, under the top icons */
-  .pcard { top: 48px; left: 6px; grid-template-columns: 64px auto; }
-  .pcircle { width: 64px; height: 64px; border-width: 3px; }
-  .pbox { margin: 8px 0 0 -14px; padding: 6px 10px 6px 20px; min-width: 150px; font-size: 16px; }
-  .pname { max-width: 170px; }
-  .pmenu { left: 64px; top: 70px; min-width: 210px; }
+  .pcard { --cs: 92px; top: 50px; left: 6px; }
+  .pcircle { border-width: 5px; }
+  .pbox { margin: 13px 0 0 -22px; padding: 0 16px 0 32px; height: 50px; min-width: 190px; font-size: 21px; }
+  .pname { max-width: 190px; }
+  .pbadge { font-size: 14px; padding: 0 10px; }
+  .pcard.rank-tiktoker { width: min(330px, calc(100vw - 70px)); }
+  .rank-tiktoker .pbox { font-size: 19px; }
+  .pmenu { min-width: 210px; }
   .pitem { padding: 9px 14px; font-size: 15px; }
 }
 /* sideways: very little height */

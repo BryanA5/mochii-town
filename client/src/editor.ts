@@ -278,14 +278,82 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     );
   }
 
-  /** A picker and its hex code (no preset swatches). */
+  /**
+   * A color: its swatch, its hex code and the arrow that opens the palette (a saturation/brightness
+   * square and a hue bar, the same on computers and phones). While dragging, the swatch, the code and
+   * the preview change live; closing the palette keeps the color (one step for undo).
+   */
   function colorInput(get: () => string, set: (a: Appearance, v: string) => void, disabled = false) {
-    const picker = h('input', { type: 'color', value: get(), disabled }) as HTMLInputElement;
+    const swatch = h('button.cswatch', { style: `background:${get()}`, disabled, title: 'Paleta de colores' }) as HTMLButtonElement;
     const text = h('input', { type: 'text', value: get().slice(1), maxlength: 6, spellcheck: false, disabled }) as HTMLInputElement;
-    picker.oninput = () => { text.value = picker.value.slice(1); live((a) => set(a, picker.value)); };
-    picker.onchange = () => update((a) => set(a, picker.value));
+    const arrow = h('button.ctoggle', { disabled, title: 'Paleta de colores' }, '⌃') as HTMLButtonElement;
+    const box = h('div.color' + (disabled ? '.locked' : ''), {}, swatch, text, arrow);
     text.onchange = () => { if (/^[0-9a-f]{6}$/i.test(text.value)) update((a) => set(a, '#' + text.value.toLowerCase())); else text.value = get().slice(1); };
-    return h('div.color' + (disabled ? '.locked' : ''), {}, picker, text);
+    const open = () => {
+      if (palette?.box === box) { palette.close(); return; }
+      const from = get();
+      openPalette(box, from, (v, done) => {
+        text.value = v.slice(1); swatch.style.background = v;
+        if (!done) return live((a) => set(a, v));
+        if (v === from) return;
+        live((a) => set(a, from)); // back to where it was, so undo goes there in one step
+        update((a) => set(a, v));
+      });
+    };
+    swatch.onclick = open; arrow.onclick = open;
+    return box;
+  }
+
+  /** The open palette (one at a time). */
+  let palette: { box: HTMLElement; close: () => void } | null = null;
+  function openPalette(box: HTMLElement, start: string, onPick: (v: string, done: boolean) => void) {
+    palette?.close();
+    let [hu, sa, va] = hexToHsv(start);
+    let cur = start;
+    const sv = h('div.cp-sv', {}), svDot = h('div.cp-dot', {});
+    const hue = h('div.cp-hue', {}), hueBar = h('div.cp-bar', {});
+    sv.append(svDot); hue.append(hueBar);
+    const shut = h('button.cp-close', { title: 'Cerrar' }, '⌄');
+    const pop = h('div.cpop', {}, h('div.cp-main', {}, sv, hue), shut);
+    const paint = () => {
+      sv.style.background = `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${hu}, 100%, 50%))`;
+      svDot.style.left = `${sa * 100}%`; svDot.style.top = `${(1 - va) * 100}%`;
+      svDot.style.background = cur;
+      hueBar.style.top = `${(hu / 360) * 100}%`;
+    };
+    const pick = () => { cur = hsvToHex(hu, sa, va); paint(); onPick(cur, false); };
+    const drag = (el: HTMLElement, fn: (x: number, y: number) => void) => {
+      const at = (e: PointerEvent) => { const r = el.getBoundingClientRect(); fn(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))); };
+      el.onpointerdown = (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); at(e); el.onpointermove = at; };
+      el.onpointerup = el.onpointercancel = () => { el.onpointermove = null; };
+    };
+    drag(sv, (x, y) => { sa = x; va = 1 - y; pick(); });
+    drag(hue, (_, y) => { hu = Math.min(359.9, y * 360); pick(); });
+    const outside = (e: PointerEvent) => { if (!pop.contains(e.target as Node) && !box.contains(e.target as Node)) close(); };
+    const close = () => {
+      if (palette?.box !== box) return;
+      palette = null;
+      pop.remove(); box.classList.remove('open');
+      document.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('resize', place);
+      clearInterval(watch);
+      onPick(cur, true);
+    };
+    shut.onclick = close;
+    // over the color field (under it if there is no room above), inside the window
+    const place = () => {
+      const r = box.getBoundingClientRect(), w = pop.offsetWidth, ph = pop.offsetHeight;
+      pop.style.left = `${Math.max(6, Math.min(window.innerWidth - w - 6, r.right - w))}px`;
+      pop.style.top = `${r.top - ph - 6 >= 6 ? r.top - ph - 6 : Math.min(window.innerHeight - ph - 6, r.bottom + 6)}px`;
+    };
+    document.body.append(pop);
+    box.classList.add('open');
+    paint(); place();
+    window.addEventListener('resize', place);
+    document.addEventListener('pointerdown', outside, true);
+    // the editor closed (or redrew) under it: close it too
+    const watch = setInterval(() => { if (!box.isConnected) close(); }, 300);
+    palette = { box, close };
   }
 
   /**
@@ -588,9 +656,10 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     const A = c.appearance;
     if (tab === 'cuerpo') {
       // first the preview background, export and start over; then the skin
-      const bgPick = h('input', { type: 'color', value: bg }) as HTMLInputElement;
-      bgPick.oninput = () => { bg = bgPick.value; localStorage.setItem('ht.previewBg', bg); };
-      rows.push(h('div.row', {}, h('label', {}, 'Fondo de vista previa'), h('div.color', {}, bgPick)));
+      const bgSw = h('button.cswatch', { style: `background:${bg}`, title: 'Paleta de colores' }) as HTMLButtonElement;
+      const bgBox = h('div.color', { style: 'width:auto' }, bgSw);
+      bgSw.onclick = () => { if (palette?.box === bgBox) return palette.close(); openPalette(bgBox, bg, (v) => { bg = v; bgSw.style.background = v; localStorage.setItem('ht.previewBg', v); }); };
+      rows.push(h('div.row', {}, h('label', {}, 'Fondo de vista previa'), bgBox));
       rows.push(h('div.row', {}, h('label', {}, 'Exportar'),
         h('div.btnrow', { style: 'justify-content:flex-start' },
           ...[4, 8].map((k) => h('button.btn.white', { onclick: () => exportPng(k) }, `PNG ${k}x`)))));
@@ -704,4 +773,16 @@ export function askUnsaved(now: Character, stored: Character | null): Promise<'s
     }, () => { if (!done) { done = true; resolve('cancel'); } });
     void close;
   });
+}
+
+/** #rrggbb → [hue 0..360, saturation 0..1, value 0..1]. */
+function hexToHsv(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  const hh = d === 0 ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [hh * 60, mx === 0 ? 0 : d / mx, mx];
+}
+function hsvToHex(hu: number, s: number, v: number): string {
+  const f = (k: number) => { const t = (k + hu / 60) % 6; return v - v * s * Math.max(0, Math.min(t, 4 - t, 1)); };
+  return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
 }

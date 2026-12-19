@@ -1,6 +1,7 @@
 import { h } from './dom.ts';
 import { faceIcon } from './charbar.ts';
 import { foodName, foodUrl } from './food.ts';
+import TIKTOK_CARD from '../../assets/perfil/tiktok.png';
 import type { Appearance } from '../../shared/src/character.ts';
 import type { ClientMsg, FriendInfo, PlayerState, ServerMsg, Status } from '../../shared/src/protocol.ts';
 
@@ -17,6 +18,7 @@ const ICONS: Record<string, string> = {
   pending: '<circle cx="9" cy="8" r="4"/><path d="M1 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/><path d="M20 6a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm-.6 1.5v3l2.3 1.4.6-1-1.7-1V7.5z"/>',
   hide: '<path d="M2.8 2.2 1.4 3.6l3.3 3.3C2.9 8.3 1.6 10 1 12c1.7 4.4 6 7.5 11 7.5 1.6 0 3.2-.3 4.6-.9l3.8 3.8 1.4-1.4zM12 17a5 5 0 0 1-5-5c0-.8.2-1.5.5-2.2l1.6 1.6A3 3 0 0 0 12 15c.3 0 .6 0 .8-.1l1.6 1.6c-.7.3-1.5.5-2.4.5zm0-12.5c-1.4 0-2.7.2-4 .7l2.2 2.2A5 5 0 0 1 17 12c0 .6-.1 1.2-.3 1.8l3.2 3.2c1.4-1.3 2.5-3 3.1-5-1.7-4.4-6-7.5-11-7.5z"/>',
   block: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.5c1.7 0 3.3.6 4.6 1.6L6.1 16.6A7.5 7.5 0 0 1 12 4.5zm0 15c-1.7 0-3.3-.6-4.6-1.6L17.9 7.4A7.5 7.5 0 0 1 12 19.5z"/>',
+  cog: '<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>',
   userCog: '<circle cx="8" cy="7" r="4"/><path d="M0 20c0-4.2 3.3-6.5 8-6.5 1.3 0 2.5.2 3.6.5A6.5 6.5 0 0 0 11 20z"/><path d="M19.6 15.8a3.5 3.5 0 0 0 0-1.1l1.1-.9-1-1.8-1.3.5a3.6 3.6 0 0 0-1-.5L17.2 11h-2l-.2 1.4a3.6 3.6 0 0 0-1 .5l-1.3-.5-1 1.8 1.1.9a3.5 3.5 0 0 0 0 1.1l-1.1.9 1 1.8 1.3-.5c.3.2.6.4 1 .5l.2 1.4h2l.2-1.4c.4-.1.7-.3 1-.5l1.3.5 1-1.8zm-3.4.9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>',
   moon: '<path d="M14.5 2.5A9.5 9.5 0 1 0 21.5 17 8 8 0 0 1 14.5 2.5z"/>',
   search: '<path d="M10 3a7 7 0 0 1 5.6 11.2l5.6 5.6-1.4 1.4-5.6-5.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/>',
@@ -96,11 +98,15 @@ export function socialUI(api: SocialApi) {
   function renderCard() {
     const p = selected ? api.player(selected) : undefined;
     if (!p || isHidden(p)) { selected = null; card.classList.add('hidden'); closeMenu(); return; }
-    const opts = h('button.popts', { title: 'Opciones', onclick: (e: Event) => { e.stopPropagation(); menu.classList.toggle('hidden'); if (!menu.classList.contains('hidden')) renderMenu(p); } }, icon('userCog'), h('span.caret', {}, '▾'));
+    const opts = h('button.popts', { title: 'Opciones', onclick: (e: Event) => { e.stopPropagation(); menu.classList.toggle('hidden'); if (!menu.classList.contains('hidden')) renderMenu(p); } }, icon('cog'), h('span.caret', {}, '▾'));
+    // the look by rank (server/rangos.json): basic, supporter (a badge under the name) or tiktoker (a picture)
+    card.className = `pcard rank-${p.rank ?? 'basic'}`;
+    card.style.setProperty('--tk', p.rank === 'tiktoker' ? `url(${TIKTOK_CARD})` : 'none');
     card.replaceChildren(
       h('div.pcircle', {}, faceIcon(p.appearance)),
       h('div.pbox', {}, h('span.pname', {}, p.name), statusMark(p.st)),
-      opts, menu,
+      h('div.pfoot', {}, p.rank === 'supporter' ? h('span.pbadge', {}, 'Supporter') : null, opts),
+      menu,
     );
     card.classList.remove('hidden');
     if (!menu.classList.contains('hidden')) renderMenu(p);

@@ -6,6 +6,9 @@ export const NET_ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie', 
 export type Status = 'online' | 'away' | 'busy';
 export const STATUSES: readonly Status[] = ['online', 'away', 'busy'];
 
+/** A special player card (server/rangos.json); none = the basic one. */
+export type Rank = 'supporter' | 'tiktoker';
+
 export interface PlayerState {
   id: string;
   name: string;
@@ -22,6 +25,7 @@ export interface PlayerState {
   st: Status;
   /** The account's public key (an opaque hash), or null for guests: only accounts have friends. */
   fid: string | null;
+  rank?: Rank;
   /** In a menu (the editor or the expressions): an icon over the head says they may not be looking. */
   ui?: boolean;
   /** Asleep (/zzz): eyes closed and z's over the head, until they move or write something else. */

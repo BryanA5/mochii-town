@@ -9,7 +9,7 @@ import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../
 import { SPAWN_POINT, WORLD_W, WORLD_H, feetBlocked, freeSpotNear, isOnIce, onSnow } from '../../shared/src/world.ts';
 import {
   CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIFT_MS, SNOWBALL,
-  type ClientMsg, type FriendInfo, type PlayerState, type ServerMsg, type Status,
+  type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
 import { MAP_OBJECTS } from '../../shared/src/map.gen.ts';
 import { cleanChat } from './filter.ts';
@@ -109,15 +109,25 @@ function refreshAround(uid: string) {
   for (const f of new Set([...p.friends, ...social.sentBy(uid)])) sendSocial(f);
 }
 
-async function verifyToken(token: string | undefined): Promise<string | null> {
+/**
+ * Ranks (the card's look): server/rangos.json { rangos: { correo: rango } }, plus the RANGOS env var
+ * (the same JSON object of correo: rango) if set. Read once at start.
+ */
+const RANKS = new Map<string, Rank>();
+for (const src of [await readFile(join(fileURLToPath(new URL('..', import.meta.url)), 'rangos.json'), 'utf8').then((t) => JSON.parse(t).rangos, () => null), (() => { try { return JSON.parse(process.env.RANGOS ?? 'null'); } catch { return null; } })()]) {
+  if (src && typeof src === 'object') for (const [mail, r] of Object.entries(src)) if (r === 'supporter' || r === 'tiktoker') RANKS.set(mail.trim().toLowerCase(), r);
+}
+
+async function verifyToken(token: string | undefined): Promise<{ id: string; email: string } | null> {
   if (!token || !supabase) return null;
   const { data, error } = await supabase.auth.getUser(token);
-  return error ? null : data.user?.id ?? null;
+  return error || !data.user ? null : { id: data.user.id, email: (data.user.email ?? '').toLowerCase() };
 }
 
 async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   if (c.p) return;
-  c.userId = await verifyToken(m.token);
+  const user = await verifyToken(m.token);
+  c.userId = user?.id ?? null;
   if (REQUIRE_AUTH && !c.userId) return send(c, { t: 'error', msg: 'Debes iniciar sesión para jugar.' });
   if ([...clients].filter((x) => x.p).length >= MAX_PLAYERS) return send(c, { t: 'error', msg: 'El servidor está lleno.' });
   const name = cleanChat(String(m.name ?? '').trim().slice(0, NAME_MAX)) || 'Invitado';
@@ -138,6 +148,7 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
     ex: null,
     st: 'online',
     fid: c.userId ? social.fidOf(c.userId) : null,
+    rank: (user && RANKS.get(user.email)) || undefined,
   };
   c.lastMoveAt = Date.now();
   send(c, { t: 'welcome', id: c.p.id, players: [...clients].filter((x) => x.p).map((x) => x.p!), time: Date.now(), gone: [...foodGone.keys()] });

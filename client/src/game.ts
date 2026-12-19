@@ -1,5 +1,5 @@
 import { h, toast } from './dom.ts';
-import { Animator, Blinker, drawCharacter, drawCharacterOutline, fitCanvas, gazeToward, getFrame, headCenterOf, headTopOf } from './sprites.ts';
+import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf } from './sprites.ts';
 import { expressionBar } from './expressions.ts';
 import { socialUI } from './social.ts';
 import { faceIcon } from './charbar.ts';
@@ -37,7 +37,12 @@ type Typing = '' | 'l' | 'w';
 /** A chat panel line. name/id: the other person (clicking the name opens their card). tab: 'local' or a whisper tab (the other person's id). */
 interface Line { time: string; pre: string; name: string; id: string; text: string; cls: string; tab: string }
 /** At the farthest zoom-out, at most this many world pixels on screen (about 1024x640). */
-const MAX_VIEW_AREA = 1024 * 640;
+const MAX_VIEW_AREA = 1400 * 800;
+/** The old limit: zoom 1 shows a bit more than it did with it (CSS px per world px × ZOOM1_K). */
+const OLD_VIEW_AREA = 1024 * 640, ZOOM1_K = 0.75;
+/** Phones and tablets draw the world at most at this pixel ratio (and the names at HUD_DPR): far fewer pixels each frame. */
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const WORLD_DPR = COARSE ? 1.5 : Infinity, HUD_DPR = COARSE ? 2 : Infinity;
 
 /**
  * editInGame: opens the editor over the game (the swap list's pencil). It gets the character being
@@ -58,6 +63,7 @@ const ICON: Record<string, string> = {
   swap: '<path d="M4 7h13l-3-3 1.4-1.4L21.8 9l-6.4 6.4L14 14l3-3H4zM20 17H7l3 3-1.4 1.4L2.2 15l6.4-6.4L10 10l-3 3h13z" transform="scale(.9) translate(1.3 1.3)"/>',
   friends: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM16 20c0-2.5-.8-4.3-2.2-5.6 3.9-.9 8.2 1 8.2 5.6z"/>',
   gear: '<path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.3-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/>',
+  send: '<path d="M5.6 5 4.2 6.4 9.8 12l-5.6 5.6L5.6 19l7-7zm7 0-1.4 1.4 5.6 5.6-5.6 5.6 1.4 1.4 7-7z"/>',
   chat: '<path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4 21l4.6-2.3c1.1.3 2.2.4 3.4.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z"/>',
   pin: '<path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z"/>',
   pencil: '<path d="M3 17.2V21h3.8L17.8 10l-3.8-3.8zM20.7 7.1a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/>',
@@ -129,14 +135,21 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   loadMap().then((m) => { map = m; snow = new Snow(m.surface); }, (e) => { console.error(e); toast('No se pudo cargar el mapa'); });
 
   const canvas = h('canvas', {}) as HTMLCanvasElement;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+  /** Names, bubbles and marks: over the world at the screen's own resolution (the world may be drawn smaller and stretched). */
+  const hud = h('canvas.hud', {}) as HTMLCanvasElement;
+  const hctx = hud.getContext('2d')!;
+  let hudDirty = false;
   /** Only shows connection problems. */
   const status = h('div.status', {}, 'Conectando…');
   const input = h('input', { maxlength: CHAT_MAX, placeholder: 'Escribe un mensaje… (Enter)' }) as HTMLInputElement;
   /** Whispering: who to (the chat bar turns pink until you click the name in it, or go to Local). */
   let whisperTo: { id: string; name: string } | null = null;
   const whisperChip = h('span.wchip', {});
-  const chatbar = h('div.chatbar.hidden', {}, svg('chat'), whisperChip, input);
+  // the arrows at the end send the message (on a phone, easier than the keyboard's own key); pressing
+  // them does not take the focus from the text box, so the keyboard stays up
+  const sendBtn = h('button.csend', { title: 'Enviar (Enter)', onpointerdown: (e: Event) => e.preventDefault(), onclick: () => sendChat() }, svg('send'));
+  const chatbar = h('div.chatbar.hidden', {}, svg('chat'), whisperChip, input, sendBtn);
   /**
    * The chat panel (the two bubbles button): tabs (Local, and one per whisper conversation) over
    * the lines "time [name] message", with a scroll bar.
@@ -553,7 +566,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const joyKnob = h('div.joyknob', {});
   const joyEl = h('div.joy.hidden', {}, joyKnob);
   root.append(h('div.game', {},
-    canvas, joyEl, status, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, chatbar,
+    canvas, hud, joyEl, status, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, chatbar,
     logBtn,
     h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
   ));
@@ -1125,16 +1138,26 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     }
 
     // ---- render: integer device pixels per world pixel => crisp, no shimmer
-    dpr = fitCanvas(canvas, window.innerWidth, window.innerHeight);
+    // the world: an integer number of canvas px (scale) per world px, the canvas stretched by CSS to
+    // c CSS px per world px (c from the zoom). On a phone the canvas stays small: much less to draw.
+    const cssW = window.innerWidth, cssH = window.innerHeight, rdpr = window.devicePixelRatio || 1;
+    const cMin = Math.max(Math.sqrt((cssW * cssH) / MAX_VIEW_AREA), cssW / WORLD_W, cssH / WORLD_H, 1 / rdpr);
+    const c = zoom <= 1
+      ? Math.max(cMin, ZOOM1_K * Math.max(Math.ceil(Math.sqrt((cssW * cssH * rdpr * rdpr) / OLD_VIEW_AREA)), Math.round(rdpr)) / rdpr)
+      : Math.max(cMin, Math.round(zoom * rdpr) / rdpr);
+    scale = Math.max(1, Math.floor(c * Math.min(rdpr, WORLD_DPR) + 1e-6));
+    const vw = Math.ceil(cssW / c), vh = Math.ceil(cssH / c);
+    if (canvas.width !== vw * scale || canvas.height !== vh * scale) { canvas.width = vw * scale; canvas.height = vh * scale; }
+    canvas.style.width = `${vw * c}px`; canvas.style.height = `${vh * c}px`;
+    dpr = scale / c; // canvas px per CSS px (for the pointer)
+    const hdpr = Math.min(rdpr, HUD_DPR), hs = c * hdpr;
+    const hw = Math.round(cssW * hdpr), hh = Math.round(cssH * hdpr);
+    if (hud.width !== hw || hud.height !== hh) { hud.width = hw; hud.height = hh; hud.style.width = `${cssW}px`; hud.style.height = `${cssH}px`; hudDirty = true; }
+    if (hudDirty) { hctx.clearRect(0, 0, hw, hh); hudDirty = false; }
     const W = canvas.width, H = canvas.height;
     // until the server says where we are, nothing: no flash of the spawn point before the real place
     if (!myId) { ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, W, H); raf = requestAnimationFrame(frame); return; }
     // the camera follows the player; at the map's edges it stops and the player walks on to the edge
-    const minScale = Math.max(1, Math.ceil(Math.sqrt((W * H) / MAX_VIEW_AREA)), Math.ceil(W / WORLD_W), Math.ceil(H / WORLD_H));
-    const zm = Math.max(1, Math.ceil(minScale / dpr - 1e-9));
-    if (zm !== zoomMin) { zoomMin = zm; if (zoom < zoomMin) setZoom(zoomMin); }
-    scale = Math.max(minScale, Math.round(zoom * dpr));
-    const vw = Math.ceil(W / scale), vh = Math.ceil(H / scale);
     cam = {
       x: Math.max(0, Math.min(WORLD_W - vw, Math.round(self.x) - Math.floor(vw / 2))),
       y: Math.max(0, Math.min(WORLD_H - vh, Math.round(self.y) - 30 - Math.floor(vh / 2))),
@@ -1153,7 +1176,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (snow) {
         const walkers = [{ id: 'me', x: self.x, y: self.y }];
         for (const p of others.values()) if (inCamera(p)) walkers.push({ id: p.id, x: p.rx, y: p.ry });
-        snow.update(dt, now, sv, W * H, walkers);
+        snow.update(dt, now, sv, cssW * cssH * Math.min(rdpr, 2) ** 2, walkers);
         snow.drawGround(ctx, sv, now);
       }
       ctx.globalAlpha = 1 - 0.75 * sky.night;
@@ -1275,47 +1298,50 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       }
     }
 
-    // name tags + chat bubbles
+    // name tags + chat bubbles (on the HUD canvas: hs HUD px per world px)
+    const toHud = (x: number, y: number) => [Math.round((Math.round(x) - cam.x) * hs), Math.round((Math.round(y) - cam.y) * hs)];
+    hudDirty = people.length > 0;
+    hctx.imageSmoothingEnabled = false;
     // the bubbles' pixels grow with the zoom (never smaller than 2 screen pixels)
-    const bu = Math.max(Math.round(2 * dpr), Math.round(scale * 0.75));
-    const nameSize = Math.max(Math.round(13 * dpr), Math.round(scale * 5));
+    const bu = Math.max(Math.round(2 * hdpr), Math.round(hs * 0.75));
+    const nameSize = Math.max(Math.round(13 * hdpr), Math.round(hs * 5));
     for (const p of people) {
       const headTop = headTopOf(p.pose) + 2;
-      const [sx, sy0] = toScreen(p.x, p.y - headTop);
-      const sy = sy0 - 6 * dpr;
+      const [sx, sy0] = toHud(p.x, p.y - headTop);
+      const sy = sy0 - 6 * hdpr;
       const named = showNames || p.id === hoverId || p.id === social.selected;
       if (named) {
         // the name grows with the zoom, like the bubbles
-        ctx.font = `bold ${nameSize}px "Segoe UI", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.lineWidth = Math.max(3 * dpr, nameSize / 4.5); ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff';
-        ctx.strokeText(p.name, sx, sy); ctx.fillText(p.name, sx, sy);
+        hctx.font = `bold ${nameSize}px "Segoe UI", sans-serif`;
+        hctx.textAlign = 'center';
+        hctx.lineWidth = Math.max(3 * hdpr, nameSize / 4.5); hctx.strokeStyle = '#000'; hctx.fillStyle = '#fff';
+        hctx.strokeText(p.name, sx, sy); hctx.fillText(p.name, sx, sy);
       }
       // over the name: the status (away, busy: only with the name, like on hover) and the menu icon
       // (in the editor or the expressions: always, they may not be looking)
       const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? MENU_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
-      let by = sy - (named ? nameSize + 4 * dpr : 2 * dpr);
+      let by = sy - (named ? nameSize + 4 * hdpr : 2 * hdpr);
       if (marks.length) {
         const gap = 2 * bu, w = marks.reduce((t, m) => t + m.width * bu, 0) + gap * (marks.length - 1);
         let mx = Math.round(sx - w / 2);
         const mh = Math.max(...marks.map((m) => m.height)) * bu;
         for (const m of marks) {
-          ctx.drawImage(m, mx, Math.round(by - mh + (mh - m.height * bu) / 2), m.width * bu, m.height * bu);
+          hctx.drawImage(m, mx, Math.round(by - mh + (mh - m.height * bu) / 2), m.width * bu, m.height * bu);
           mx += m.width * bu + gap;
         }
-        by -= mh + 2 * dpr;
+        by -= mh + 2 * hdpr;
       }
       // a message stays up for a while; with none, the dots while writing
       // the stack: the newest message at the bottom (with the tail), older ones above; while writing,
       // the dots go at the bottom. Each one fades out on its own when its time is up.
       let bottom = by;
-      if (p.typing) bottom -= drawTyping(ctx, sx, bottom, bu, p.typing === 'w', now) + bu;
+      if (p.typing) bottom -= drawTyping(hctx, sx, bottom, bu, p.typing === 'w', now) + bu;
       const live = (p.bubbles ?? []).filter((b) => b.until > now);
       for (let i = live.length - 1; i >= 0; i--) {
         const b = live[i];
-        ctx.globalAlpha = Math.min(1, (b.until - now) / BUBBLE_FADE);
-        bottom -= drawBubble(ctx, b.text, sx, bottom, bu, b.w, !p.typing && i === live.length - 1) + bu;
-        ctx.globalAlpha = 1;
+        hctx.globalAlpha = Math.min(1, (b.until - now) / BUBBLE_FADE);
+        bottom -= drawBubble(hctx, b.text, sx, bottom, bu, b.w, !p.typing && i === live.length - 1) + bu;
+        hctx.globalAlpha = 1;
       }
     }
     raf = requestAnimationFrame(frame);
