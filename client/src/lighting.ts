@@ -24,7 +24,9 @@ const DAWN_TINT = rgb01('#cfe0ff'), DAWN_MAX = 0.2;
 /** Halo: y squashed, and where it ends (d = 1.25 × radius). */
 const FLAT_Y = 0.7, HALO_END = 1.25;
 /** Bloom: its reach (× radius), opacity, and the small glow's radius. */
-const BLOOM_END = 1.6, BLOOM_ALPHA = 0.12, GLOW_R = 12;
+const BLOOM_END = 1.6, BLOOM_ALPHA = 0.16, GLOW_R = 12;
+/** At night a soft violet haze over everything (screen), so the dark reads lavender, not just dim. */
+const HAZE = '#7a63c9', HAZE_ALPHA = 0.06;
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 /** Smooth noise in about -1..1, continuous in time (no jumps between frames), different per seed. */
@@ -122,6 +124,13 @@ export class Lighting {
     const dw = w * v.scale, dh = h * v.scale;
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(this.map, 0, 0, dw, dh);
+    if (sky.night > 0.01) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = HAZE_ALPHA * sky.night;
+      ctx.fillStyle = HAZE;
+      ctx.fillRect(0, 0, dw, dh);
+      ctx.globalAlpha = 1;
+    }
     if (bloomed) {
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = BLOOM_ALPHA;

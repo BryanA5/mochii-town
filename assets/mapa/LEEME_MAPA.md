@@ -153,3 +153,20 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 - `python tools/mapa/tiled_render.py assets/mapa salida.png [--debug] [--noche] [--personaje parado.png]`: dibuja el mapa leyendo solo los archivos de Tiled.
   - Es la referencia de cómo el juego debe interpretar los archivos.
   - Con `--debug` marca en rojo las zonas de choque y el hielo bloqueado.
+
+## Guirnaldas de luces (capa `guirnaldas`)
+- Cada guirnalda es una **polilínea** de Tiled (herramienta "Insertar polilínea", tecla L) en la capa `guirnaldas`. El cable cuelga entre cada dos puntos y lleva focos que cambian de color, cada uno con su luz.
+- Pon los puntos donde se engancha el cable (la punta del poste, una rama). Para moverla, selecciónala y arrastra; para editar un punto, doble clic sobre ella.
+- Propiedades (opcionales):
+  - `alto`: cuántos px hay desde los puntos hasta el suelo que tienen debajo. Sirve para ordenarla con los personajes; por defecto 64. Úsala en guirnaldas entre postes.
+  - `orden_y`: en vez de `alto`, una sola línea de orden para toda la guirnalda, en px desde su primer punto. Úsala sobre un árbol para que quede delante de la copa: la base del árbol + 2.
+  - `curva`: cuánto cuelga cada tramo (px). Si no la pones, depende del largo.
+- Las colocó `node tools/mapa/ambiente-mapa.ts` (una sola vez); desde ahí se editan en Tiled.
+
+## Objetos nuevos (tools/mapa/ambiente.py)
+- `cojin-rojo/verde/morado/azul/celeste/amarillo`, `regalo-1..3` y sus colores `-b`/`-c`.
+- `poste-farol-celeste/-morado` y `poste-2faroles-celeste/-morado`: postes de madera; cada farol alumbra de su color.
+- `farolito-<color>` y `farol-redondo-<color>`: faroles chicos en el suelo. Colores: celeste, morado, rosa, ambar, verde, azul.
+- `farol-redondo-colgado-<color>`: cuelga de un árbol. Su punto de apoyo va en el suelo, delante del tronco y un poco al costado; el farol queda arriba, en el aire.
+- `arbol-nevado-2` (y `-espejo`). `arbusto-redondo` y `matorral` ahora son tus dibujos `arbusto1` y `arbusto2`.
+- Luciérnagas: solo de noche, en grupos que aparecen en lugares al azar (`client/src/fireflies.ts`).

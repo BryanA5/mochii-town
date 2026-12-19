@@ -6,7 +6,7 @@
  * candy-cane posts are drawn in code, and their bulbs light up at night too (see lighting.ts).
  */
 import {
-  MAP_OBJECTS, GROUND, GROUND_IMAGE, GROUND_COLUMNS, SHADOW, MAP_TILE as T, MAP_COLS, MAP_ROWS, type MapObject,
+  MAP_OBJECTS, GARLANDS, GROUND, GROUND_IMAGE, GROUND_COLUMNS, SHADOW, MAP_TILE as T, MAP_COLS, MAP_ROWS, type MapObject,
 } from '../../shared/src/map.gen.ts';
 
 // only the game's images (not vista_previa.png)
@@ -68,10 +68,6 @@ export interface MapArt {
 export const rgb01 = (hex: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
 /** Objects with a live flame (their light flickers). */
 const FLAMES = /^(antorcha|fogata|farolito)/;
-/** Garlands hang from the top of the candy-cane posts, between posts side by side and closer than this. */
-const POST = 'poste-caramelo';
-const POST_TOP = { dx: -3, dy: -68 };
-const GARLAND_MAX = 420;
 
 export const SURF_STEP = 1, SURF_COVERED = 2;
 
@@ -184,17 +180,14 @@ async function build(): Promise<MapArt> {
   const tree: (Light & { i: number })[] = [], glows: Glow[] = [];
   for (const o of MAP_OBJECTS) if (XMAS_TREE.test(o.name)) treeLights(o, img.get(o.frames[0])!, tree, glows);
 
-  const posts = MAP_OBJECTS.filter((o) => o.name === POST);
+  // the garlands: polylines drawn in Tiled, one stretch of wire between each two points
   const garlands: Garland[] = [];
-  posts.forEach((a, i) => posts.slice(i + 1).forEach((b) => {
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    // only across (left to right): a garland running into the screen would be a straight vertical line
-    if (len > GARLAND_MAX || Math.abs(b.y - a.y) > Math.abs(b.x - a.x) * 0.5) return;
-    garlands.push({
-      ax: a.x + POST_TOP.dx, ay: a.y + POST_TOP.dy, bx: b.x + POST_TOP.dx, by: b.y + POST_TOP.dy,
-      ya: a.y, yb: b.y, sag: Math.min(34, 8 + len * 0.06),
-    });
-  }));
+  for (const g of GARLANDS)
+    for (let k = 0; k + 1 < g.pts.length; k++) {
+      const [ax, ay] = g.pts[k], [bx, by] = g.pts[k + 1];
+      const len = Math.hypot(bx - ax, by - ay);
+      garlands.push({ ax, ay, bx, by, ya: g.orden ?? ay + g.alto, yb: g.orden ?? by + g.alto, sag: g.curva ?? Math.min(34, 4 + len * 0.06) });
+    }
 
   const bulbs = [...garlands.flatMap((gl) => garlandBulbs(gl)), ...tree];
   return { ground, shadows, surface, sprites, lights, garlands, bulbs, glows };
@@ -293,6 +286,15 @@ function garlandShape(gl: Garland) {
   const at = (t: number): [number, number] => [gl.ax + (gl.bx - gl.ax) * t, gl.ay + (gl.by - gl.ay) * t + gl.sag * 4 * t * (1 - t)];
   return { n, at };
 }
+/** Each garland bulb changes color every this many ms (to the next one in BULBS). */
+const BULB_CHANGE_MS = 750;
+/** Bulb i's color now: the colors run along the wire. */
+const bulbColor = (i: number, now: number) => BULBS[(i + Math.floor(now / BULB_CHANGE_MS)) % BULBS.length];
+const pastel = (hex: string) => rgb01(hex).map((c) => (c + 1) / 2) as [number, number, number];
+/** The garland bulbs' lights follow their color (call once per frame). */
+export function cycleBulbs(bulbs: (Light & { i: number; g?: boolean })[], now: number) {
+  for (const b of bulbs) if (b.g) b.color = pastel(bulbColor(b.i, now));
+}
 /** How bright bulb i of a garland is now (they twinkle one after another), 0.1..1. */
 export const bulbOn = (i: number, now: number) => 0.55 + 0.45 * Math.sin(now / 380 + i * 1.7);
 /** The bulbs as small colored lights (none on the first post). */
@@ -300,9 +302,8 @@ function garlandBulbs(gl: Garland): (Light & { i: number })[] {
   const { n, at } = garlandShape(gl);
   return Array.from({ length: n - 1 }, (_, k) => {
     const i = k + 1, [x, y] = at(i / n);
-    // pastel: the bulb's color, halfway to white
-    const color = rgb01(BULBS[i % BULBS.length]).map((c) => (c + 1) / 2) as [number, number, number];
-    return { x: x + 0.5, y: y + 2, r: 12, color, h: 0, kind: 'bulb' as const, seed: i, i };
+    // pastel: the bulb's color, halfway to white (it changes with the bulb: cycleBulbs)
+    return { x: x + 0.5, y: y + 2, r: 16, color: pastel(BULBS[i % BULBS.length]), h: 0, kind: 'bulb' as const, seed: i, i, g: true };
   });
 }
 export function garlandPieces(gl: Garland) {
@@ -324,7 +325,7 @@ export function garlandPieces(gl: Garland) {
         const on = bulbOn(i, now);
         const [bx, by] = toScreen(x0, y0 + 1);
         ctx.globalAlpha = on;
-        ctx.fillStyle = BULBS[i % BULBS.length];
+        ctx.fillStyle = bulbColor(i, now);
         ctx.fillRect(bx - scale / 2, by, scale * 2, scale * 2);
         ctx.globalAlpha = 1;
       },

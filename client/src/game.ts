@@ -4,10 +4,11 @@ import { expressionBar } from './expressions.ts';
 import { socialUI } from './social.ts';
 import { faceIcon } from './charbar.ts';
 import { drawText, textUnits, wrapText, FONT_LINE, FONT_TOP } from './pixelfont.ts';
-import { loadMap, spriteFrame, garlandPieces, bulbOn, isTree, opaqueAt, type Light, type MapArt, type MapSprite } from './mapArt.ts';
+import { loadMap, spriteFrame, garlandPieces, bulbOn, cycleBulbs, isTree, opaqueAt, type Light, type MapArt, type MapSprite } from './mapArt.ts';
 import { Lighting, lightsOn } from './lighting.ts';
 import { Snow } from './snow.ts';
 import { Music } from './music.ts';
+import { Fireflies } from './fireflies.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
 import { MAP_OBJECTS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
@@ -177,6 +178,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let clockOffset = 0;
   let timeOverride: number | null = null;
   const lighting = new Lighting();
+  const fireflies = new Fireflies();
   const blink = new Blinker();
   let myId = '';
   /** Where this player was last time (read before anything saves the new position). */
@@ -1239,9 +1241,14 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // night and lights over the whole scene (names and bubbles go on top, unlit)
     if (map) {
       const near = (l: Light) => l.x + l.r * 2 > cam.x && l.x - l.r * 2 < cam.x + vw && l.y + l.r * 2 > cam.y && l.y - l.h - l.r * 2 < cam.y + vh;
-      const lights: Light[] = [...map.lights.filter(near), ...map.bulbs.filter(near)];
+      cycleBulbs(map.bulbs, now);
+      const nightOn = lightsOn(sky);
+      fireflies.update(now, { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, nightOn);
+      const lights: Light[] = [...map.lights.filter(near), ...map.bulbs.filter(near), ...fireflies.lights(now, nightOn)];
       lighting.apply(ctx, { camX: cam.x, camY: cam.y, vw, vh, scale }, lights, sky, now,
-        (l) => (l.kind === 'bulb' ? 0.7 * bulbOn((l as Light & { i: number }).i, now) : 1));
+        (l) => ('a' in l ? (l as Light & { a: number }).a : l.kind === 'bulb' ? 0.7 * bulbOn((l as Light & { i: number }).i, now) : 1));
+      // fireflies over everything, glowing in the dark
+      fireflies.draw(ctx, toScreen, scale, now, nightOn);
       // the Christmas tree's baubles and star shine by themselves (over the darkness), twinkling
       const on = lightsOn(sky);
       if (on > 0) {

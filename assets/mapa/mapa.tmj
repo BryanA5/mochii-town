@@ -3222,28 +3222,28 @@
    "name": "decoracion_suelo",
    "objects": [
     {
-     "gid": 124,
-     "height": 32,
-     "id": 124,
-     "name": "cojin-verde",
-     "opacity": 1,
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 46,
-     "x": 489,
-     "y": 206
-    },
-    {
      "gid": 123,
-     "height": 32,
-     "id": 135,
+     "height": 26,
+     "id": 124,
      "name": "cojin-rojo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 46,
+     "width": 39,
+     "x": 489,
+     "y": 206
+    },
+    {
+     "gid": 217,
+     "height": 26,
+     "id": 135,
+     "name": "cojin-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 39,
      "x": 467,
      "y": 231
     },
@@ -3274,28 +3274,28 @@
      "y": 444
     },
     {
-     "gid": 123,
-     "height": 32,
+     "gid": 215,
+     "height": 26,
      "id": 310,
-     "name": "cojin-rojo",
+     "name": "cojin-azul",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 46,
+     "width": 39,
      "x": 211,
      "y": 545
     },
     {
      "gid": 124,
-     "height": 32,
+     "height": 26,
      "id": 314,
      "name": "cojin-verde",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 46,
+     "width": 39,
      "x": 394,
      "y": 555
     },
@@ -3313,28 +3313,28 @@
      "y": 590
     },
     {
-     "gid": 124,
-     "height": 32,
+     "gid": 216,
+     "height": 26,
      "id": 367,
-     "name": "cojin-verde",
+     "name": "cojin-celeste",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 46,
+     "width": 39,
      "x": 224,
      "y": 638
     },
     {
-     "gid": 123,
-     "height": 32,
+     "gid": 214,
+     "height": 26,
      "id": 376,
-     "name": "cojin-rojo",
+     "name": "cojin-amarillo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 46,
+     "width": 39,
      "x": 384,
      "y": 647
     },
@@ -3378,14 +3378,14 @@
    "objects": [
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 1,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 1595,
      "y": 12
     },
@@ -3430,14 +3430,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 5,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1580.5,
      "y": 35
     },
@@ -3547,14 +3547,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 14,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1973.5,
      "y": 46
     },
@@ -3611,15 +3611,15 @@
      "y": 50
     },
     {
-     "gid": 178,
+     "gid": 213,
      "height": 168,
      "id": 19,
-     "name": "arbol-alto",
+     "name": "arbol-nevado-2",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 131,
+     "width": 135,
      "x": 755,
      "y": 50
     },
@@ -3742,14 +3742,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 29,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1461.5,
      "y": 64
     },
@@ -3781,14 +3781,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 32,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 689.5,
      "y": 68
     },
@@ -3807,14 +3807,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 34,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1519.5,
      "y": 72
     },
@@ -3937,14 +3937,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 44,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 633.5,
      "y": 93
     },
@@ -4028,14 +4028,14 @@
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 51,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 1674,
      "y": 96
     },
@@ -4106,14 +4106,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 57,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1204.5,
      "y": 104
     },
@@ -4132,14 +4132,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 59,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1116.5,
      "y": 106
     },
@@ -4197,14 +4197,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 64,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1193.5,
      "y": 121
     },
@@ -4223,14 +4223,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 66,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1305.5,
      "y": 126
     },
@@ -4314,14 +4314,14 @@
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 73,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 1265,
      "y": 132
     },
@@ -4457,40 +4457,40 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 84,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 295.5,
      "y": 147
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 85,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1289.5,
      "y": 148
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 86,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 265.5,
      "y": 151
     },
@@ -4548,14 +4548,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 91,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1710.5,
      "y": 160
     },
@@ -4574,14 +4574,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 93,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 114.5,
      "y": 162
     },
@@ -4782,14 +4782,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 109,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 434.5,
      "y": 187
     },
@@ -4873,14 +4873,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 116,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 353.5,
      "y": 197
     },
@@ -5016,27 +5016,27 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 128,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 156.5,
      "y": 215
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 129,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 2007.5,
      "y": 215
     },
@@ -5055,27 +5055,27 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 131,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1291.5,
      "y": 220
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 132,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 115.5,
      "y": 222
     },
@@ -5367,14 +5367,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 156,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 817.5,
      "y": 258
     },
@@ -5809,14 +5809,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 190,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 270.5,
      "y": 318
     },
@@ -5874,14 +5874,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 197,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 376.5,
      "y": 351
     },
@@ -6368,14 +6368,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 251,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 33.5,
      "y": 447
     },
@@ -6524,14 +6524,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 271,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1992.5,
      "y": 476
     },
@@ -6888,14 +6888,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 303,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1766.5,
      "y": 535
     },
@@ -7252,14 +7252,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 333,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 833.5,
      "y": 583
     },
@@ -7291,14 +7291,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 336,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1525.5,
      "y": 587
     },
@@ -7603,14 +7603,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 361,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 945.5,
      "y": 633
     },
@@ -7733,14 +7733,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 372,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1613.5,
      "y": 640
     },
@@ -7811,14 +7811,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 379,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1145.5,
      "y": 654
     },
@@ -7837,14 +7837,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 381,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1879.5,
      "y": 657
     },
@@ -7915,14 +7915,14 @@
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 387,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 173,
      "y": 663
     },
@@ -7941,14 +7941,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 389,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1226.5,
      "y": 668
     },
@@ -7967,14 +7967,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 391,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1834.5,
      "y": 669
     },
@@ -8136,14 +8136,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 404,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1789.5,
      "y": 686
     },
@@ -8162,14 +8162,14 @@
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 406,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 621,
      "y": 689
     },
@@ -8253,14 +8253,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 413,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 551.5,
      "y": 701
     },
@@ -8344,14 +8344,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 420,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 255.5,
      "y": 707
     },
@@ -8487,14 +8487,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 431,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1594.5,
      "y": 720
     },
@@ -8526,14 +8526,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 434,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 815.5,
      "y": 722
     },
@@ -8552,14 +8552,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 436,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 128.5,
      "y": 724
     },
@@ -8786,27 +8786,27 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 454,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1538.5,
      "y": 751
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 455,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 797.5,
      "y": 754
     },
@@ -8864,14 +8864,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 460,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 550.5,
      "y": 761
     },
@@ -8890,14 +8890,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 462,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 503.166666666667,
      "y": 781
     },
@@ -8994,40 +8994,40 @@
     },
     {
      "gid": 142,
-     "height": 32,
+     "height": 26,
      "id": 470,
      "name": "regalo-1",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 30,
+     "width": 21,
      "x": 992,
      "y": 809
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 471,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 390,
      "y": 810
     },
     {
-     "gid": 143,
-     "height": 32,
+     "gid": 242,
+     "height": 28,
      "id": 472,
-     "name": "regalo-2",
+     "name": "regalo-2-b",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 30,
+     "width": 27,
      "x": 1059,
      "y": 811
     },
@@ -9071,41 +9071,41 @@
      "y": 815
     },
     {
-     "gid": 144,
-     "height": 32,
+     "gid": 245,
+     "height": 27,
      "id": 476,
-     "name": "regalo-3",
+     "name": "regalo-3-c",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 30,
+     "width": 26,
      "x": 1011,
      "y": 820
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 477,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1260.5,
      "y": 822
     },
     {
      "gid": 143,
-     "height": 32,
+     "height": 28,
      "id": 478,
      "name": "regalo-2",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 30,
+     "width": 27,
      "x": 1043,
      "y": 823
     },
@@ -9123,15 +9123,15 @@
      "y": 818.333333333333
     },
     {
-     "gid": 142,
-     "height": 32,
+     "gid": 240,
+     "height": 26,
      "id": 480,
-     "name": "regalo-1",
+     "name": "regalo-1-b",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 30,
+     "width": 21,
      "x": 979,
      "y": 827
     },
@@ -9149,15 +9149,15 @@
      "y": 818.333333333333
     },
     {
-     "gid": 144,
-     "height": 32,
+     "gid": 245,
+     "height": 27,
      "id": 482,
-     "name": "regalo-3",
+     "name": "regalo-3-c",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 30,
+     "width": 26,
      "x": 1072,
      "y": 830
     },
@@ -9228,14 +9228,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 488,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 243.5,
      "y": 903
     },
@@ -9397,14 +9397,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 501,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 262.5,
      "y": 933
     },
@@ -9423,14 +9423,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 503,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 102.5,
      "y": 936
     },
@@ -9462,27 +9462,27 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 506,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1860.5,
      "y": 940
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 507,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 688.5,
      "y": 941
     },
@@ -9514,14 +9514,14 @@
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 510,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 475,
      "y": 945
     },
@@ -9761,14 +9761,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 529,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1638.5,
      "y": 977
     },
@@ -9878,14 +9878,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 538,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 792,
      "y": 944
     },
@@ -10021,14 +10021,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 549,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 13.5,
      "y": 1008
     },
@@ -10268,14 +10268,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 568,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 2015.5,
      "y": 1037
     },
@@ -10294,27 +10294,27 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 570,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1970.5,
      "y": 1042
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 571,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1324.5,
      "y": 1044
     },
@@ -10411,14 +10411,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 579,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1337.5,
      "y": 1057
     },
@@ -10528,14 +10528,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 588,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 605.5,
      "y": 1073
     },
@@ -10606,40 +10606,40 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 594,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1272.5,
      "y": 1087
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 595,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1423.5,
      "y": 1087
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 596,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1968.5,
      "y": 1087
     },
@@ -10775,14 +10775,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 607,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1441.5,
      "y": 1108
     },
@@ -10931,14 +10931,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 622,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 257.5,
      "y": 1129
     },
@@ -10970,14 +10970,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 625,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1862.5,
      "y": 1129
     },
@@ -11022,14 +11022,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 630,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 538.5,
      "y": 1137
     },
@@ -11086,15 +11086,15 @@
      "y": 1148
     },
     {
-     "gid": 178,
+     "gid": 212,
      "height": 168,
      "id": 640,
-     "name": "arbol-alto",
+     "name": "arbol-nevado-2-espejo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 131,
+     "width": 135,
      "x": 324,
      "y": 1149
     },
@@ -11204,14 +11204,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 650,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 612.5,
      "y": 1162
     },
@@ -11321,14 +11321,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 660,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1201.5,
      "y": 1183
     },
@@ -11360,14 +11360,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 663,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 522.5,
      "y": 1192
     },
@@ -11490,14 +11490,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 673,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 208.5,
      "y": 1205
     },
@@ -11529,14 +11529,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 678,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 263.5,
      "y": 1214
     },
@@ -11659,14 +11659,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 691,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 214.5,
      "y": 1245
     },
@@ -11685,14 +11685,14 @@
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 693,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 624,
      "y": 1247
     },
@@ -11750,14 +11750,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 698,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 402.5,
      "y": 1254
     },
@@ -11828,14 +11828,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 706,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1295.5,
      "y": 1272
     },
@@ -12075,14 +12075,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 729,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 373.5,
      "y": 1316
     },
@@ -12243,15 +12243,15 @@
      "y": 1358
     },
     {
-     "gid": 178,
+     "gid": 213,
      "height": 168,
      "id": 745,
-     "name": "arbol-alto",
+     "name": "arbol-nevado-2",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 131,
+     "width": 135,
      "x": 278,
      "y": 1358
     },
@@ -12374,14 +12374,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 757,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1324.5,
      "y": 1384
     },
@@ -12607,15 +12607,15 @@
      "y": 1415
     },
     {
-     "gid": 177,
+     "gid": 212,
      "height": 168,
      "id": 780,
-     "name": "arbol-hiedra",
+     "name": "arbol-nevado-2-espejo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 131,
+     "width": 135,
      "x": 1246,
      "y": 1417
     },
@@ -12647,27 +12647,27 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 784,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 562.5,
      "y": 1428
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 786,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 815.5,
      "y": 1429
     },
@@ -12699,14 +12699,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 789,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 62.5,
      "y": 1436
     },
@@ -12816,27 +12816,27 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 800,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1126.5,
      "y": 1458
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 801,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 367.5,
      "y": 1463
     },
@@ -13258,14 +13258,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 835,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 869.5,
      "y": 1511
     },
@@ -13297,40 +13297,40 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 838,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 305.5,
      "y": 1513
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 840,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 1098,
      "y": 1515
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 841,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 567.5,
      "y": 1521
     },
@@ -13349,14 +13349,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 843,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 132.5,
      "y": 1523
     },
@@ -13426,15 +13426,15 @@
      "y": 1535
     },
     {
-     "gid": 178,
+     "gid": 213,
      "height": 168,
      "id": 849,
-     "name": "arbol-ancho",
+     "name": "arbol-nevado-2",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 131,
+     "width": 135,
      "x": 2031,
      "y": 1536
     },
@@ -13505,14 +13505,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 855,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 79.5,
      "y": 1549
     },
@@ -13648,14 +13648,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 866,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1049.5,
      "y": 1562
     },
@@ -13674,27 +13674,27 @@
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 868,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
+     "width": 42,
      "x": 725,
      "y": 1563
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 869,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1832.5,
      "y": 1564
     },
@@ -13752,14 +13752,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 874,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 639.5,
      "y": 1567
     },
@@ -13817,14 +13817,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 879,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1480.5,
      "y": 1572
     },
@@ -13986,14 +13986,14 @@
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 892,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
+     "width": 34,
      "x": 1448.5,
      "y": 1588
     },
@@ -14466,15 +14466,15 @@
      "y": 1687
     },
     {
-     "gid": 177,
+     "gid": 212,
      "height": 168,
      "id": 929,
-     "name": "arbol-ancho",
+     "name": "arbol-nevado-2-espejo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 131,
+     "width": 135,
      "x": 602,
      "y": 1688
     },
@@ -15211,8 +15211,8 @@
      "gid": 189,
      "name": "",
      "type": "",
-     "x": 880.0,
-     "y": 1080.0,
+     "x": 880,
+     "y": 1080,
      "width": 74,
      "height": 65,
      "rotation": 0,
@@ -15223,8 +15223,8 @@
      "gid": 189,
      "name": "",
      "type": "",
-     "x": 1143.0,
-     "y": 474.0,
+     "x": 1143,
+     "y": 474,
      "width": 74,
      "height": 65,
      "rotation": 0,
@@ -15235,8 +15235,8 @@
      "gid": 190,
      "name": "",
      "type": "",
-     "x": 448.0,
-     "y": 829.0,
+     "x": 448,
+     "y": 829,
      "width": 74,
      "height": 65,
      "rotation": 0,
@@ -15247,8 +15247,8 @@
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 2008.0,
-     "y": 64.0,
+     "x": 2008,
+     "y": 64,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15259,8 +15259,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 2008.0,
-     "y": 1560.0,
+     "x": 2008,
+     "y": 1560,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15271,8 +15271,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 52.0,
-     "y": 1560.0,
+     "x": 52,
+     "y": 1560,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15283,8 +15283,8 @@
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 1496.0,
-     "y": 56.0,
+     "x": 1496,
+     "y": 56,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15295,8 +15295,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 49.0,
-     "y": 66.0,
+     "x": 49,
+     "y": 66,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15307,8 +15307,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 1528.0,
-     "y": 1464.0,
+     "x": 1528,
+     "y": 1464,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15319,8 +15319,8 @@
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 40.0,
-     "y": 1064.0,
+     "x": 40,
+     "y": 1064,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15331,8 +15331,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 2017.0,
-     "y": 395.0,
+     "x": 2017,
+     "y": 395,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15343,8 +15343,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 136.0,
-     "y": 1304.0,
+     "x": 136,
+     "y": 1304,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15355,8 +15355,8 @@
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 1720.0,
-     "y": 256.0,
+     "x": 1720,
+     "y": 256,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15367,8 +15367,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 978.0,
-     "y": 68.0,
+     "x": 978,
+     "y": 68,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15379,8 +15379,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 2014.0,
-     "y": 1320.0,
+     "x": 2014,
+     "y": 1320,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15391,8 +15391,8 @@
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 1256.0,
-     "y": 1320.0,
+     "x": 1256,
+     "y": 1320,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15403,8 +15403,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 376.0,
-     "y": 1535.0,
+     "x": 376,
+     "y": 1535,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15415,8 +15415,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 1416.0,
-     "y": 360.0,
+     "x": 1416,
+     "y": 360,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15427,8 +15427,8 @@
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 120.0,
-     "y": 280.0,
+     "x": 120,
+     "y": 280,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15439,8 +15439,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 783.0,
-     "y": 1053.0,
+     "x": 783,
+     "y": 1053,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15451,8 +15451,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 344.0,
-     "y": 56.0,
+     "x": 344,
+     "y": 56,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15463,8 +15463,8 @@
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 1544.0,
-     "y": 888.0,
+     "x": 1544,
+     "y": 888,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15475,8 +15475,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 1288.0,
-     "y": 1560.0,
+     "x": 1288,
+     "y": 1560,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15487,8 +15487,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 248.0,
-     "y": 936.0,
+     "x": 248,
+     "y": 936,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15499,8 +15499,8 @@
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 2020.0,
-     "y": 584.0,
+     "x": 2020,
+     "y": 584,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15511,8 +15511,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 1234.0,
-     "y": 120.0,
+     "x": 1234,
+     "y": 120,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15523,8 +15523,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 712.0,
-     "y": 456.0,
+     "x": 712,
+     "y": 456,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15535,8 +15535,8 @@
      "gid": 191,
      "name": "",
      "type": "",
-     "x": 1752.0,
-     "y": 72.0,
+     "x": 1752,
+     "y": 72,
      "width": 26,
      "height": 40,
      "rotation": 0,
@@ -15781,8 +15781,8 @@
      "gid": 190,
      "name": "",
      "type": "",
-     "x": 1552.0,
-     "y": 1047.0,
+     "x": 1552,
+     "y": 1047,
      "width": 74,
      "height": 65,
      "rotation": 0,
@@ -15798,16 +15798,16 @@
      "type": "",
      "visible": true,
      "width": 34,
-     "x": 1361.0,
-     "y": 1112.0
+     "x": 1361,
+     "y": 1112
     },
     {
      "id": 1015,
      "gid": 114,
      "name": "",
      "type": "",
-     "x": 1776.0,
-     "y": 1474.0,
+     "x": 1776,
+     "y": 1474,
      "width": 20,
      "height": 42,
      "rotation": 0,
@@ -15823,8 +15823,8 @@
      "type": "",
      "visible": true,
      "width": 78,
-     "x": 1348.0,
-     "y": 1504.0
+     "x": 1348,
+     "y": 1504
     },
     {
      "gid": 159,
@@ -15836,8 +15836,8 @@
      "type": "",
      "visible": true,
      "width": 60,
-     "x": 1911.0,
-     "y": 1539.0
+     "x": 1911,
+     "y": 1539
     },
     {
      "gid": 119,
@@ -15849,8 +15849,8 @@
      "type": "",
      "visible": true,
      "width": 56,
-     "x": 1895.0,
-     "y": 1207.0
+     "x": 1895,
+     "y": 1207
     },
     {
      "gid": 162,
@@ -15862,8 +15862,8 @@
      "type": "",
      "visible": true,
      "width": 44,
-     "x": 1482.0,
-     "y": 995.0
+     "x": 1482,
+     "y": 995
     },
     {
      "gid": 169,
@@ -15875,8 +15875,8 @@
      "type": "",
      "visible": true,
      "width": 50,
-     "x": 1955.0,
-     "y": 1234.0
+     "x": 1955,
+     "y": 1234
     },
     {
      "gid": 169,
@@ -15888,8 +15888,8 @@
      "type": "",
      "visible": true,
      "width": 50,
-     "x": 2008.0,
-     "y": 1438.0
+     "x": 2008,
+     "y": 1438
     },
     {
      "gid": 161,
@@ -15901,21 +15901,21 @@
      "type": "",
      "visible": true,
      "width": 40,
-     "x": 1658.0,
-     "y": 1067.0
+     "x": 1658,
+     "y": 1067
     },
     {
      "gid": 167,
-     "height": 37,
+     "height": 38,
      "id": 839,
      "name": "arbusto-redondo",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40,
-     "x": 1473.0,
-     "y": 1477.0
+     "width": 42,
+     "x": 1473,
+     "y": 1477
     },
     {
      "gid": 160,
@@ -15927,34 +15927,34 @@
      "type": "",
      "visible": true,
      "width": 40,
-     "x": 1464.0,
-     "y": 1074.0
+     "x": 1464,
+     "y": 1074
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 616,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
-     "x": 1597.0,
-     "y": 1004.0
+     "width": 34,
+     "x": 1597,
+     "y": 1004
     },
     {
      "gid": 164,
-     "height": 30,
+     "height": 31,
      "id": 727,
      "name": "matorral",
      "opacity": 1,
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 33,
-     "x": 1941.0,
-     "y": 1157.0
+     "width": 34,
+     "x": 1941,
+     "y": 1157
     },
     {
      "gid": 163,
@@ -15966,8 +15966,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 1320.0,
-     "y": 1137.0
+     "x": 1320,
+     "y": 1137
     },
     {
      "gid": 163,
@@ -15979,8 +15979,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 1590.0,
-     "y": 1116.0
+     "x": 1590,
+     "y": 1116
     },
     {
      "gid": 163,
@@ -15992,8 +15992,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 1812.0,
-     "y": 1126.0
+     "x": 1812,
+     "y": 1126
     },
     {
      "gid": 163,
@@ -16005,8 +16005,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 1291.0,
-     "y": 1319.0
+     "x": 1291,
+     "y": 1319
     },
     {
      "gid": 163,
@@ -16018,8 +16018,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 1539.0,
-     "y": 1556.0
+     "x": 1539,
+     "y": 1556
     },
     {
      "gid": 163,
@@ -16031,8 +16031,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 1415.0,
-     "y": 1517.0
+     "x": 1415,
+     "y": 1517
     },
     {
      "gid": 163,
@@ -16044,8 +16044,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 1366.0,
-     "y": 1468.0
+     "x": 1366,
+     "y": 1468
     },
     {
      "gid": 157,
@@ -16057,8 +16057,8 @@
      "type": "",
      "visible": true,
      "width": 14,
-     "x": 1720.0,
-     "y": 1102.0
+     "x": 1720,
+     "y": 1102
     },
     {
      "gid": 156,
@@ -16070,8 +16070,8 @@
      "type": "",
      "visible": true,
      "width": 14,
-     "x": 1516.0,
-     "y": 1066.0
+     "x": 1516,
+     "y": 1066
     },
     {
      "gid": 157,
@@ -16083,8 +16083,8 @@
      "type": "",
      "visible": true,
      "width": 14,
-     "x": 1334.0,
-     "y": 1420.0
+     "x": 1334,
+     "y": 1420
     },
     {
      "gid": 157,
@@ -16096,8 +16096,8 @@
      "type": "",
      "visible": true,
      "width": 14,
-     "x": 1914.0,
-     "y": 1422.0
+     "x": 1914,
+     "y": 1422
     },
     {
      "gid": 156,
@@ -16109,8 +16109,3284 @@
      "type": "",
      "visible": true,
      "width": 14,
-     "x": 1557.0,
-     "y": 1480.0
+     "x": 1557,
+     "y": 1480
+    },
+    {
+     "gid": 213,
+     "height": 168,
+     "id": 1037,
+     "name": "arbol-nevado-2",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 135,
+     "x": 412,
+     "y": 583
+    },
+    {
+     "gid": 213,
+     "height": 168,
+     "id": 1038,
+     "name": "arbol-nevado-2",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 135,
+     "x": 208,
+     "y": 501
+    },
+    {
+     "gid": 213,
+     "height": 168,
+     "id": 1039,
+     "name": "arbol-nevado-2",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 135,
+     "x": 1006,
+     "y": 1265
+    },
+    {
+     "gid": 213,
+     "height": 168,
+     "id": 1040,
+     "name": "arbol-nevado-2",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 135,
+     "x": 1473,
+     "y": 537
+    },
+    {
+     "gid": 212,
+     "height": 168,
+     "id": 1041,
+     "name": "arbol-nevado-2-espejo",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 135,
+     "x": 683,
+     "y": 973
+    },
+    {
+     "gid": 212,
+     "height": 168,
+     "id": 1042,
+     "name": "arbol-nevado-2-espejo",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 135,
+     "x": 1627,
+     "y": 1109
+    },
+    {
+     "gid": 237,
+     "height": 108,
+     "id": 1043,
+     "name": "poste-2faroles-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 72,
+     "x": 1020,
+     "y": 1420
+    },
+    {
+     "gid": 239,
+     "height": 104,
+     "id": 1044,
+     "name": "poste-farol-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 52,
+     "x": 1487,
+     "y": 900
+    },
+    {
+     "gid": 237,
+     "height": 108,
+     "id": 1045,
+     "name": "poste-2faroles-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 72,
+     "x": 315,
+     "y": 1110
+    },
+    {
+     "gid": 237,
+     "height": 108,
+     "id": 1046,
+     "name": "poste-2faroles-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 72,
+     "x": 1570,
+     "y": 657
+    },
+    {
+     "gid": 239,
+     "height": 104,
+     "id": 1047,
+     "name": "poste-farol-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 52,
+     "x": 53,
+     "y": 714
+    },
+    {
+     "gid": 238,
+     "height": 104,
+     "id": 1048,
+     "name": "poste-farol-celeste",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 52,
+     "x": 567,
+     "y": 1367
+    },
+    {
+     "gid": 236,
+     "height": 108,
+     "id": 1049,
+     "name": "poste-2faroles-celeste",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 72,
+     "x": 214,
+     "y": 867
+    },
+    {
+     "gid": 239,
+     "height": 104,
+     "id": 1050,
+     "name": "poste-farol-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 52,
+     "x": 1473,
+     "y": 338
+    },
+    {
+     "gid": 239,
+     "height": 104,
+     "id": 1051,
+     "name": "poste-farol-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 52,
+     "x": 413,
+     "y": 782
+    },
+    {
+     "gid": 237,
+     "height": 108,
+     "id": 1052,
+     "name": "poste-2faroles-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 72,
+     "x": 668,
+     "y": 769
+    },
+    {
+     "gid": 236,
+     "height": 108,
+     "id": 1053,
+     "name": "poste-2faroles-celeste",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 72,
+     "x": 519,
+     "y": 1059
+    },
+    {
+     "gid": 237,
+     "height": 108,
+     "id": 1054,
+     "name": "poste-2faroles-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 72,
+     "x": 405,
+     "y": 1259
+    },
+    {
+     "gid": 227,
+     "height": 20,
+     "id": 1055,
+     "name": "farol-redondo-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1773,
+     "y": 544
+    },
+    {
+     "gid": 230,
+     "height": 30,
+     "id": 1056,
+     "name": "farolito-ambar",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 281,
+     "y": 1440
+    },
+    {
+     "gid": 227,
+     "height": 20,
+     "id": 1057,
+     "name": "farol-redondo-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1180,
+     "y": 1334
+    },
+    {
+     "gid": 233,
+     "height": 30,
+     "id": 1058,
+     "name": "farolito-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 1303,
+     "y": 286
+    },
+    {
+     "gid": 220,
+     "height": 20,
+     "id": 1059,
+     "name": "farol-redondo-celeste",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 329,
+     "y": 618
+    },
+    {
+     "gid": 229,
+     "height": 20,
+     "id": 1060,
+     "name": "farol-redondo-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 187,
+     "y": 1421
+    },
+    {
+     "gid": 218,
+     "height": 20,
+     "id": 1061,
+     "name": "farol-redondo-ambar",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1105,
+     "y": 581
+    },
+    {
+     "gid": 231,
+     "height": 30,
+     "id": 1062,
+     "name": "farolito-azul",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 78,
+     "y": 1135
+    },
+    {
+     "gid": 233,
+     "height": 30,
+     "id": 1063,
+     "name": "farolito-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 815,
+     "y": 1212
+    },
+    {
+     "gid": 231,
+     "height": 30,
+     "id": 1064,
+     "name": "farolito-azul",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 1663,
+     "y": 305
+    },
+    {
+     "gid": 229,
+     "height": 20,
+     "id": 1065,
+     "name": "farol-redondo-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 2002,
+     "y": 1511
+    },
+    {
+     "gid": 233,
+     "height": 30,
+     "id": 1066,
+     "name": "farolito-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 1959,
+     "y": 980
+    },
+    {
+     "gid": 229,
+     "height": 20,
+     "id": 1067,
+     "name": "farol-redondo-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 754,
+     "y": 926
+    },
+    {
+     "gid": 232,
+     "height": 30,
+     "id": 1068,
+     "name": "farolito-celeste",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 1508,
+     "y": 970
+    },
+    {
+     "gid": 235,
+     "height": 30,
+     "id": 1069,
+     "name": "farolito-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 824,
+     "y": 657
+    },
+    {
+     "gid": 220,
+     "height": 20,
+     "id": 1070,
+     "name": "farol-redondo-celeste",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1672,
+     "y": 603
+    },
+    {
+     "gid": 233,
+     "height": 30,
+     "id": 1071,
+     "name": "farolito-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 459,
+     "y": 1406
+    },
+    {
+     "gid": 233,
+     "height": 30,
+     "id": 1072,
+     "name": "farolito-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 65,
+     "y": 592
+    },
+    {
+     "gid": 232,
+     "height": 30,
+     "id": 1073,
+     "name": "farolito-celeste",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 1253,
+     "y": 1387
+    },
+    {
+     "gid": 229,
+     "height": 20,
+     "id": 1074,
+     "name": "farol-redondo-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 834,
+     "y": 1026
+    },
+    {
+     "gid": 230,
+     "height": 30,
+     "id": 1075,
+     "name": "farolito-ambar",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 569,
+     "y": 297
+    },
+    {
+     "gid": 227,
+     "height": 20,
+     "id": 1076,
+     "name": "farol-redondo-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 523,
+     "y": 1125
+    },
+    {
+     "gid": 228,
+     "height": 20,
+     "id": 1077,
+     "name": "farol-redondo-rosa",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1203,
+     "y": 684
+    },
+    {
+     "gid": 231,
+     "height": 30,
+     "id": 1078,
+     "name": "farolito-azul",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 285,
+     "y": 361
+    },
+    {
+     "gid": 218,
+     "height": 20,
+     "id": 1079,
+     "name": "farol-redondo-ambar",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 331,
+     "y": 1329
+    },
+    {
+     "gid": 233,
+     "height": 30,
+     "id": 1080,
+     "name": "farolito-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 1207,
+     "y": 1504
+    },
+    {
+     "gid": 142,
+     "height": 26,
+     "id": 1081,
+     "name": "regalo-1",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 687,
+     "y": 1442
+    },
+    {
+     "gid": 245,
+     "height": 27,
+     "id": 1082,
+     "name": "regalo-3-c",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 123,
+     "y": 551
+    },
+    {
+     "gid": 244,
+     "height": 27,
+     "id": 1083,
+     "name": "regalo-3-b",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 166,
+     "y": 728
+    },
+    {
+     "gid": 244,
+     "height": 27,
+     "id": 1084,
+     "name": "regalo-3-b",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 604,
+     "y": 457
+    },
+    {
+     "gid": 143,
+     "height": 28,
+     "id": 1085,
+     "name": "regalo-2",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 27,
+     "x": 68,
+     "y": 1398
+    },
+    {
+     "gid": 244,
+     "height": 27,
+     "id": 1086,
+     "name": "regalo-3-b",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 1843,
+     "y": 877
+    },
+    {
+     "gid": 143,
+     "height": 28,
+     "id": 1087,
+     "name": "regalo-2",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 27,
+     "x": 1950,
+     "y": 474
+    },
+    {
+     "gid": 243,
+     "height": 28,
+     "id": 1088,
+     "name": "regalo-2-c",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 27,
+     "x": 1880,
+     "y": 922
+    },
+    {
+     "gid": 243,
+     "height": 28,
+     "id": 1089,
+     "name": "regalo-2-c",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 27,
+     "x": 919,
+     "y": 1055
+    },
+    {
+     "gid": 143,
+     "height": 28,
+     "id": 1090,
+     "name": "regalo-2",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 27,
+     "x": 1240,
+     "y": 539
+    },
+    {
+     "gid": 222,
+     "height": 74,
+     "id": 1091,
+     "name": "farol-redondo-colgado-azul",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 717,
+     "y": 53
+    },
+    {
+     "gid": 222,
+     "height": 74,
+     "id": 1092,
+     "name": "farol-redondo-colgado-azul",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1501,
+     "y": 225
+    },
+    {
+     "gid": 226,
+     "height": 74,
+     "id": 1093,
+     "name": "farol-redondo-colgado-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1927,
+     "y": 683
+    },
+    {
+     "gid": 223,
+     "height": 74,
+     "id": 1094,
+     "name": "farol-redondo-colgado-celeste",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 151,
+     "y": 1168
+    },
+    {
+     "gid": 222,
+     "height": 74,
+     "id": 1095,
+     "name": "farol-redondo-colgado-azul",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 279,
+     "y": 1258
+    },
+    {
+     "gid": 224,
+     "height": 74,
+     "id": 1096,
+     "name": "farol-redondo-colgado-morado",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 151,
+     "y": 1370
+    },
+    {
+     "gid": 221,
+     "height": 74,
+     "id": 1097,
+     "name": "farol-redondo-colgado-ambar",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1208,
+     "y": 1420
+    },
+    {
+     "gid": 226,
+     "height": 74,
+     "id": 1098,
+     "name": "farol-redondo-colgado-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 251,
+     "y": 1510
+    },
+    {
+     "gid": 226,
+     "height": 74,
+     "id": 1099,
+     "name": "farol-redondo-colgado-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 300,
+     "y": 1668
+    },
+    {
+     "gid": 226,
+     "height": 74,
+     "id": 1100,
+     "name": "farol-redondo-colgado-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1964,
+     "y": 1690
+    },
+    {
+     "gid": 222,
+     "height": 74,
+     "id": 1101,
+     "name": "farol-redondo-colgado-azul",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 374,
+     "y": 586
+    },
+    {
+     "gid": 226,
+     "height": 74,
+     "id": 1102,
+     "name": "farol-redondo-colgado-verde",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 1044,
+     "y": 1268
+    },
+    {
+     "gid": 222,
+     "height": 74,
+     "id": 1103,
+     "name": "farol-redondo-colgado-azul",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 645,
+     "y": 976
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 5,
+   "name": "guirnaldas",
+   "objects": [
+    {
+     "height": 0,
+     "id": 1104,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 849,
+     "y": 648,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 346,
+       "y": 0
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 63
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1105,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 848.272727272727,
+     "y": 907.909090909091,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 338.75000000000296,
+       "y": -0.9204545454549589
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 63
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1106,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1842,
+     "y": 845,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 142,
+       "y": -38
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 84
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1107,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 947,
+     "y": 493,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 160,
+       "y": -58
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 84
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1108,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 934,
+     "y": 218,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 180,
+       "y": -3
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 84
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1109,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1491,
+     "y": 506,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 167,
+       "y": -71
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 84
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1110,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 315,
+     "y": 1016,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 204,
+       "y": -51
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 94
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1111,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 214,
+     "y": 773,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 199,
+       "y": -81
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 92
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1112,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 413,
+     "y": 692,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 255,
+       "y": -17
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 92
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1113,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 896,
+     "y": 583,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 256,
+       "y": 0
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 90
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1114,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1570,
+     "y": 563,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 286,
+       "y": 103
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 89
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1115,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1187.02272727273,
+     "y": 906.988636363636,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 299.97727272727,
+       "y": -96.98863636363603
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 77
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1116,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 544,
+     "y": 864,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 304.272727272727,
+       "y": 43.90909090909099
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 74
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1117,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 567,
+     "y": 1277,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 297,
+       "y": -74
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 87
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1118,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1195,
+     "y": 648,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 296,
+       "y": -142
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 74
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1119,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 214,
+     "y": 773,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 330,
+       "y": 91
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 89
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1120,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1487,
+     "y": 810,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 355,
+       "y": 35
+      }
+     ],
+     "properties": [
+      {
+       "name": "alto",
+       "type": "int",
+       "value": 87
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1121,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 47,
+     "y": -60,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1122,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 41,
+     "y": -23,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1123,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1874,
+     "y": -37,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1124,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1868,
+     "y": 0,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1125,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1899,
+     "y": 8,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1126,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1893,
+     "y": 45,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1127,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": -36,
+     "y": 20,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1128,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": -42,
+     "y": 57,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1129,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 825,
+     "y": -15,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 62,
+       "y": 27
+      },
+      {
+       "x": 121,
+       "y": 41
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 179
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1130,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 816,
+     "y": 44,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 68,
+       "y": 18
+      },
+      {
+       "x": 136,
+       "y": 32
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 120
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1131,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1403,
+     "y": 70,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 58,
+       "y": 23
+      },
+      {
+       "x": 113,
+       "y": 35
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 154
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1132,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1394,
+     "y": 121,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 64,
+       "y": 15
+      },
+      {
+       "x": 128,
+       "y": 27
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 103
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1133,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1977,
+     "y": 295,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 62,
+       "y": 27
+      },
+      {
+       "x": 121,
+       "y": 41
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 179
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1134,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1968,
+     "y": 354,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 68,
+       "y": 18
+      },
+      {
+       "x": 136,
+       "y": 32
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 120
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1135,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 650,
+     "y": 492,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 50,
+       "y": 20
+      },
+      {
+       "x": 97,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1136,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 642,
+     "y": 536,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 55,
+       "y": 13
+      },
+      {
+       "x": 110,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1137,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": -33,
+     "y": 637,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1138,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": -39,
+     "y": 674,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1139,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 27,
+     "y": 800,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1140,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 21,
+     "y": 837,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1141,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 88,
+     "y": 932,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 62,
+       "y": 27
+      },
+      {
+       "x": 121,
+       "y": 41
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 179
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1142,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 79,
+     "y": 991,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 68,
+       "y": 18
+      },
+      {
+       "x": 136,
+       "y": 32
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 120
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1143,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 67,
+     "y": 1034,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 50,
+       "y": 20
+      },
+      {
+       "x": 97,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1144,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 59,
+     "y": 1078,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 55,
+       "y": 13
+      },
+      {
+       "x": 110,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1145,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1229,
+     "y": 1097,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1146,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1223,
+     "y": 1134,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1147,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 209,
+     "y": 1200,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1148,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 203,
+     "y": 1237,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1149,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 67,
+     "y": 1236,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 50,
+       "y": 20
+      },
+      {
+       "x": 97,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1150,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 59,
+     "y": 1280,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 55,
+       "y": 13
+      },
+      {
+       "x": 110,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1151,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1042,
+     "y": 1300,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1152,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1036,
+     "y": 1337,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1153,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 55,
+     "y": 1287,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 50,
+       "y": 20
+      },
+      {
+       "x": 97,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1154,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 47,
+     "y": 1331,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 55,
+       "y": 13
+      },
+      {
+       "x": 110,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1155,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": -5,
+     "y": 1329,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 62,
+       "y": 27
+      },
+      {
+       "x": 121,
+       "y": 41
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 179
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1156,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": -14,
+     "y": 1388,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 68,
+       "y": 18
+      },
+      {
+       "x": 136,
+       "y": 32
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 120
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1157,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1449,
+     "y": 1401,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1158,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1443,
+     "y": 1438,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1159,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1284,
+     "y": 1483,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 42,
+       "y": 17
+      },
+      {
+       "x": 82,
+       "y": 25
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 112
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1160,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1278,
+     "y": 1520,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 46,
+       "y": 11
+      },
+      {
+       "x": 92,
+       "y": 19
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 75
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1161,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 706,
+     "y": 1547,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 50,
+       "y": 20
+      },
+      {
+       "x": 97,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1162,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 698,
+     "y": 1591,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 55,
+       "y": 13
+      },
+      {
+       "x": 110,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1163,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 553,
+     "y": 1557,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 52,
+       "y": 20
+      },
+      {
+       "x": 100,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1164,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 545,
+     "y": 1601,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 57,
+       "y": 13
+      },
+      {
+       "x": 114,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1165,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 159,
+     "y": 370,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 52,
+       "y": 20
+      },
+      {
+       "x": 100,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1166,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 151,
+     "y": 414,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 57,
+       "y": 13
+      },
+      {
+       "x": 114,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1167,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1424,
+     "y": 406,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 52,
+       "y": 20
+      },
+      {
+       "x": 100,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1168,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1416,
+     "y": 450,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 57,
+       "y": 13
+      },
+      {
+       "x": 114,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1169,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1578,
+     "y": 978,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 52,
+       "y": 20
+      },
+      {
+       "x": 100,
+       "y": 30
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 133
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 1170,
+     "name": "guirnalda",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1570,
+     "y": 1022,
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 57,
+       "y": 13
+      },
+      {
+       "x": 114,
+       "y": 23
+      }
+     ],
+     "properties": [
+      {
+       "name": "orden_y",
+       "type": "int",
+       "value": 89
+      },
+      {
+       "name": "curva",
+       "type": "int",
+       "value": 5
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -16145,14 +19421,14 @@
    "y": 0
   }
  ],
- "nextlayerid": 5,
- "nextobjectid": 1037,
+ "nextlayerid": 6,
+ "nextobjectid": 1171,
  "orientation": "orthogonal",
  "properties": [
   {
    "name": "noche_color",
    "type": "color",
-   "value": "#ff2d3a5f"
+   "value": "#ff302c66"
   },
   {
    "name": "noche_oscuridad",

@@ -17,7 +17,7 @@ interface TsjTile {
   animation?: { tileid: number; duration: number }[];
 }
 interface Tsj { name: string; image?: string; columns: number; tilecount: number; tiles?: TsjTile[]; objectalignment?: string; _dir: string }
-interface TmjObject { id: number; gid?: number; name: string; x: number; y: number; width?: number; height?: number; point?: boolean; visible?: boolean }
+interface TmjObject { id: number; gid?: number; name: string; x: number; y: number; width?: number; height?: number; point?: boolean; visible?: boolean; polyline?: { x: number; y: number }[]; properties?: Prop[] }
 interface TmjLayer { name: string; type: string; width?: number; data?: number[]; objects?: TmjObject[]; visible?: boolean }
 
 const warnings: string[] = [];
@@ -121,10 +121,28 @@ interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; f
 const FRONT = 4;
 const objects: ObjOut[] = [];
 let spawn: [number, number] | null = null;
+/**
+ * Light garlands: polylines (any layer, usually "guirnaldas"). The wire hangs between its points.
+ * Properties: alto (px from the points down to the ground they hang over, to sort them with the
+ * characters; default 64), orden_y (instead: one sort line for the whole garland, px from its first
+ * point, e.g. on a tree), curva (how much each stretch sags, px; default by its length).
+ */
+const garlands: { pts: [number, number][]; alto: number; orden?: number; curva?: number }[] = [];
 for (const L of tmj.layers as TmjLayer[]) {
   if (L.type !== 'objectgroup') continue;
   for (const o of L.objects ?? []) {
     if (o.name === 'spawn') { spawn = [Math.round(o.x), Math.round(o.y)]; continue; }
+    if (o.polyline) {
+      if (o.visible === false || o.polyline.length < 2) continue;
+      const gp = props(o.properties);
+      garlands.push({
+        pts: o.polyline.map((p) => [Math.round(o.x + p.x), Math.round(o.y + p.y)] as [number, number]),
+        alto: Number(gp.alto ?? 64),
+        ...(gp.orden_y !== undefined ? { orden: Math.round(o.y + Number(gp.orden_y)) } : {}),
+        ...(gp.curva !== undefined ? { curva: Number(gp.curva) } : {}),
+      });
+      continue;
+    }
     if (!o.gid) continue;
     const gid = o.gid & GID_MASK;
     if (o.gid !== gid) warn(`El objeto ${o.name || o.id} está volteado: se dibuja sin voltear.`);
@@ -232,6 +250,8 @@ const lines = [
   `export const BLOCKS: [number, number, number, number][] = ${js(blocks)};`,
   '/** Ice: world rectangles [x, y, w, h] where the feet skate. */',
   `export const ICE: [number, number, number, number][] = ${js(ice)};`,
+  '/** Light garlands (Tiled polylines): the points the wire hangs from; alto/orden: how they sort with the characters; curva: sag. */',
+  `export const GARLANDS: { pts: [number, number][]; alto: number; orden?: number; curva?: number }[] = ${js(garlands)};`,
   '/** In the map\'s order (the reference sorts by y keeping this order on ties). */',
   'export const MAP_OBJECTS: MapObject[] = [',
   ...objects.map((o) => `  ${js(o)},`),
