@@ -1,4 +1,5 @@
 import { h, modal, toast } from './dom.ts';
+import './update.ts';
 import { charBar } from './charbar.ts';
 import { drawLogo, onlineCount, setFavicon } from './logo.ts';
 setFavicon();

@@ -1,4 +1,5 @@
 import { h, toast } from './dom.ts';
+import { checkForUpdate } from './update.ts';
 import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf } from './sprites.ts';
 import { expressionBar } from './expressions.ts';
 import { socialUI } from './social.ts';
@@ -653,7 +654,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const ws = new WebSocket(url);
   const send = (m: ClientMsg) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
   ws.onopen = () => send({ t: 'hello', token, name: me.name, appearance: me.appearance, at: me.appearance.respawn ? undefined : lastPos });
-  ws.onclose = () => (status.textContent = 'Desconectado. Recarga para volver a entrar.');
+  ws.onclose = () => {
+    status.textContent = 'Desconectado. Recarga para volver a entrar.';
+    // a new version restarts the server: look for it a few times while it comes back
+    for (const ms of [3000, 15000, 40000, 90000]) setTimeout(() => void checkForUpdate(), ms);
+  };
   ws.onerror = () => (status.textContent = 'No se pudo conectar con el servidor.');
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data) as ServerMsg;
@@ -1272,9 +1277,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       cycleBulbs(map.bulbs, now);
       const nightOn = lightsOn(sky);
       fireflies.update(now, { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, nightOn);
-      const lights: Light[] = [...map.lights.filter(near), ...map.bulbs.filter(near), ...fireflies.lights(now, nightOn)];
+      const lights: Light[] = [...map.lights.filter(near), ...fireflies.lights(now, nightOn)];
       lighting.apply(ctx, { camX: cam.x, camY: cam.y, vw, vh, scale }, lights, sky, now,
-        (l) => ('a' in l ? (l as Light & { a: number }).a : l.kind === 'bulb' ? 0.7 * bulbOn((l as Light & { i: number }).i, now) : 1));
+        (l) => ('a' in l ? (l as Light & { a: number }).a : l.kind === 'bulb' ? 0.7 * bulbOn((l as Light & { i: number }).i, now) : 1),
+        map.bulbs);
       // fireflies over everything, glowing in the dark
       fireflies.draw(ctx, toScreen, scale, now, nightOn);
       // the Christmas tree's baubles and star shine by themselves (over the darkness), twinkling

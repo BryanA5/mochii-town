@@ -292,8 +292,13 @@ const BULB_CHANGE_MS = 750;
 const bulbColor = (i: number, now: number) => BULBS[(i + Math.floor(now / BULB_CHANGE_MS)) % BULBS.length];
 const pastel = (hex: string) => rgb01(hex).map((c) => (c + 1) / 2) as [number, number, number];
 /** The garland bulbs' lights follow their color (call once per frame). */
+const PASTELS = BULBS.map(pastel);
+let lastStep = -1;
 export function cycleBulbs(bulbs: (Light & { i: number; g?: boolean })[], now: number) {
-  for (const b of bulbs) if (b.g) b.color = pastel(bulbColor(b.i, now));
+  const step = Math.floor(now / BULB_CHANGE_MS);
+  if (step === lastStep) return; // the colors only change every BULB_CHANGE_MS
+  lastStep = step;
+  for (const b of bulbs) if (b.g) b.color = PASTELS[(b.i + step) % BULBS.length];
 }
 /** How bright bulb i of a garland is now (they twinkle one after another), 0.1..1. */
 export const bulbOn = (i: number, now: number) => 0.55 + 0.45 * Math.sin(now / 380 + i * 1.7);
@@ -306,21 +311,34 @@ function garlandBulbs(gl: Garland): (Light & { i: number })[] {
     return { x: x + 0.5, y: y + 2, r: 16, color: pastel(BULBS[i % BULBS.length]), h: 0, kind: 'bulb' as const, seed: i, i, g: true };
   });
 }
+/** Each garland's pieces, made once: the wire of a piece is drawn once into a small picture. */
+const PIECES = new WeakMap<Garland, ReturnType<typeof makePieces>>();
 export function garlandPieces(gl: Garland) {
+  let p = PIECES.get(gl);
+  if (!p) { p = makePieces(gl); PIECES.set(gl, p); }
+  return p;
+}
+function makePieces(gl: Garland) {
   const { n, at } = garlandShape(gl);
   return Array.from({ length: n }, (_, i) => {
     const t0 = i / n, t1 = (i + 1) / n;
+    const [x0, y0] = at(t0), [x1, y1] = at(t1);
+    // the wire, pixel by pixel (the same pixels as before), into a picture at world size
+    const steps = Math.max(Math.abs(Math.round(x1) - Math.round(x0)), Math.abs(Math.round(y1) - Math.round(y0)), 1);
+    const px: number[] = [];
+    for (let k = 0; k < steps; k++) px.push(Math.round(x0 + ((x1 - x0) * k) / steps), Math.round(y0 + ((y1 - y0) * k) / steps));
+    let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
+    for (let k = 0; k < px.length; k += 2) { mx = Math.min(mx, px[k]); Mx = Math.max(Mx, px[k]); my = Math.min(my, px[k + 1]); My = Math.max(My, px[k + 1]); }
+    const wire = document.createElement('canvas');
+    wire.width = Mx - mx + 1; wire.height = My - my + 1;
+    const g = wire.getContext('2d')!;
+    g.fillStyle = '#2b2a3a';
+    for (let k = 0; k < px.length; k += 2) g.fillRect(px[k] - mx, px[k + 1] - my, 1, 1);
     return {
       y: gl.ya + (gl.yb - gl.ya) * t0,
       draw: (ctx: CanvasRenderingContext2D, toScreen: (x: number, y: number) => number[], scale: number, now: number) => {
-        const [x0, y0] = at(t0), [x1, y1] = at(t1);
-        // the wire, pixel by pixel
-        ctx.fillStyle = '#2b2a3a';
-        const steps = Math.max(Math.abs(Math.round(x1) - Math.round(x0)), Math.abs(Math.round(y1) - Math.round(y0)), 1);
-        for (let k = 0; k < steps; k++) {
-          const [sx, sy] = toScreen(x0 + ((x1 - x0) * k) / steps, y0 + ((y1 - y0) * k) / steps);
-          ctx.fillRect(sx, sy, scale, scale);
-        }
+        const [wx, wy] = toScreen(mx, my);
+        ctx.drawImage(wire, wx, wy, wire.width * scale, wire.height * scale);
         if (i === 0) return; // no bulb on the post itself
         const on = bulbOn(i, now);
         const [bx, by] = toScreen(x0, y0 + 1);
