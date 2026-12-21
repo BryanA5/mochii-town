@@ -11,7 +11,6 @@
  */
 import z1Url from '../../assets/efectos/z-1.png?url';
 import z2Url from '../../assets/efectos/z-2.png?url';
-import guitarUrl from '../../assets/mapa/objetos/instrumentos-apilados.png?url';
 import { ANCHOR_X, ANCHOR_Y, poseHeadCenter, poseHeadTop, type Anim, type PoseName } from '../../shared/src/character.ts';
 
 interface FoodInfo { w: number; h: number; agarre: [number, number]; boca: [number, number]; migajas: string[] }
@@ -199,12 +198,14 @@ export class Zzz {
 }
 
 /** The URL of a food's whole image (for buttons). */
-export const foodUrl = (name: string) => PNG[`../../assets/sprites/comida/${name}.png`] ?? (name === 'guitarra' ? guitarUrl : '');
+/** The instruments: their picture on the map. */
+const OBJ = import.meta.glob('../../assets/mapa/objetos/{guitarra,trompeta,violin}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const foodUrl = (name: string) => PNG[`../../assets/sprites/comida/${name}.png`] ?? OBJ[`../../assets/mapa/objetos/${name}.png`] ?? '';
 
 /** How a food is called in messages ("te quiere dar una manzana"). */
 const FOOD_NAMES: Record<string, string> = {
   manzana: 'una manzana', naranja: 'una naranja', pera: 'una pera', platano: 'un plátano', palta: 'una palta',
   'sandia-tajada': 'una tajada de sandía', uvas: 'unas uvas', arvejas: 'unas arvejas', zanahoria: 'una zanahoria',
-  pan: 'un pan', pretzel: 'un pretzel', pastel: 'un pastel', 'caramelo-palo': 'un caramelo', guitarra: 'una guitarra',
+  pan: 'un pan', pretzel: 'un pretzel', pastel: 'un pastel', 'caramelo-palo': 'un caramelo', guitarra: 'una guitarra', trompeta: 'una trompeta', violin: 'un violín',
 };
 export const foodName = (f: string) => FOOD_NAMES[f] ?? f.replace(/-/g, ' ');

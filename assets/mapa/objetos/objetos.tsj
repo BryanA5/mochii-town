@@ -5,7 +5,7 @@
  "name": "objetos",
  "tilewidth": 337,
  "tileheight": 261,
- "tilecount": 207,
+ "tilecount": 209,
  "columns": 0,
  "margin": 0,
  "spacing": 0,
@@ -10165,6 +10165,126 @@
       "x": 2,
       "y": 35,
       "width": 12,
+      "height": 6,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 207,
+   "image": "trompeta.png",
+   "imagewidth": 16,
+   "imageheight": 21,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "trompeta"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "trompeta-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -7.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -3
+    },
+    {
+     "name": "instrumento",
+     "type": "string",
+     "value": "trompeta"
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 2,
+      "y": 15,
+      "width": 12,
+      "height": 6,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 208,
+   "image": "violin.png",
+   "imagewidth": 27,
+   "imageheight": 20,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "violin"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "violin-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -12.5
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -3
+    },
+    {
+     "name": "instrumento",
+     "type": "string",
+     "value": "violin"
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 2,
+      "y": 14,
+      "width": 23,
       "height": 6,
       "rotation": 0,
       "visible": true

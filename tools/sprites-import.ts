@@ -759,7 +759,7 @@ const instruments = Object.entries(INSTRUMENT_DIRS).map(([name, dir]) => {
   const stamps: Record<string, Stamp> = {};
   for (const [file, pose] of POSE_FILES) {
     const url = new URL(file + '.png', dir);
-    if (!existsSync(url)) { if (/tocar-/.test(file)) warn.push(`${name}/${file}.png: falta`); continue; }
+    if (!existsSync(url)) { if (file.includes(name === 'guitarra' ? 'tocar-' : name + '-')) warn.push(`${name}/${file}.png: falta`); continue; }
     const st = toStamp(new Map([...readArt(url)].map(([k, c]) => [k, c.startsWith('!') ? c : '!' + c])), `${name}/${file}.png`, new Set());
     if (st) stamps[pose] = st;
   }

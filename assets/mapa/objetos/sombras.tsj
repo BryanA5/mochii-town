@@ -12,7 +12,7 @@
  "margin": 0,
  "spacing": 0,
  "objectalignment": "topleft",
- "tilecount": 179,
+ "tilecount": 181,
  "tilewidth": 317,
  "tileheight": 42,
  "tiles": [
@@ -1088,6 +1088,18 @@
    "id": 178,
    "image": "guitarra-sombra.png",
    "imagewidth": 14,
+   "imageheight": 5
+  },
+  {
+   "id": 179,
+   "image": "trompeta-sombra.png",
+   "imagewidth": 14,
+   "imageheight": 5
+  },
+  {
+   "id": 180,
+   "image": "violin-sombra.png",
+   "imagewidth": 25,
    "imageheight": 5
   }
  ]

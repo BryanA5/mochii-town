@@ -209,7 +209,10 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 - `guitarra`: la misma guitarra que sostiene el jugador, parada en el suelo (16x41). Está a la derecha de la cafetería, donde antes estaba el montón de instrumentos (base en 1580, 796).
 - Su casilla tiene la propiedad `instrumento` = `guitarra`: al hacerle clic (o tocarla) el jugador toma una guitarra y aparece el teclado de notas.
 - `instrumentos-apilados` sigue en el tileset, pero ya no está en el mapa. El dibujo original está en `objetos_referencia/`.
-- Sonidos: `assets/efectos/sonidos/guitarra/<nota><octava>.wav`, un toque corto de cuerda (0.9 s). Las notas son do, re, mi, fa, sol, la, si en las octavas 3 (graves), 4 y 5 (agudas). Los hace `python tools/notas_guitarra.py assets/efectos/sonidos/guitarra`.
+- `trompeta` y `violin`: igual que la guitarra (propiedad `instrumento` = `trompeta` / `violin`). Están a los lados de la guitarra.
+- Sonidos de los instrumentos: `assets/efectos/sonidos/<guitarra|trompeta|violin>/<nota><octava>.wav`: do, re, mi, fa, sol, la, si en las octavas 3 (graves), 4 y 5 (agudas). Son grabaciones de instrumentos reales (licencia CC0, libres): guitarra clásica de FreePats (https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), trompeta y violín de VSCO-2 CE (https://github.com/sgossner/VSCO-2-CE). Los hace `python tools/notas_reales.py <carpeta con las grabaciones> assets/efectos/sonidos`: toma la grabación más cercana a cada nota, la afina y deja todas al mismo volumen.
+- La trompeta y el violín tienen además `bucles.json`: el tramo (en segundos) que se repite mientras se mantiene la nota. Si cambias un .wav a mano, cambia también su tramo (o vuelve a correr `notas_reales.py`).
+- Cuidado: los scripts viejos `tools/notas_guitarra.py` y `tools/notas_viento_cuerda.py` hacen sonidos sintéticos y sobrescriben estos.
 
 ## Guirnaldas de luces (capa `guirnaldas`)
 - Cada guirnalda es una **polilínea** de Tiled (herramienta "Insertar polilínea", tecla L) en la capa `guirnaldas`. El cable cuelga entre cada dos puntos y lleva focos que cambian de color, cada uno con su luz.

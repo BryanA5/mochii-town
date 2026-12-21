@@ -17,7 +17,7 @@ import { MAPS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
 import { MAIN_MAP, isMap, worldOf, type Door } from '../../shared/src/world.ts';
 import { SnowFx, SNOWBALL, AIM_CURSOR, LIFT, snowballButtonUrl, skatePose, drawSkateShadow, drawBlades, drawHeldSnowball, handPoint, throwMode, throwPose, releasePose, playSfx, volumeAt, THROW_BACK_MS, type Throwing } from './winter.ts';
-import { loadNotes, noteOfKey, notePanel, noteVolume, playNote, playPose, strum, updateVoices, wakeNotes, type Strum } from './guitar.ts';
+import { allUp, loadNotes, noteDown, noteOfKey, notePanel, noteUp, noteVolume, playPose, strum, updateVoices, wakeNotes, type Strum } from './instruments.ts';
 import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, isInstrument, type ClientMsg, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
 import type { Character } from './store.ts';
@@ -443,32 +443,43 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   function takeFood(i: number) {
     const o = world.objects[i];
-    if (o.food && handsBusy()) return;
-    if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast(`Acércate más para ${o.instrument ? 'tomarla' : 'recogerla'}`, 1500); return; }
+    if (handsBusy()) return; // also another instrument: one at a time
+    if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast(`Acércate más para ${o.instrument === 'violin' ? 'tomarlo' : o.instrument ? 'tomarla' : 'recogerla'}`, 1500); return; }
     send({ t: 'take', i });
   }
 
-  // ---------------- the guitar: with it in the hands and standing still, sitting or lying, the panel of notes
+  // ---------------- the instruments: in the hands and standing still, sitting or lying, the panel of notes
   /** /drop: lets go of whatever the hand holds. */
   function dropHeld() {
     if (!self.food) return;
+    releaseAll();
     self.food = null; self.eating = null;
     send({ t: 'drop' });
     notes.show(false, 0);
     aimCursor(); renderActions(); social.renderCard();
   }
+  /** The notes held down now (a key or a finger): each sounds until let go. */
+  const pressed = new Set<string>();
   function play(n: string) {
-    if (!notes.isOpen()) return;
+    if (!notes.isOpen() || pressed.has(n)) return;
+    pressed.add(n);
     setSleep(false);
-    self.strum = strum(self.strum, performance.now());
+    self.strum = strum(self.food, self.strum, performance.now());
     notes.press(n);
-    void playNote(n, 'me');
+    void noteDown('me', self.food, n);
     send({ t: 'note', n });
   }
-  const notes = notePanel(play, dropHeld);
-  /** The guitar's pose of someone holding it, or null: walking, or getting up or down, it is out of sight. */
+  function letGo(n: string) {
+    if (!pressed.delete(n)) return;
+    notes.press(n, false);
+    noteUp('me', n);
+    send({ t: 'note', n, off: true });
+  }
+  function releaseAll() { for (const n of [...pressed]) letGo(n); allUp('me'); }
+  const notes = notePanel(play, letGo, dropHeld, releaseAll);
+  /** The playing pose of someone holding an instrument, or null: walking, or getting up or down, it is out of sight. */
   const guitarPose = (w: { food?: string | null; strum?: Strum }, anim: Anim, an: Animator, moving: boolean, now: number) =>
-    !isInstrument(w.food) || an.busy(now) || (anim === 'idle' && moving) ? null : playPose(anim, w.strum, now);
+    !isInstrument(w.food) || an.busy(now) || (anim === 'idle' && moving) ? null : playPose(w.food, anim, w.strum, now);
 
   /** H turns the head to the other side (standing, sitting or lying). */
   const turnHead = () => { self.hf = !self.hf; renderActions(); };
@@ -806,11 +817,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     } else if (m.t === 'food') {
       if (m.on) foodGone.delete(m.i); else foodGone.add(m.i);
     } else if (m.t === 'held') {
-      if (m.id === myId) { self.food = m.food; if (m.food) self.eating = null; aimCursor(); renderActions(); social.renderCard(); }
-      else { const p = others.get(m.id); if (p) { p.food = m.food; if (m.food) p.eating = null; } }
+      if (m.id === myId) { if (m.food !== self.food) releaseAll(); self.food = m.food; if (m.food) self.eating = null; aimCursor(); renderActions(); social.renderCard(); }
+      else { const p = others.get(m.id); if (p) { if (m.food !== p.food) allUp(p.id); p.food = m.food; if (m.food) p.eating = null; } }
     } else if (m.t === 'note') {
       const p = others.get(m.id);
-      if (p) { p.strum = strum(p.strum, performance.now()); void playNote(m.n, p.id, noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y)) * playerVolume(p.fid ?? p.id)); }
+      if (p && m.off) noteUp(p.id, m.n);
+      else if (p) { p.strum = strum(p.food, p.strum, performance.now()); void noteDown(p.id, p.food, m.n, noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y)) * playerVolume(p.fid ?? p.id)); }
     } else if (m.t === 'throw') {
       const p = others.get(m.id);
       if (p) { p.food = null; p.eating = null; p.throwing = { start: performance.now(), mode: throwMode(p.anim), tx: m.x, ty: m.y, launched: false }; p.animator.face = m.x < p.rx ? -1 : 1; }
@@ -915,6 +927,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
   // ---------------- input
   const onKey = (e: KeyboardEvent) => {
+    // a note held is let go wherever the key is released (the chat may have opened meanwhile)
+    if (e.type === 'keyup') { const n = noteOfKey(e); if (n && pressed.has(n)) { letGo(n); keys.delete(e.key.toLowerCase()); return; } }
     if (editing || settingsBg) return; // the editor over the game (or the settings) takes the keys
     if (document.activeElement === input) {
       if (e.type === 'keydown' && e.key === 'Enter') sendChat();
@@ -944,11 +958,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (/^[0-9]$/.test(k) && !e.repeat) exBar.pick((Number(k) + 9) % 10);
       keys.add(k);
       if (k.startsWith('arrow')) e.preventDefault();
-    } else keys.delete(k);
+    } else {
+      keys.delete(k);
+    }
   };
   window.addEventListener('keydown', onKey);
   window.addEventListener('keyup', onKey);
-  const onBlur = () => keys.clear();
+  const onBlur = () => { keys.clear(); releaseAll(); };
   window.addEventListener('blur', onBlur);
 
   // ---------------- doing something: keeps you in the game (AFK timeout) and takes away the automatic
@@ -1257,7 +1273,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const myGuitar = guitarPose(self, self.anim, animator, !still, now);
     const myPose = myThrow ?? myEat?.pose ?? myGuitar ?? animator.pose(now);
     const playing = isInstrument(self.food) && !travel && !editing && (still || self.anim === 'sit' || self.anim === 'lie');
-    if (playing) void loadNotes();
+    if (playing) { void loadNotes(self.food); notes.held(self.food!); }
+    else if (pressed.size) releaseAll(); // walked away, or put it down
     if (playing || notes.isOpen()) notes.show(playing, now);
     updateVoices((who) => {
       const p = who === 'me' ? null : others.get(who);
@@ -1391,7 +1408,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const eat = eatTick(p, false, p.anim, p.rx, p.ry, p.animator.face, now);
       const thr = throwTick(p, p.rx, p.ry, p.animator.face, now);
       const guitar = guitarPose(p, p.anim, p.animator, p.rx !== p.x || p.ry !== p.y, now);
-      if (guitar) void loadNotes();
+      if (guitar) void loadNotes(p.food);
       const pose = thr ?? eat?.pose ?? guitar ?? p.animator.pose(now);
       const sk = skating(p.rx, p.ry, pose);
       const look0 = faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth);

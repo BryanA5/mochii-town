@@ -291,7 +291,7 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
   if (Math.hypot(p.x - o.x, p.y - o.y) > TAKE_REACH + 24) return;
   // an instrument: it stays there for the others too
   if (o.instrument) {
-    if (!isInstrument(o.instrument) || p.food === o.instrument) return;
+    if (!isInstrument(o.instrument) || isInstrument(p.food)) return; // one at a time: the one held is put away first
     p.food = o.instrument;
     endOffer(c, 'failed'); // what it offered is gone
     broadcast({ t: 'held', id: p.id, food: p.food });
@@ -328,7 +328,7 @@ function onDrop(c: Client) {
   broadcast({ t: 'held', id: c.p.id, food: null });
 }
 /** Notes in a row before the limit, and how many come back per second. */
-const NOTE_BURST = 40, NOTE_RATE = 25;
+const NOTE_BURST = 60, NOTE_RATE = 40; // pressing and letting go count each
 function onNote(c: Client, m: Extract<ClientMsg, { t: 'note' }>) {
   const p = c.p;
   if (!p || !isInstrument(p.food) || !isNote(m.n)) return;
@@ -339,7 +339,7 @@ function onNote(c: Client, m: Extract<ClientMsg, { t: 'note' }>) {
   c.notes--;
   // only to those near enough to hear it (and who see this player)
   for (const o of clients)
-    if (o !== c && o.p && o.p.mapa === p.mapa && !o.cut.has(p.id) && Math.hypot(o.p.x - p.x, o.p.y - p.y) < NOTE_DIST + NOTE_MARGIN) send(o, { t: 'note', id: p.id, n: m.n });
+    if (o !== c && o.p && o.p.mapa === p.mapa && !o.cut.has(p.id) && Math.hypot(o.p.x - p.x, o.p.y - p.y) < NOTE_DIST + NOTE_MARGIN) send(o, m.off ? { t: 'note', id: p.id, n: m.n, off: true } : { t: 'note', id: p.id, n: m.n });
 }
 /** Can what the hand holds be eaten or given? */
 const isFoodHeld = (held: string | null | undefined) => !!held && held !== SNOWBALL && !isInstrument(held);

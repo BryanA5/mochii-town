@@ -40,7 +40,7 @@ function bladeFile(pose: PoseName): string | null {
   const w = /^walk(\d+)$/.exec(pose);
   if (w) return `caminar-${Number(w[1]) + 1}`;
   const MAP: Partial<Record<PoseName, string>> = { skate1: 'patinar-1', skate2: 'patinar-2', eat1: 'comer-1', eat2: 'comer-2', throw1: 'lanzar-1', throw2: 'lanzar-2',
-    play1: 'parado', play2: 'parado' }; // playing the guitar only moves the arms
+    play1: 'parado', play2: 'parado', trumpet1: 'parado', trumpet2: 'parado', violin1: 'parado', violin2: 'parado' }; // playing only moves the arms
   return MAP[pose] ?? null;
 }
 /** Does this pose wear skates (when on ice)? */

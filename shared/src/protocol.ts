@@ -86,7 +86,8 @@ export type ClientMsg =
   /** Lets go of whatever the hand holds (food, snowball or instrument): it is gone. */
   | { t: 'drop' }
   /** Plays a note on the instrument in the hands (see isNote). */
-  | { t: 'note'; n: string }
+  /** A note pressed, or let go (off). */
+  | { t: 'note'; n: string; off?: true }
   /** Started eating the food in the hand (everyone plays the animation). */
   | { t: 'eat' }
   /** Finished eating: the food is gone from the hand. */
@@ -126,7 +127,7 @@ export type ServerMsg =
   /** What a player holds now (null: nothing). */
   | { t: 'held'; id: string; food: string | null }
   /** A player near you played a note. */
-  | { t: 'note'; id: string; n: string }
+  | { t: 'note'; id: string; n: string; off?: true }
   /** Someone threw their snowball to (x, y): everyone plays the throw and the flight. */
   | { t: 'throw'; id: string; x: number; y: number }
   /** A player started eating. */
@@ -147,7 +148,8 @@ export const SKATE_ACCEL = 220;
 /** What the hand holds when it is a snowball (PlayerState.food). */
 export const SNOWBALL = 'bola-nieve';
 /** Instruments (also PlayerState.food): taken from the map objects with "instrument". */
-export const isInstrument = (held: string | null | undefined) => held === 'guitarra';
+export const INSTRUMENTS = ['guitarra', 'trompeta', 'violin'];
+export const isInstrument = (held: string | null | undefined) => !!held && INSTRUMENTS.includes(held);
 /** The notes, low to high; each one in octaves 3, 4 and 5 ("la4"). */
 export const NOTE_NAMES = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'];
 export const isNote = (n: unknown): n is string => typeof n === 'string' && /^(do|re|mi|fa|sol|la|si)[345]$/.test(n);
