@@ -83,7 +83,7 @@ export type ClientMsg =
   | { t: 'sleep'; on: boolean }
   /** Picks up the food of object i of your map (the server decides who gets it), or takes its instrument. */
   | { t: 'take'; i: number }
-  /** Puts away the instrument in the hands. */
+  /** Lets go of whatever the hand holds (food, snowball or instrument): it is gone. */
   | { t: 'drop' }
   /** Plays a note on the instrument in the hands (see isNote). */
   | { t: 'note'; n: string }
@@ -151,8 +151,10 @@ export const isInstrument = (held: string | null | undefined) => held === 'guita
 /** The notes, low to high; each one in octaves 3, 4 and 5 ("la4"). */
 export const NOTE_NAMES = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'];
 export const isNote = (n: unknown): n is string => typeof n === 'string' && /^(do|re|mi|fa|sol|la|si)[345]$/.test(n);
-/** How far (world px) sounds are heard. */
-export const HEAR_DIST = 500;
+/** How far (world px) an instrument is heard: it fades in and out up to here. */
+export const NOTE_DIST = 240;
+/** Notes also reach those this much farther: silent, but they fade in if they come closer while it rings. */
+export const NOTE_MARGIN = 120;
 export const CHAT_MAX = 120;
 export const NAME_MAX = 24;
 export const NOTE_MAX = 300;

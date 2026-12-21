@@ -9,6 +9,7 @@
  */
 import { ANCHOR_X, ANCHOR_Y, type Anim, type PoseName } from '../../shared/src/character.ts';
 import { handOf } from './food.ts';
+import { gameVolume } from './volume.ts';
 import ballUrl from '../../assets/efectos/bola-nieve.png?url';
 import ballShadowUrl from '../../assets/efectos/bola-nieve-sombra.png?url';
 import miraUrl from '../../assets/efectos/mira.png?url';
@@ -98,12 +99,8 @@ export const releasePose = (t: Throwing) => THROW_POSES[t.mode][1];
 
 // ---------------- sounds (several at once: each play is a copy)
 const SOUNDS = { grab: grabUrl, throw: throwUrl, pop: popUrl };
-let master = 1;
-/** The game's volume for these sounds (0..1). */
-export function setSfxVolume(v: number) { master = v; }
-export const sfxVolume = () => master;
 export function playSfx(name: keyof typeof SOUNDS, vol = 1) {
-  const v = Math.max(0, Math.min(1, vol * master));
+  const v = Math.max(0, Math.min(1, vol * gameVolume.volume));
   if (v < 0.02) return;
   const a = new Audio(SOUNDS[name]);
   a.volume = v;

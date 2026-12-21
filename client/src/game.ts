@@ -9,14 +9,15 @@ import { loadMap, spriteFrame, garlandPieces, bulbOn, cycleBulbs, isTree, opaque
 import { Lighting, lightsOn } from './lighting.ts';
 import { Snow } from './snow.ts';
 import { Music } from './music.ts';
+import { gameVolume, instrumentVolume, VOLUME_DEFAULT, type VolumeControl } from './volume.ts';
 import { Fireflies } from './fireflies.ts';
 import { SmokeFx } from './smoke.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
 import { MAPS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
 import { MAIN_MAP, isMap, worldOf, type Door } from '../../shared/src/world.ts';
-import { SnowFx, SNOWBALL, AIM_CURSOR, LIFT, snowballButtonUrl, skatePose, drawSkateShadow, drawBlades, drawHeldSnowball, handPoint, throwMode, throwPose, releasePose, playSfx, setSfxVolume, volumeAt, THROW_BACK_MS, type Throwing } from './winter.ts';
-import { loadNotes, noteOfKey, notePanel, playNote, playPose, strum, wakeNotes, type Strum } from './guitar.ts';
+import { SnowFx, SNOWBALL, AIM_CURSOR, LIFT, snowballButtonUrl, skatePose, drawSkateShadow, drawBlades, drawHeldSnowball, handPoint, throwMode, throwPose, releasePose, playSfx, volumeAt, THROW_BACK_MS, type Throwing } from './winter.ts';
+import { loadNotes, noteOfKey, notePanel, noteVolume, playNote, playPose, strum, updateVoices, wakeNotes, type Strum } from './guitar.ts';
 import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, isInstrument, type ClientMsg, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
 import type { Character } from './store.ts';
@@ -374,8 +375,15 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     self.sleep = on;
     send({ t: 'sleep', on });
   }
-  /** T or the snowball button: a snowball in the hand (it replaces what the hand held). */
+  /** With an instrument in the hands nothing else can be picked up (only a gift you accept replaces it). */
+  function handsBusy() {
+    if (!isInstrument(self.food)) return false;
+    toast('Primero desequípate el instrumento', 2000);
+    return true;
+  }
+  /** T or the snowball button: a snowball in the hand (it replaces the food it held). */
   function grabSnowball() {
+    if (handsBusy()) return;
     if (!world.onSnow(self.x, self.y)) { toast('Párate sobre la nieve para hacer una bola', 2000); return; }
     if (self.food === SNOWBALL || self.throwing) return;
     self.food = SNOWBALL; self.eating = null;
@@ -429,28 +437,29 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   function takeFood(i: number) {
     const o = world.objects[i];
+    if (o.food && handsBusy()) return;
     if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast(`Acércate más para ${o.instrument ? 'tomarla' : 'recogerla'}`, 1500); return; }
     send({ t: 'take', i });
   }
 
   // ---------------- the guitar: with it in the hands and standing still, sitting or lying, the panel of notes
-  /** Puts the guitar away. */
-  function storeGuitar() {
-    if (!isInstrument(self.food)) return;
-    self.food = null;
+  /** /drop: lets go of whatever the hand holds. */
+  function dropHeld() {
+    if (!self.food) return;
+    self.food = null; self.eating = null;
     send({ t: 'drop' });
     notes.show(false, 0);
-    renderActions(); social.renderCard();
+    aimCursor(); renderActions(); social.renderCard();
   }
   function play(n: string) {
     if (!notes.isOpen()) return;
     setSleep(false);
     self.strum = strum(self.strum, performance.now());
     notes.press(n);
-    void playNote(n);
+    void playNote(n, 'me');
     send({ t: 'note', n });
   }
-  const notes = notePanel(play, storeGuitar);
+  const notes = notePanel(play, dropHeld);
   /** The guitar's pose of someone holding it, or null: walking, or getting up or down, it is out of sight. */
   const guitarPose = (w: { food?: string | null; strum?: Strum }, anim: Anim, an: Animator, moving: boolean, now: number) =>
     !isInstrument(w.food) || an.busy(now) || (anim === 'idle' && moving) ? null : playPose(anim, w.strum, now);
@@ -460,25 +469,22 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
   // ---------------- the gear menu (zoom, music volume, settings, leave) and the settings window
   const music = new Music();
-  // the game's sounds follow the volume slider too
-  setSfxVolume(Math.min(1, music.volume * 1.8));
-  music.onChange((v) => setSfxVolume(Math.min(1, v * 1.8)));
   /** A volume slider with its speaker (the speaker mutes / unmutes). Kept in step with every other one. */
-  let volBeforeMute = 0.4;
-  function volumeRow() {
-    const range = h('input.vol', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(music.volume * 100) }) as HTMLInputElement;
+  const volBeforeMute = new Map<VolumeControl, number>();
+  function volumeRow(of: VolumeControl = music) {
+    const range = h('input.vol', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(of.volume * 100) }) as HTMLInputElement;
     const spk = h('button.spk', { title: 'Silenciar' }) as HTMLButtonElement;
     const paint = (v: number) => {
       range.value = String(Math.round(v * 100));
       range.style.setProperty('--p', `${Math.round(v * 100)}%`);
       spk.replaceChildren(svg(v > 0 ? 'speaker' : 'mute'));
     };
-    paint(music.volume);
-    range.oninput = () => music.setVolume(Number(range.value) / 100);
+    paint(of.volume);
+    range.oninput = () => of.setVolume(Number(range.value) / 100);
     spk.onclick = () => {
-      if (music.volume > 0) { volBeforeMute = music.volume; music.setVolume(0); } else music.setVolume(volBeforeMute || 0.4);
+      if (of.volume > 0) { volBeforeMute.set(of, of.volume); of.setVolume(0); } else of.setVolume(volBeforeMute.get(of) || 0.4);
     };
-    const off = music.onChange(paint);
+    const off = of.onChange(paint);
     const row = h('div.gvol', {}, spk, range);
     // stop listening once the row is gone
     new MutationObserver((_, ob) => { if (!row.isConnected) { off(); ob.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
@@ -523,9 +529,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
    */
   function openSettings() {
     if (settingsBg) return;
-    const start = { afk: afkMin, away: awayMin, names: showNames, see: seeThrough, snow: localStorage.getItem('ht.nieve') !== 'off', fps: showFps, vol: music.volume };
+    const start = { afk: afkMin, away: awayMin, names: showNames, see: seeThrough, snow: localStorage.getItem('ht.nieve') !== 'off', fps: showFps };
+    const startVol = [music, gameVolume, instrumentVolume].map((v) => [v, v.volume] as const);
     const d = { ...start };
-    const DEFAULTS = { afk: 15, away: 0, names: false, see: false, snow: true, fps: false, vol: 0.4 };
+    const DEFAULTS = { afk: 15, away: 0, names: false, see: false, snow: true, fps: false };
 
     const select = (opts: number[], val: number, label: (n: number) => string, set: (n: number) => void) => {
       const s = h('select.sselect', {}, ...opts.map((n) => h('option', { value: n, selected: n === val }, label(n)))) as HTMLSelectElement;
@@ -555,9 +562,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         check('Mostrar FPS', d.fps, 'Muestra cuántas imágenes por segundo dibuja el juego.', (v) => (d.fps = v)),
       ],
       Sonido: () => {
-        const r = volumeRow();
-        return [h('div.srow', {}, h('div.sline', {}, h('b', {}, 'Volumen de la música')), r,
-          h('div.sdesc', {}, 'Piano tranquilo de fondo. Se guarda en este dispositivo.'))];
+        const vol = (title: string, of: VolumeControl, desc: string) =>
+          h('div.srow', {}, h('div.sline', {}, h('b', {}, title)), volumeRow(of), h('div.sdesc', {}, desc));
+        return [
+          vol('Volumen de la música', music, 'Piano tranquilo de fondo.'),
+          vol('Volumen del juego', gameVolume, 'Los sonidos de las bolas de nieve.'),
+          vol('Volumen de los instrumentos', instrumentVolume, 'Los instrumentos que tocan los jugadores (y el tuyo).'),
+        ];
       },
       Controles: () => [
         keyRow('W A S D / flechas', 'Moverse (o arrastra el dedo en el celular)'),
@@ -570,7 +581,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         keyRow('Enter', 'Escribir en el chat'),
         keyRow('P / O', 'Acercar / alejar'),
         keyRow('F4', 'Ver a través de los obstáculos'),
-        keyRow('Esc', 'Cerrar menús'),
+        keyRow('Esc', 'Cerrar menús; con un instrumento, guardarlo'),
+        keyRow('/drop', 'Soltar lo que tienes en la mano (se escribe en el chat)'),
       ],
     };
     let tab = 'Juego';
@@ -582,7 +594,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       body.replaceChildren(...tabs[t]());
     };
     const close = () => { settingsBg?.remove(); settingsBg = null; window.removeEventListener('keydown', onEsc, true); };
-    const cancel = () => { if (music.volume !== start.vol) music.setVolume(start.vol); close(); };
+    const cancel = () => { for (const [v, was] of startVol) if (v.volume !== was) v.setVolume(was); close(); };
     const ok = () => {
       afkMin = d.afk; localStorage.setItem(AFK_KEY, String(d.afk));
       awayMin = d.away; localStorage.setItem(AWAY_KEY, String(d.away));
@@ -593,7 +605,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       setShowFps(d.fps);
       close();
     };
-    const reset = () => { Object.assign(d, DEFAULTS); music.setVolume(DEFAULTS.vol); show(tab); };
+    const reset = () => { Object.assign(d, DEFAULTS); music.setVolume(0.4); gameVolume.setVolume(VOLUME_DEFAULT); instrumentVolume.setVolume(VOLUME_DEFAULT); show(tab); };
     const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); cancel(); } };
     window.addEventListener('keydown', onEsc, true);
     settingsBg = h('div.modal-bg.setbg', { onclick: (e: Event) => { if (e.target === settingsBg) cancel(); } },
@@ -792,7 +804,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       else { const p = others.get(m.id); if (p) { p.food = m.food; if (m.food) p.eating = null; } }
     } else if (m.t === 'note') {
       const p = others.get(m.id);
-      if (p) { p.strum = strum(p.strum, performance.now()); void playNote(m.n, volumeAt(Math.hypot(p.rx - self.x, p.ry - self.y))); }
+      if (p) { p.strum = strum(p.strum, performance.now()); void playNote(m.n, p.id, noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y))); }
     } else if (m.t === 'throw') {
       const p = others.get(m.id);
       if (p) { p.food = null; p.eating = null; p.throwing = { start: performance.now(), mode: throwMode(p.anim), tx: m.x, ty: m.y, launched: false }; p.animator.face = m.x < p.rx ? -1 : 1; }
@@ -869,6 +881,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (cmd.toLowerCase() !== 'zzz') setSleep(false);
     if (cmd.toLowerCase() === 'e') resetFace();
     else if (cmd.toLowerCase() === 'zzz') setSleep(true);
+    else if (cmd.toLowerCase() === 'drop') { if (self.food) dropHeld(); else toast('No tienes nada en la mano', 2000); }
     else if (cmd.toLowerCase() === 'hora') {
       // only on this screen: to see the map at another time of day (auto = the world's clock)
       const half = (a: number, b: number) => (a + b) / 2;
@@ -906,8 +919,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const k = e.key.toLowerCase();
     if (e.type === 'keydown') {
       if (k === 'enter') { openChat(); e.preventDefault(); return; }
-      // the panel of notes takes its keys (they don't move, zoom...)
-      const n = notes.isOpen() ? noteOfKey(e) : null;
+      // with an instrument its keys are only for notes, also while the panel is hidden (walking)
+      const n = isInstrument(self.food) ? noteOfKey(e) : null;
       if (n) { e.preventDefault(); if (!e.repeat) play(n); return; }
       if (k === 'x' && !e.repeat) poseDown();
       if (k === 'c' && !e.repeat) poseUp();
@@ -919,7 +932,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (k === 'f4') { setSeeThrough(!seeThrough); toast(seeThrough ? 'Ver a través de los obstáculos: sí' : 'Ver a través de los obstáculos: no', 1500); e.preventDefault(); }
       if (k === 'escape') {
         // with a menu open, Esc closes it; otherwise it puts the guitar away
-        if ([popup, swapPanel, gearMenu, social.fpanel].every((el) => el.classList.contains('hidden')) && !exBar.isOpen()) storeGuitar();
+        if ([popup, swapPanel, gearMenu, social.fpanel].every((el) => el.classList.contains('hidden')) && !exBar.isOpen() && isInstrument(self.food)) dropHeld();
         popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); exBar.close(); social.toggleFriends(false); social.select(null);
       }
       if (/^[0-9]$/.test(k) && !e.repeat) exBar.pick((Number(k) + 9) % 10);
@@ -1240,6 +1253,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const playing = isInstrument(self.food) && !travel && !editing && (still || self.anim === 'sit' || self.anim === 'lie');
     if (playing) void loadNotes();
     if (playing || notes.isOpen()) notes.show(playing, now);
+    updateVoices((who) => {
+      const p = who === 'me' ? null : others.get(who);
+      return who === 'me' ? 1 : p ? noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y)) : null;
+    });
     const look = lookDir ?? doorLook;
     self.g = look ? gazeToward(look[0], look[1], animator.face, self.hf) : 0;
 

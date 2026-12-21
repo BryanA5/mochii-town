@@ -9,7 +9,7 @@ import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../
 import { MAIN_MAP, isMap, worldOf } from '../../shared/src/world.ts';
 import {
   CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN,
-  isInstrument, isNote, HEAR_DIST,
+  isInstrument, isNote, NOTE_DIST, NOTE_MARGIN,
   type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
 import { cleanChat } from './filter.ts';
@@ -297,6 +297,7 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
     broadcast({ t: 'held', id: p.id, food: p.food });
     return;
   }
+  if (isInstrument(p.food)) return; // it must be put away first
   const i = m.i;
   foodGone.add(key);
   setTimeout(() => { foodGone.delete(key); broadcast({ t: 'food', i, on: true }, undefined, mapa); }, (o.respawn ?? 20) * 1000);
@@ -307,7 +308,7 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
 /** A snowball in the hand: only on plain snow (a little room: the position here may be one update behind). */
 function onSnowball(c: Client) {
   const p = c.p;
-  if (!p || p.food === SNOWBALL) return;
+  if (!p || p.food === SNOWBALL || isInstrument(p.food)) return;
   const { onSnow } = worldOf(p.mapa);
   if (![[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([dx, dy]) => onSnow(p.x + dx, p.y + dy))) return;
   p.food = SNOWBALL;
@@ -321,8 +322,9 @@ function onThrow(c: Client, m: Extract<ClientMsg, { t: 'throw' }>) {
   broadcast({ t: 'throw', id: p.id, x: Math.round(m.x), y: Math.round(m.y) }, c);
 }
 function onDrop(c: Client) {
-  if (!c.p || !isInstrument(c.p.food)) return;
+  if (!c.p?.food) return;
   c.p.food = null;
+  endOffer(c, 'failed'); // what it offered is gone
   broadcast({ t: 'held', id: c.p.id, food: null });
 }
 /** Notes in a row before the limit, and how many come back per second. */
@@ -337,7 +339,7 @@ function onNote(c: Client, m: Extract<ClientMsg, { t: 'note' }>) {
   c.notes--;
   // only to those near enough to hear it (and who see this player)
   for (const o of clients)
-    if (o !== c && o.p && o.p.mapa === p.mapa && !o.cut.has(p.id) && Math.hypot(o.p.x - p.x, o.p.y - p.y) < HEAR_DIST) send(o, { t: 'note', id: p.id, n: m.n });
+    if (o !== c && o.p && o.p.mapa === p.mapa && !o.cut.has(p.id) && Math.hypot(o.p.x - p.x, o.p.y - p.y) < NOTE_DIST + NOTE_MARGIN) send(o, { t: 'note', id: p.id, n: m.n });
 }
 /** Can what the hand holds be eaten or given? */
 const isFoodHeld = (held: string | null | undefined) => !!held && held !== SNOWBALL && !isInstrument(held);

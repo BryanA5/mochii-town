@@ -6,14 +6,14 @@
  *   copy with WebAudio, so a repeated note doesn't cut the one before and several sound together.
  */
 import type { Anim, PoseName } from '../../shared/src/character.ts';
-import { NOTE_NAMES } from '../../shared/src/protocol.ts';
+import { NOTE_DIST, NOTE_NAMES } from '../../shared/src/protocol.ts';
 import { h } from './dom.ts';
-import { sfxVolume } from './winter.ts';
+import { instrumentVolume } from './volume.ts';
 
 // ---------------- sound
 const WAV = import.meta.glob('../../assets/efectos/sonidos/guitarra/*.wav', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const buffers = new Map<string, AudioBuffer>();
-let ctx: AudioContext | null = null, out: AudioNode | null = null;
+let ctx: AudioContext | null = null, out: GainNode | null = null;
 let loading: Promise<void> | null = null;
 /** Downloads and decodes the 21 notes, once (called as soon as a guitar is in sight). */
 export function loadNotes(): Promise<void> {
@@ -22,7 +22,10 @@ export function loadNotes(): Promise<void> {
     // many notes at once must not distort
     const comp = ctx.createDynamicsCompressor();
     comp.connect(ctx.destination);
-    out = comp;
+    out = ctx.createGain();
+    out.gain.value = instrumentVolume.volume;
+    out.connect(comp);
+    instrumentVolume.onChange((v) => out!.gain.setTargetAtTime(v, ctx!.currentTime, 0.03));
     const c = ctx;
     await Promise.all(Object.entries(WAV).map(async ([path, url]) => {
       try {
@@ -34,19 +37,40 @@ export function loadNotes(): Promise<void> {
 }
 /** Browsers only let the sound start from a click or a key: call it from one. */
 export function wakeNotes() { if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); }
-/** A note now. vol: 1 for yours, by distance for the others'. */
-export async function playNote(n: string, vol = 1) {
-  const v = Math.min(1, vol * sfxVolume());
-  if (v < 0.02) return;
+/** How loud an instrument sounds from this far: full beside it, fading smoothly to nothing at NOTE_DIST. */
+export function noteVolume(dist: number) {
+  const k = Math.max(0, 1 - dist / NOTE_DIST);
+  return k * k * (3 - 2 * k);
+}
+/** Each player's instrument has its own volume, which follows the distance even while a note rings. */
+const voices = new Map<string, { gain: GainNode; vol: number }>();
+/** Every frame: how loud each player is now (null: gone, it fades out). */
+export function updateVoices(volumeOf: (who: string) => number | null) {
+  for (const [who, v] of voices) {
+    const to = volumeOf(who), vol = to ?? 0;
+    if (Math.abs(vol - v.vol) > 0.004 || (vol === 0 && v.vol !== 0)) { v.vol = vol; v.gain.gain.setTargetAtTime(vol, ctx!.currentTime, 0.08); }
+    if (to === null) { voices.delete(who); setTimeout(() => v.gain.disconnect(), 1000); }
+  }
+}
+/** A note of a player's instrument, now. vol: 1 for yours, noteVolume() for the others'. */
+export async function playNote(n: string, who: string, vol = 1) {
+  if (!instrumentVolume.volume) return;
   const asked = performance.now();
   await loadNotes();
   if (ctx!.state !== 'running') await Promise.race([ctx!.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
   const buf = buffers.get(n);
   // too late (still loading, or the sound not allowed yet): better silent than out of time
   if (!buf || ctx!.state !== 'running' || performance.now() - asked > 600) return;
-  const src = ctx!.createBufferSource(), gain = ctx!.createGain();
-  src.buffer = buf; gain.gain.value = v;
-  src.connect(gain).connect(out!);
+  let voice = voices.get(who);
+  if (!voice) {
+    voice = { gain: ctx!.createGain(), vol };
+    voice.gain.gain.value = vol;
+    voice.gain.connect(out!);
+    voices.set(who, voice);
+  }
+  const src = ctx!.createBufferSource();
+  src.buffer = buf;
+  src.connect(voice.gain);
   src.start();
 }
 
