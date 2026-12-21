@@ -11,6 +11,8 @@ export type Rank = 'supporter' | 'tiktoker';
 
 export interface PlayerState {
   id: string;
+  /** The map they are on (map.gen.ts MAPS): only those on the same one see each other. */
+  mapa: string;
   name: string;
   appearance: Appearance;
   x: number;
@@ -57,7 +59,9 @@ export type ClientMsg =
   | { t: 'snowball' }
   /** Throws the snowball in the hand to the ground point (x, y). */
   | { t: 'throw'; x: number; y: number }
-  | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number] }
+  | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number]; mapa?: string }
+  /** Stepped on a door that leads to this map: the server answers with 'map'. */
+  | { t: 'enter'; mapa: string }
   | { t: 'move'; x: number; y: number; anim: Anim; hf?: boolean; g?: number; ex?: Expression | null }
   | { t: 'look'; name: string; appearance: Appearance }
   | { t: 'chat'; text: string }
@@ -77,7 +81,7 @@ export type ClientMsg =
   | { t: 'friendSet'; to: string; note?: string; pin?: boolean }
   /** /zzz (on) or woke up (moved, wrote something). */
   | { t: 'sleep'; on: boolean }
-  /** Picks up the food of map object i (MAP_OBJECTS index); the server decides who gets it. */
+  /** Picks up the food of object i of your map; the server decides who gets it. */
   | { t: 'take'; i: number }
   /** Started eating the food in the hand (everyone plays the animation). */
   | { t: 'eat' }
@@ -95,7 +99,10 @@ export type ServerMsg =
   | { t: 'clock'; time: number }
   | { t: 'add'; p: PlayerState }
   /** hid: gone because you hid or blocked them (not because they left). */
-  | { t: 'remove'; id: string; hid?: 1 }
+  /** far: went to another map (still connected). */
+  | { t: 'remove'; id: string; hid?: 1; far?: 1 }
+  /** You are on this map now, here, with these players (you included); gone: its food taken by someone. */
+  | { t: 'map'; mapa: string; x: number; y: number; players: PlayerState[]; gone: number[] }
   | { t: 'moves'; list: [id: string, x: number, y: number, anim: Anim, hf: 0 | 1, g: number, ex: Expression | null][] }
   | { t: 'look'; id: string; name: string; appearance: Appearance }
   | { t: 'chat'; id: string; text: string }

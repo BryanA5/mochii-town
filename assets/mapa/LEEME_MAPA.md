@@ -150,9 +150,45 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 - `agregar_objeto.py`: agrega tus propios PNG de `assets/mapa/propios/` al tileset (ver "Para agregar algo nuevo").
   - `colina.py`: pared, lados y escalera.
 - `tree2.py`, `pine2.py`, `objs3.py`, `cliff.py`, `pal2.py`, `shade.py`, `objs.py`, `obj_tree.py` y `obj_pine.py` son de versiones anteriores y ya no se usan.
-- `python tools/mapa/tiled_render.py assets/mapa salida.png [--debug] [--noche] [--personaje parado.png]`: dibuja el mapa leyendo solo los archivos de Tiled.
+- `python tools/mapa/tiled_render.py assets/mapa salida.png [--debug] [--noche] [--personaje parado.png] [--mapa interiores/cafeteria.tmj]`: dibuja el mapa (u otro mapa, como un interior) leyendo solo los archivos de Tiled.
   - Es la referencia de cómo el juego debe interpretar los archivos.
   - Con `--debug` marca en rojo las zonas de choque y el hielo bloqueado.
+
+## Edificios e interiores (la cafetería)
+- **Por fuera:** el objeto `cafeteria` (tileset `objetos`) está en `mapa.tmj`, arriba al centro, entre los muros de la colina, con la base en (1255, 672).
+  - Sale de `assets/Estructuras/Cafetería nevada de estilo pixel art.png`, reducida a 0.28 (la puerta queda del alto del personaje) y con 40 colores.
+  - Tiene tres rectángulos de choque que dejan un hueco en la puerta.
+  - `puerta` = `x,y,ancho,alto` en px de la imagen (la entrada) y `destino` = `cafeteria` (el interior al que lleva).
+  - `luces`: los dos faroles de la fachada, la vitrina y la ventana del techo.
+  - Para hacerle sitio se quitaron el pino, el farol doble, dos guirnaldas que cruzaban por ahí y algunas plantitas y piedras. El trineo y el poste de caramelo se corrieron.
+- **Por dentro:** `assets/mapa/interiores/cafeteria.tmj`. Es otro mapa con las mismas capas: `suelo`, `decoracion_suelo`, `objetos` y `marcas`.
+  - Sus tilesets son `interior.tsj` (en la misma carpeta) y `../objetos/objetos.tsj`. Las rutas son relativas al `.tmj`.
+  - `interior.tsj`: pisos de madera y de cocina (propiedad `suelo`: `madera` / `piedra`) y muros. Las caras de los muros y los remates llevan `bloqueo`, igual que el hielo antes.
+  - Lo de afuera del local no tiene casilla. Se pinta del color de la propiedad `fondo` del mapa (casi negro), como en Pony Town.
+  - En `marcas` hay dos objetos:
+    - `spawn`: donde apareces al entrar.
+    - `salida`: un rectángulo sobre el tapete de la entrada, con `destino` = `mapa` y `puerta` = `cafeteria`. Al pisarlo vuelves al mapa frente a la puerta de la cafetería.
+  - Tiene un salón con:
+    - un rincón con sofás y alfombra peluda;
+    - el mostrador con la vitrina de pasteles;
+    - mesas con mantel y pufs;
+    - tres reservados.
+  - Por el arco de piedra se pasa a la cocina: horno de leña, cocina, fregadero, encimera, mesa con harina, leña, barril y saco de harina.
+- **Muebles nuevos** (todos en el tileset `objetos`, para usarlos en cualquier mapa o, más adelante, en las islas de los jugadores):
+  - Salón: `mesa-redonda`, `mesa-redonda-mantel`, `mesa-ovalada`, `puf-rojo`, `puf-verde`, `sofa-rojo`, `sofa-rojo-lado`, `reservado-der`/`-izq`, `alfombra-peluda`, `alfombra-roja`, `tapete-entrada`, `mostrador`, `vitrina-pasteles`, `banquito`.
+  - Pared (capa `suelo`: se pegan a la cara del muro):
+    - `estante-frascos`, `pizarra-menu`, `ventana-redonda`, `cuadro-paisaje`;
+    - `guirnalda-pared`, `corona-navidad`, `alacena`, `utensilios`.
+  - Plantas y adornos: `planta-maceta`, `arbolito-navidad`, `flor-pascua`, `rama-blanca`, `florero-rosas`, `candelabro` (con luz).
+  - Cocina:
+    - `horno-piedra` (con luz de fuego) y `cocina-hornillas`;
+    - `encimera`, `fregadero`, `mesa-cocina`;
+    - `lena`, `saco-harina`, `barril`;
+    - `arco-piedra`: el paso entre salón y cocina, sin choque.
+  - Para poner sobre mesas y mostradores: `taza-cafe`, `tetera`, `cafetera`, `pastel-entero`, `cupcakes`, `cesta-pan`, `galletas`, `molinillo`. La comida que se recoge (`pan`, `pastel`, `manzana`…) también se puede poner encima.
+  - Mesas, mostrador, vitrina, encimeras y sofás tienen `orden_y`. Lo que pongas encima, con la base sobre la cubierta, se dibuja delante.
+- **Scripts:** `python tools/mapa/cafeteria/hacer.py` rehace todo esto: tileset del interior, muebles, fachada e interior amueblado. Ver la explicación al inicio de `hacer.py`. La fachada ya está puesta en `mapa.tmj`; `--mapa` la vuelve a poner.
+- `python tools/mapa/tiled_render.py assets/mapa salida.png --mapa interiores/cafeteria.tmj` dibuja el interior. `interiores/vista_previa_cafeteria.png` es esa vista.
 
 ## Guirnaldas de luces (capa `guirnaldas`)
 - Cada guirnalda es una **polilínea** de Tiled (herramienta "Insertar polilínea", tecla L) en la capa `guirnaldas`. El cable cuelga entre cada dos puntos y lleva focos que cambian de color, cada uno con su luz.

@@ -193,6 +193,8 @@ a.accent:hover { filter: brightness(1.15); }
 /* game */
 .game { position: fixed; inset: 0; background: #000; overflow: hidden; touch-action: none; user-select: none; }
 .game > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 0.2s linear; pointer-events: none; }
+.fade.on { opacity: 1; }
 .game > canvas.hud { pointer-events: none; image-rendering: auto; }
 .status { position: absolute; top: 10px; left: 10px; background: #0008; padding: 4px 10px; border-radius: 4px; font-size: 13px; }
 .topbar { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }

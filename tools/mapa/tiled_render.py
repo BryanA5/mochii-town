@@ -1,5 +1,7 @@
 """Lee SOLO los archivos de Tiled exportados y dibuja el mapa (como lo haria el juego).
-Uso: python tiled_render.py <assets/mapa> <salida.png> [--debug] [--noche] [--personaje parado.png]
+Uso: python tiled_render.py <assets/mapa> <salida.png> [--debug] [--noche] [--personaje parado.png] [--mapa interiores/cafeteria.tmj]
+--mapa: otro mapa (un interior), relativo a <assets/mapa>; sus tilesets se buscan junto a ese .tmj. Si el mapa tiene
+la propiedad 'fondo' (color), lo que no tiene suelo se pinta de ese color (lo oscuro alrededor de un interior).
 --noche: vista de noche como referencia para el juego: la escena se multiplica por el mapa de luz
 (ambiente indigo + halos suaves de la propiedad 'luces') y encima va un resplandor tenue en modo screen."""
 import json, sys, os
@@ -13,11 +15,12 @@ def load_tsj(path):
     return d
 
 
-def main(root, out, debug=False, noche=False, char=None):
-    tmj = json.load(open(f'{root}/mapa.tmj'))
+def main(root, out, debug=False, noche=False, char=None, mapa='mapa.tmj'):
+    tmj_path = os.path.join(root, mapa)
+    tmj = json.load(open(tmj_path))
     tss = []
     for ts in tmj['tilesets']:
-        d = load_tsj(os.path.join(root, ts['source']))
+        d = load_tsj(os.path.join(os.path.dirname(tmj_path), ts['source']))
         tss.append((ts['firstgid'], d))
     tss.sort(key=lambda t: t[0])
 
@@ -28,8 +31,9 @@ def main(root, out, debug=False, noche=False, char=None):
 
     TW, TH = tmj['tilewidth'], tmj['tileheight']
     W, H = tmj['width'] * TW, tmj['height'] * TH
-    canvas = Image.new('RGBA', (W, H))
     props = {p['name']: p['value'] for p in tmj.get('properties', [])}
+    fondo = props.get('fondo')
+    canvas = Image.new('RGBA', (W, H), tuple(int(fondo.lstrip('#')[-6:][i:i + 2], 16) for i in (0, 2, 4)) + (255,) if fondo else (0, 0, 0, 0))
     alpha = int(props.get('sombra_opacidad', 0.22) * 255)
     sheets = {}
     tileinfo = lambda d, lid: next((t for t in d.get('tiles', []) if t['id'] == lid), {})
@@ -45,7 +49,7 @@ def main(root, out, debug=False, noche=False, char=None):
                 sh = sheets[d['name']]
                 c, r = lid % d['columns'], lid // d['columns']
                 tx, ty = (i % L['width']) * TW, (i // L['width']) * TH
-                canvas.paste(sh.crop((c * TW, r * TH, (c + 1) * TW, (r + 1) * TH)), (tx, ty))
+                canvas.alpha_composite(sh.crop((c * TW, r * TH, (c + 1) * TW, (r + 1) * TH)), (tx, ty))
                 tp = {p['name']: p['value'] for p in tileinfo(d, lid).get('properties', [])}
                 if 'bloqueo' in tp:
                     for k, ch in enumerate(tp['bloqueo']):
@@ -144,9 +148,10 @@ def night(canvas, lights, props, flat_y=0.7):
 
 if __name__ == '__main__':
     char = None
+    mapa = sys.argv[sys.argv.index('--mapa') + 1] if '--mapa' in sys.argv else 'mapa.tmj'
     if '--personaje' in sys.argv:
         p = sys.argv[sys.argv.index('--personaje') + 1]
-        tmj = json.load(open(f'{sys.argv[1]}/mapa.tmj'))
+        tmj = json.load(open(os.path.join(sys.argv[1], mapa)))
         sp = next(o for L in tmj['layers'] if L['type'] == 'objectgroup' for o in L['objects'] if o.get('name') == 'spawn')
         char = (Image.open(p).convert('RGBA'), round(sp['x']), round(sp['y']))
-    main(sys.argv[1], sys.argv[2], '--debug' in sys.argv, '--noche' in sys.argv, char)
+    main(sys.argv[1], sys.argv[2], '--debug' in sys.argv, '--noche' in sys.argv, char, mapa)

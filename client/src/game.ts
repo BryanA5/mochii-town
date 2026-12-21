@@ -12,9 +12,9 @@ import { Music } from './music.ts';
 import { Fireflies } from './fireflies.ts';
 import { SmokeFx } from './smoke.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
-import { MAP_OBJECTS, type MapObject } from '../../shared/src/map.gen.ts';
+import { MAPS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
-import { feetBlocked, isOnIce, onSnow, SPAWN_POINT, WORLD_W, WORLD_H } from '../../shared/src/world.ts';
+import { MAIN_MAP, isMap, worldOf, type Door } from '../../shared/src/world.ts';
 import { SnowFx, SNOWBALL, AIM_CURSOR, LIFT, snowballButtonUrl, skatePose, drawSkateShadow, drawBlades, drawHeldSnowball, handPoint, throwMode, throwPose, releasePose, playSfx, setSfxVolume, volumeAt, THROW_BACK_MS, type Throwing } from './winter.ts';
 import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, type ClientMsg, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
@@ -57,6 +57,8 @@ interface GameHooks {
 }
 /** Where this player was (to come back there next time, unless the character always starts at the spawn point). */
 const POS_KEY = 'ht.pos';
+/** Going black (and back) through a door. */
+const FADE_MS = 200;
 
 
 const ICON: Record<string, string> = {
@@ -129,11 +131,27 @@ const STATUS_ICON: Partial<Record<Status, HTMLCanvasElement>> = {
 
 export function startGame(root: HTMLElement, meIn: Character, token: string | undefined, hooks: GameHooks): () => void {
   let me = meIn;
-  /** The map's images load once; until then only the characters are drawn. */
+  /** The map you are on: its size, collisions and doors. */
+  let world = worldOf(MAIN_MAP);
+  /** Its images load once; until then only the characters are drawn. */
   let map: MapArt | null = null;
   /** Falling snow, fallen flakes and footprints (only on this screen). */
   let snow: Snow | null = null;
-  loadMap().then((m) => { map = m; snow = new Snow(m.surface); }, (e) => { console.error(e); toast('No se pudo cargar el mapa'); });
+  let snowOut: Snow | null = null;
+  /** Changes to a map: its collisions now, its art as soon as it is loaded. Interiors have no snow. */
+  async function useMap(name: string) {
+    world = worldOf(name);
+    map = null; snow = null;
+    lighting.night = world.map.night;
+    try {
+      const m = await loadMap(name);
+      if (world.name !== name) return;
+      map = m;
+      if (!world.map.fondo) snow = snowOut ??= new Snow(m.surface, world.w, world.h);
+      // the maps behind its doors, ready before they are needed
+      for (const d of world.doors) void loadMap(d.mapa).catch(() => {});
+    } catch (e) { console.error(e); toast('No se pudo cargar el mapa'); }
+  }
 
   const canvas = h('canvas', {}) as HTMLCanvasElement;
   const ctx = canvas.getContext('2d', { alpha: false })!;
@@ -141,6 +159,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const hud = h('canvas.hud', {}) as HTMLCanvasElement;
   const hctx = hud.getContext('2d')!;
   let hudDirty = false;
+  /** Black over the world while going through a door. */
+  const fade = h('div.fade', {});
   /** Only shows connection problems. */
   const status = h('div.status', {}, 'Conectando…');
   const input = h('input', { maxlength: CHAT_MAX, placeholder: 'Escribe un mensaje… (Enter)' }) as HTMLInputElement;
@@ -174,33 +194,37 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
   /** hf: head turned to the other side (H). */
   /** ex: the face expression shown (null = the character's own face). */
-  const self = { x: SPAWN_POINT.x, y: SPAWN_POINT.y, anim: 'idle' as Anim, hf: false, g: 0, ex: null as Expression | null, bubbles: [] as Bubble[], typing: '' as Typing,
+  const self = { x: world.spawn.x, y: world.spawn.y, anim: 'idle' as Anim, hf: false, g: 0, ex: null as Expression | null, bubbles: [] as Bubble[], typing: '' as Typing,
     /** food: what the hand holds. sleep: /zzz. eating: the eating animation playing (ate: the food is already gone). */
     food: null as string | null, sleep: false, eating: null as Eating | null, ate: false,
     /** Skating: the velocity (px/s), which builds up and glides. throwing: a snowball throw playing. */
     svx: 0, svy: 0, throwing: null as Throwing | null };
-  const snowFx = new SnowFx();
-  /** Map food taken by someone (MAP_OBJECTS index): hidden until it comes back. */
+  let snowFx = new SnowFx();
+  /** This map's food taken by someone (index in its objects): hidden until it comes back. */
   const foodGone = new Set<number>();
-  const FOOD_INDEX = new Map<MapObject, number>(MAP_OBJECTS.map((o, i) => [o, i]));
-  const crumbs = new CrumbFx();
+  const FOOD_INDEX = new Map<MapObject, number>(Object.values(MAPS).flatMap((m) => m.objects.map((o, i) => [o, i] as const)));
+  let crumbs = new CrumbFx();
   const myZzz = new Zzz();
   /**
    * Double click: the eyes look that way (a world direction) and stay so while walking, turning or
    * sitting, until another double click or /e.
    */
   let lookDir: [number, number] | null = null;
+  /** Just came through a door: looking into the room (or out of it) until you move. */
+  let doorLook: [number, number] | null = null;
   /** Day and night: the server's clock minus ours; /hora can fix the time on this screen only. */
   let clockOffset = 0;
   let timeOverride: number | null = null;
   const lighting = new Lighting();
   const fireflies = new Fireflies();
-  const smoke = new SmokeFx();
+  let smoke = new SmokeFx();
   const blink = new Blinker();
   let myId = '';
   /** Where this player was last time (read before anything saves the new position). */
-  let lastPos: [number, number] | undefined;
-  try { const v = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); if (Array.isArray(v) && v.length === 2) lastPos = [Number(v[0]), Number(v[1])]; } catch { /* none saved */ }
+  let lastPos: [number, number] | undefined, lastMap = MAIN_MAP;
+  try { const v = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); if (Array.isArray(v) && v.length >= 2) { lastPos = [Number(v[0]), Number(v[1])]; if (isMap(v[2])) lastMap = v[2]; } } catch { /* none saved */ }
+  const savePos = () => localStorage.setItem(POS_KEY, JSON.stringify([Math.round(self.x), Math.round(self.y), world.name]));
+  void useMap(me.appearance.respawn ? MAIN_MAP : lastMap);
   const others = new Map<string, Remote>();
   const social = socialUI({
     send: (m) => send(m),
@@ -349,7 +373,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   /** T or the snowball button: a snowball in the hand (it replaces what the hand held). */
   function grabSnowball() {
-    if (!onSnow(self.x, self.y)) { toast('Párate sobre la nieve para hacer una bola', 2000); return; }
+    if (!world.onSnow(self.x, self.y)) { toast('Párate sobre la nieve para hacer una bola', 2000); return; }
     if (self.food === SNOWBALL || self.throwing) return;
     self.food = SNOWBALL; self.eating = null;
     send({ t: 'snowball' });
@@ -401,7 +425,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     return null;
   }
   function takeFood(i: number) {
-    const o = MAP_OBJECTS[i];
+    const o = world.objects[i];
     if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast('Acércate más para recogerla', 1500); return; }
     send({ t: 'take', i });
   }
@@ -540,7 +564,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (!awayMin && autoAway) { autoAway = false; setStatus('online'); }
       showNames = d.names; localStorage.setItem('ht.allnames', d.names ? 'on' : 'off');
       setSeeThrough(d.see);
-      if (snow) snow.setFalling(d.snow); else localStorage.setItem('ht.nieve', d.snow ? 'on' : 'off');
+      if (snowOut) snowOut.setFalling(d.snow); else localStorage.setItem('ht.nieve', d.snow ? 'on' : 'off');
       setShowFps(d.fps);
       close();
     };
@@ -571,7 +595,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const joyKnob = h('div.joyknob', {});
   const joyEl = h('div.joy.hidden', {}, joyKnob);
   root.append(h('div.game', {},
-    canvas, hud, joyEl, status, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, chatbar,
+    canvas, hud, fade, joyEl, status, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, chatbar,
     logBtn,
     h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
   ));
@@ -657,24 +681,66 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     ?? (import.meta.env.DEV ? `ws://${location.hostname}:2567` : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
   const ws = new WebSocket(url);
   const send = (m: ClientMsg) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
-  ws.onopen = () => send({ t: 'hello', token, name: me.name, appearance: me.appearance, at: me.appearance.respawn ? undefined : lastPos });
+  ws.onopen = () => send({ t: 'hello', token, name: me.name, appearance: me.appearance, ...(!me.appearance.respawn && lastPos && { at: lastPos, mapa: lastMap }) });
   ws.onclose = () => {
     status.textContent = 'Desconectado. Recarga para volver a entrar.';
     // a new version restarts the server: look for it a few times while it comes back
     for (const ms of [3000, 15000, 40000, 90000]) setTimeout(() => void checkForUpdate(), ms);
   };
   ws.onerror = () => (status.textContent = 'No se pudo conectar con el servidor.');
+  /** Everyone else on this map, and its food that is gone now. */
+  function setPlayers(players: PlayerState[], gone: number[]) {
+    others.clear();
+    for (const p of players) if (p.id !== myId) others.set(p.id, { ...p, rx: p.x, ry: p.y, animator: new Animator(p.anim), blink: new Blinker(), zzz: new Zzz() });
+    foodGone.clear(); for (const i of gone) foodGone.add(i);
+  }
+
+  // ---------------- doors: the screen goes black, the server moves you to the other map, and it comes back
+  /** Going through a door (you can't move meanwhile). */
+  let travel: Door | null = null;
+  let travelTimer: ReturnType<typeof setTimeout> | undefined;
+  /** A door works only after your feet have been off every door: you never bounce back through it. */
+  let doorReady = false;
+  function goThrough(d: Door) {
+    travel = d; doorReady = false;
+    self.svx = self.svy = 0;
+    if (self.anim !== 'sit' && self.anim !== 'lie') self.anim = 'idle';
+    send({ t: 'move', x: Math.round(self.x), y: Math.round(self.y), anim: self.anim, hf: self.hf, g: self.g, ex: self.ex });
+    fade.classList.add('on');
+    travelTimer = setTimeout(() => {
+      send({ t: 'enter', mapa: d.mapa });
+      // no answer: back to playing where you are
+      travelTimer = setTimeout(endTravel, 5000);
+    }, FADE_MS);
+  }
+  function endTravel() { clearTimeout(travelTimer); travel = null; fade.classList.remove('on'); }
+  function arrive(m: Extract<ServerMsg, { t: 'map' }>) {
+    clearTimeout(travelTimer);
+    self.x = m.x; self.y = m.y; self.svx = self.svy = 0;
+    self.throwing = null; self.eating = null;
+    doorReady = false;
+    doorLook = travel && travel.mapa === m.mapa ? [0, travel.look === 'up' ? -100 : 100] : null;
+    snowFx = new SnowFx(); crumbs = new CrumbFx(); smoke = new SmokeFx();
+    hoverId = null;
+    setPlayers(m.players, m.gone);
+    social.renderCard();
+    savePos();
+    // black until the new map can be drawn
+    void (m.mapa === world.name ? Promise.resolve() : useMap(m.mapa)).then(endTravel);
+  }
+
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data) as ServerMsg;
     if (m.t === 'welcome') {
       myId = m.id;
       clockOffset = m.time - Date.now();
-      for (const p of m.players) if (p.id !== myId) others.set(p.id, { ...p, rx: p.x, ry: p.y, animator: new Animator(p.anim), blink: new Blinker(), zzz: new Zzz() });
-      foodGone.clear(); for (const i of m.gone ?? []) foodGone.add(i);
+      setPlayers(m.players, m.gone);
       const mine = m.players.find((p) => p.id === myId);
-      if (mine) { self.x = mine.x; self.y = mine.y; myRank = mine.rank; }
+      if (mine) { self.x = mine.x; self.y = mine.y; myRank = mine.rank; if (mine.mapa !== world.name) void useMap(mine.mapa); }
       social.onWelcome();
       status.textContent = '';
+    } else if (m.t === 'map') {
+      arrive(m);
     } else if (m.t === 'clock') {
       clockOffset = m.time - Date.now();
     } else if (m.t === 'add') {
@@ -683,8 +749,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const gone = others.get(m.id);
       others.delete(m.id);
       social.onGone(gone, !!m.hid);
-      if (wtabs.has(m.id) && !m.hid) addLine({ pre: '', name: '', id: '', text: `${wtabs.get(m.id)!.name} se desconectó.`, cls: 'sys', tab: m.id });
-      if (whisperTo?.id === m.id) setWhisper(null);
+      if (wtabs.has(m.id) && !m.hid && !m.far) addLine({ pre: '', name: '', id: '', text: `${wtabs.get(m.id)!.name} se desconectó.`, cls: 'sys', tab: m.id });
+      if (whisperTo?.id === m.id && !m.far) setWhisper(null);
     } else if (m.t === 'typing') {
       const p = others.get(m.id);
       if (p) p.typing = m.on ? (m.w ? 'w' : 'l') : '';
@@ -977,7 +1043,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
   // ---------------- snowball throws, for you and the others
   /** Skating now: on ice, in a pose with skates. */
-  const skating = (x: number, y: number, pose: PoseName) => skatePose(pose) && isOnIce(x, y);
+  const skating = (x: number, y: number, pose: PoseName) => skatePose(pose) && world.isOnIce(x, y);
   /** The throwing pose this frame (null: not throwing); lets the ball go when the arm comes forward. */
   function throwTick(w: { throwing?: Throwing | null }, x: number, y: number, face: 1 | -1, now: number): PoseName | null {
     const t = w.throwing;
@@ -986,7 +1052,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (!t.launched && now - t.start >= THROW_BACK_MS) {
       t.launched = true;
       const rp = releasePose(t);
-      const lift = t.mode === 'stand' && isOnIce(x, y) ? LIFT : 0;
+      const lift = t.mode === 'stand' && world.isOnIce(x, y) ? LIFT : 0;
       const [hx, hy] = handPoint(rp, face);
       snowFx.launch(x + hx, y + hy - lift, y, t.tx, t.ty, now);
       playSfx('throw', 0.7 * volumeAt(Math.hypot(x - self.x, y - self.y)));
@@ -1053,9 +1119,28 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // running is the default; holding Shift walks (same frames, slower); the joystick walks near its center
     const joy = joyPush();
     if (joy) { vx = joy.x; vy = joy.y; }
+    if (travel) vx = vy = 0;
+    if (vx || vy) doorLook = null;
     const walking = joy ? joy.walk : keys.has('shift');
-    const resting = self.anim === 'sit' || self.anim === 'lie';
-    if (!resting && isOnIce(self.x, self.y)) {
+    let resting = self.anim === 'sit' || self.anim === 'lie';
+    const onIce = world.isOnIce(self.x, self.y);
+    // getting up on the ice: keeps the speed it was sliding with
+    if (resting && onIce && (vx || vy)) { self.anim = 'idle'; resting = false; }
+    /** Moves by the skating speed, in steps of at most 2 px; hitting something bounces that part of it back a little. */
+    const slide = () => {
+      const sx = self.svx * dt, sy = self.svy * dt;
+      const n = Math.max(1, Math.ceil(Math.max(Math.abs(sx), Math.abs(sy)) / 2));
+      for (let k = 0; k < n; k++) {
+        if (sx) { if (!world.feetBlocked(self.x + sx / n, self.y)) self.x += sx / n; else { self.svx *= -0.3; break; } }
+        if (sy) { if (!world.feetBlocked(self.x, self.y + sy / n)) self.y += sy / n; else { self.svy *= -0.3; break; } }
+      }
+    };
+    if (resting && onIce && Math.hypot(self.svx, self.svy) > 5) {
+      // sat or lay down while skating: goes on sliding, a little slower
+      const k = Math.pow(0.965, dt * 60);
+      self.svx *= k; self.svy *= k;
+      slide();
+    } else if (!resting && onIce) {
       // skating: the input pushes the velocity (it builds up slowly), without input it glides and slows down
       const len = Math.hypot(vx, vy);
       if (len) {
@@ -1067,13 +1152,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         self.svx *= k; self.svy *= k;
         if (Math.hypot(self.svx, self.svy) < 5) self.svx = self.svy = 0;
       }
-      const sx = self.svx * dt, sy = self.svy * dt;
-      const n = Math.max(1, Math.ceil(Math.max(Math.abs(sx), Math.abs(sy)) / 2));
-      for (let k = 0; k < n; k++) {
-        // hitting something: that part of the speed bounces back a little
-        if (sx) { if (!feetBlocked(self.x + sx / n, self.y)) self.x += sx / n; else { self.svx *= -0.3; break; } }
-        if (sy) { if (!feetBlocked(self.x, self.y + sy / n)) self.y += sy / n; else { self.svy *= -0.3; break; } }
-      }
+      slide();
       animator.turn(len ? vx : self.svx);
       const speed = Math.hypot(self.svx, self.svy);
       // pushing while it still gains speed; at full speed or without input it glides (standing)
@@ -1087,8 +1166,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       // in steps of at most 2 px: a slow frame must not jump over a thin collision area
       const n = Math.max(1, Math.ceil(Math.max(Math.abs(sx), Math.abs(sy)) / 2));
       for (let k = 0; k < n; k++) {
-        if (sx && !feetBlocked(self.x + sx / n, self.y)) self.x += sx / n;
-        if (sy && !feetBlocked(self.x, self.y + sy / n)) self.y += sy / n;
+        if (sx && !world.feetBlocked(self.x + sx / n, self.y)) self.x += sx / n;
+        if (sy && !world.feetBlocked(self.x, self.y + sy / n)) self.y += sy / n;
       }
       animator.turn(vx);
       self.anim = walking ? 'walk' : 'run';
@@ -1099,8 +1178,14 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       self.svx = self.svy = 0;
       if (self.anim === 'walk' || self.anim === 'run' || self.anim === 'skate') self.anim = 'idle';
     }
+    // stepping on a door
+    if (myId && !travel) {
+      const door = world.doorAt(self.x, self.y);
+      if (!door) doorReady = true;
+      else if (doorReady) goThrough(door);
+    }
     // the snowball button follows the ground under you
-    const snowNow = !resting && onSnow(self.x, self.y);
+    const snowNow = !resting && world.onSnow(self.x, self.y);
     if (snowNow !== snowHere) { snowHere = snowNow; renderActions(); }
     animator.set(self.anim, now);
     // the action icons only change between standing, sitting and lying
@@ -1111,7 +1196,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const myEat = eatTick(self, true, self.anim, self.x, self.y, animator.face, now);
     const myThrow = throwTick(self, self.x, self.y, animator.face, now);
     const myPose = myThrow ?? myEat?.pose ?? animator.pose(now);
-    self.g = lookDir ? gazeToward(lookDir[0], lookDir[1], animator.face, self.hf) : 0;
+    const look = lookDir ?? doorLook;
+    self.g = look ? gazeToward(look[0], look[1], animator.face, self.hf) : 0;
 
     // a menu open (the editor over the game, the expressions): the others see an icon over the head
     const menuNow = editing || exBar.isOpen();
@@ -1131,9 +1217,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (now - fpsAt >= 500) { fpsEl.textContent = `${Math.round((fpsFrames * 1000) / (now - fpsAt))} FPS`; fpsFrames = 0; fpsAt = now; }
     }
     // where you are, to come back here next time
-    if (myId && now - lastPosSave > 2000) { lastPosSave = now; localStorage.setItem(POS_KEY, JSON.stringify([Math.round(self.x), Math.round(self.y)])); }
+    if (myId && now - lastPosSave > 2000) { lastPosSave = now; savePos(); }
     const state = `${Math.round(self.x)},${Math.round(self.y)},${self.anim},${self.hf},${self.g},${self.ex}`;
-    if (state !== sentState && now - lastSent > 100) {
+    if (!travel && state !== sentState && now - lastSent > 100) {
       send({ t: 'move', x: Math.round(self.x), y: Math.round(self.y), anim: self.anim, hf: self.hf, g: self.g, ex: self.ex });
       sentState = state; lastSent = now;
     }
@@ -1151,7 +1237,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // the world: an integer number of canvas px (scale) per world px, the canvas stretched by CSS to
     // c CSS px per world px (c from the zoom). On a phone the canvas stays small: much less to draw.
     const cssW = window.innerWidth, cssH = window.innerHeight, rdpr = window.devicePixelRatio || 1;
-    const cMin = Math.max(Math.sqrt((cssW * cssH) / MAX_VIEW_AREA), cssW / WORLD_W, cssH / WORLD_H, 1 / rdpr);
+    // an interior may be smaller than the screen: its background color goes around it
+    const inside = world.map.fondo, WORLD_W = world.w, WORLD_H = world.h;
+    const cMin = Math.max(Math.sqrt((cssW * cssH) / MAX_VIEW_AREA), inside ? 0 : cssW / WORLD_W, inside ? 0 : cssH / WORLD_H, 1 / rdpr);
     const c = zoom <= 1
       ? Math.max(cMin, ZOOM1_K * Math.max(Math.ceil(Math.sqrt((cssW * cssH * rdpr * rdpr) / OLD_VIEW_AREA)), Math.round(rdpr)) / rdpr)
       : Math.max(cMin, Math.round(zoom * rdpr) / rdpr);
@@ -1169,28 +1257,33 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (!myId) { ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, W, H); raf = requestAnimationFrame(frame); return; }
     // the camera follows the player; at the map's edges it stops and the player walks on to the edge
     cam = {
-      x: Math.max(0, Math.min(WORLD_W - vw, Math.round(self.x) - Math.floor(vw / 2))),
-      y: Math.max(0, Math.min(WORLD_H - vh, Math.round(self.y) - 30 - Math.floor(vh / 2))),
+      x: vw >= WORLD_W ? Math.floor((WORLD_W - vw) / 2) : Math.max(0, Math.min(WORLD_W - vw, Math.round(self.x) - Math.floor(vw / 2))),
+      y: vh >= WORLD_H ? Math.floor((WORLD_H - vh) / 2) : Math.max(0, Math.min(WORLD_H - vh, Math.round(self.y) - 30 - Math.floor(vh / 2))),
+    };
+    /** A layer the size of the world: the part of it on screen. */
+    const drawLayer = (im: HTMLCanvasElement) => {
+      const x0 = Math.max(0, cam.x), y0 = Math.max(0, cam.y), w = Math.min(WORLD_W, cam.x + vw) - x0, hh = Math.min(WORLD_H, cam.y + vh) - y0;
+      ctx.drawImage(im, x0, y0, w, hh, (x0 - cam.x) * scale, (y0 - cam.y) * scale, w * scale, hh * scale);
     };
     view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh };
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#e6ecf7';
+    ctx.fillStyle = inside ?? '#e6ecf7';
     ctx.fillRect(0, 0, W, H);
     // the time of day (the same for everyone)
     const sky = skyAt(timeOverride ?? phaseAt(Date.now() + clockOffset));
     // ground and flat decorations; footprints and fallen snow; the shadows (at night they fade: hardly any sun)
     const sv = { camX: cam.x, camY: cam.y, vw, vh, scale };
     if (map) {
-      ctx.drawImage(map.ground, cam.x, cam.y, vw, vh, 0, 0, vw * scale, vh * scale);
+      drawLayer(map.ground);
       if (snow) {
         const walkers = [{ id: 'me', x: self.x, y: self.y }];
         for (const p of others.values()) if (inCamera(p)) walkers.push({ id: p.id, x: p.rx, y: p.ry });
         snow.update(dt, now, sv, cssW * cssH * Math.min(rdpr, 2) ** 2, walkers);
         snow.drawGround(ctx, sv, now);
       }
-      ctx.globalAlpha = 1 - 0.75 * sky.night;
-      ctx.drawImage(map.shadows, cam.x, cam.y, vw, vh, 0, 0, vw * scale, vh * scale);
+      ctx.globalAlpha = inside ? 1 : 1 - 0.75 * sky.night;
+      drawLayer(map.shadows);
       // the shadows of the food still on the map (they go away with it)
       for (const sp of map.sprites) {
         const fs = sp.foodShadow;
@@ -1280,7 +1373,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (map) {
       const near = (l: Light) => l.x + l.r * 2 > cam.x && l.x - l.r * 2 < cam.x + vw && l.y + l.r * 2 > cam.y && l.y - l.h - l.r * 2 < cam.y + vh;
       cycleBulbs(map.bulbs, now);
-      const nightOn = lightsOn(sky);
+      const nightOn = inside ? 0 : lightsOn(sky);
       fireflies.update(now, { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, nightOn);
       const lights: Light[] = [...map.lights.filter(near), ...fireflies.lights(now, nightOn)];
       lighting.apply(ctx, { camX: cam.x, camY: cam.y, vw, vh, scale }, lights, sky, now,
@@ -1360,7 +1453,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   raf = requestAnimationFrame(frame);
 
   return () => {
-    if (myId) localStorage.setItem(POS_KEY, JSON.stringify([Math.round(self.x), Math.round(self.y)]));
+    if (myId) savePos();
+    clearTimeout(travelTimer);
     cancelAnimationFrame(raf);
     ws.close();
     music.stop();

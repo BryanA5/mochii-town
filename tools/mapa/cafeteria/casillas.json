@@ -1,0 +1,21 @@
+{
+"piso-madera-1": 0,
+"piso-madera-2": 1,
+"piso-cocina-1": 2,
+"piso-cocina-2": 3,
+"muro-salon-arriba": 4,
+"muro-salon-medio": 5,
+"muro-salon-abajo": 6,
+"muro-cocina-arriba": 7,
+"muro-cocina-medio": 8,
+"muro-cocina-abajo": 9,
+"remate-izq": 10,
+"remate-izq-fin": 11,
+"remate-der": 12,
+"remate-der-fin": 13,
+"remate-abajo": 14,
+"esquina-abajo-izq": 15,
+"esquina-abajo-der": 16,
+"entrada-izq": 17,
+"entrada-der": 18
+}

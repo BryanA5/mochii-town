@@ -1,16 +1,14 @@
 /**
- * Draws the Tiled map (assets/mapa/, imported into shared/src/map.gen.ts) the way
+ * Draws a Tiled map (outside or an interior, assets/mapa/, imported into shared/src/map.gen.ts) the way
  * tools/mapa/tiled_render.py does: ground tiles -> shadows (one color, one opacity) -> flat ground
  * decorations, baked into one canvas; then the objects, sorted by y together with the characters.
  * The objects' lights come from the map (tile property "luces"); the light garlands between the
  * candy-cane posts are drawn in code, and their bulbs light up at night too (see lighting.ts).
  */
-import {
-  MAP_OBJECTS, GARLANDS, GROUND, GROUND_IMAGE, GROUND_COLUMNS, SHADOW, MAP_TILE as T, MAP_COLS, MAP_ROWS, type MapObject,
-} from '../../shared/src/map.gen.ts';
+import { MAPS, MAP_TILE as T, type MapObject } from '../../shared/src/map.gen.ts';
 
-// only the game's images (not vista_previa.png)
-const URLS = import.meta.glob(['../../assets/mapa/suelo/*.png', '../../assets/mapa/objetos/*.png'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+// only the game's images (not the vista_previa ones)
+const URLS = import.meta.glob(['../../assets/mapa/suelo/*.png', '../../assets/mapa/objetos/*.png', '../../assets/mapa/interiores/*.png', '!../../assets/mapa/interiores/vista_previa*.png'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const PREFIX = '../../assets/mapa/';
 
 function loadImage(file: string): Promise<HTMLImageElement> {
@@ -67,7 +65,7 @@ export interface MapArt {
 
 export const rgb01 = (hex: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
 /** Objects with a live flame (their light flickers). */
-const FLAMES = /^(antorcha|fogata|farolito)/;
+const FLAMES = /^(antorcha|fogata|farolito|candelabro|horno|cocina)/;
 
 export const SURF_STEP = 1, SURF_COVERED = 2;
 
@@ -93,12 +91,22 @@ function foodShadow(im: HTMLImageElement, o: MapObject, flats: Uint8ClampedArray
   return [c, x0, y0];
 }
 
-let cached: Promise<MapArt> | null = null;
-export function loadMap(): Promise<MapArt> {
-  return (cached ??= build());
+const cached = new Map<string, Promise<MapArt>>();
+/** A map's art, built once (tried again if it failed). */
+export function loadMap(name: string): Promise<MapArt> {
+  let p = cached.get(name);
+  if (!p) {
+    p = build(name);
+    cached.set(name, p);
+    p.catch(() => cached.delete(name));
+  }
+  return p;
 }
 
-async function build(): Promise<MapArt> {
+async function build(name: string): Promise<MapArt> {
+  const {
+    objects: MAP_OBJECTS, garlands: GARLANDS, ground: GROUND, groundImage: GROUND_IMAGE, groundColumns: GROUND_COLUMNS, shadow: SHADOW, cols: MAP_COLS, rows: MAP_ROWS,
+  } = MAPS[name];
   const files = new Set<string>([GROUND_IMAGE]);
   for (const o of MAP_OBJECTS) { o.frames.forEach((f) => files.add(f)); if (o.shadow) files.add(o.shadow[0]); }
   const img = new Map<string, HTMLImageElement>();

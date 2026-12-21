@@ -96,8 +96,8 @@ export function socialUI(api: SocialApi) {
     localStorage.setItem(HIDE_KEY, JSON.stringify(hidden));
   }
   const friendOf = (fid: string | null) => (fid ? data.friends.find((f) => f.fid === fid) : undefined);
-  /** Connected and on this map. */
-  const isOn = (f: FriendInfo) => !!f.id && !!api.player(f.id);
+  /** Connected (maybe on another map). */
+  const isOn = (f: FriendInfo) => !!f.id;
 
   // ---------------- things you do to someone (from their card or the friends list), always asked first
   type Who = Pick<Shown, 'id' | 'fid' | 'name'>;
@@ -131,7 +131,7 @@ export function socialUI(api: SocialApi) {
     if (selected === 'me') return { ...api.me(), me: true };
     if (!selected?.startsWith('f:')) return (selected && api.player(selected)) || null;
     const f = friendOf(selected.slice(2));
-    return f ? (f.id && api.player(f.id)) || { ...f, id: null } : null;
+    return f ? (f.id && api.player(f.id)) || f : null;
   }
 
   function renderCard() {
@@ -170,6 +170,7 @@ export function socialUI(api: SocialApi) {
     // give what the hand holds: one offer at a time, waiting for the answer (up to 15 s)
     const food = api.held();
     const giveItem = !id ? it('gift', 'Dar objeto', null, '.green', off)
+      : !api.player(id) ? it('gift', 'Dar objeto', null, '.green', 'Está en otro lugar')
       : offerTo ? it('gift', 'Esperando respuesta…', null, '.green', 'Ya ofreciste algo: espera la respuesta')
       : food ? it('gift', `Dar ${foodName(food)}`, () => { offerTo = id; api.send({ t: 'give', to: id }); }, '.green')
       : it('gift', 'Dar objeto', null, '.green', 'Necesitas tener algo en la mano (recoge comida del mapa)');
@@ -190,7 +191,7 @@ export function socialUI(api: SocialApi) {
     selected = id;
     renderCard();
   }
-  /** A player left: a friend's card stays, as disconnected; any other closes. hid: you hid or blocked them. */
+  /** A player left (or went to another map): a friend's card stays; any other closes. hid: you hid or blocked them. */
   function onGone(p: PlayerState | undefined, hid: boolean) {
     if (!p || shownId !== p.id) return;
     select(!hid && friendOf(p.fid) ? 'f:' + p.fid : null);
@@ -300,7 +301,7 @@ export function socialUI(api: SocialApi) {
       h('div.fmhead', {}, h('b', {}, f.name), f.note ? noteIcon(f.note) : null,
         h('span.ftag', { title: 'Amigo' }, icon('friend')), on ? null : plug()),
       h('div.psep', {}),
-      it('profile', 'Ver perfil', () => { toggleFriends(false); select(on ? f.id : 'f:' + f.fid); }),
+      it('profile', 'Ver perfil', () => { toggleFriends(false); select('f:' + f.fid); }),
       h('div.psep', {}),
       note,
       it('pin', f.pin ? 'Quitar de fijados' : 'Fijar en la lista', () => api.send({ t: 'friendSet', to: f.fid, pin: !f.pin })),

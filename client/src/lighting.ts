@@ -13,11 +13,9 @@
  * Only the lightmap and the bloom are smooth (imageSmoothingEnabled on); the scene stays crisp.
  * Lights fade in at dusk and out at dawn; flames flicker gently, lanterns hardly do.
  */
-import { NIGHT } from '../../shared/src/map.gen.ts';
 import type { Sky } from '../../shared/src/clock.ts';
 import { rgb01, type Light } from './mapArt.ts';
 
-const NIGHT_RGB = rgb01(NIGHT.color);
 /** Optional tints: warm at sunset, cold at sunrise (how much at most). */
 const DUSK_TINT = rgb01('#ff9c78'), DUSK_MAX = 0.3;
 const DAWN_TINT = rgb01('#cfe0ff'), DAWN_MAX = 0.2;
@@ -78,12 +76,14 @@ function gradSprite(stops: number[][], col: string, R: number): HTMLCanvasElemen
 export interface View { camX: number; camY: number; vw: number; vh: number; scale: number }
 
 export class Lighting {
+  /** The map's night (map.gen.ts). darkness 0 (an interior): never dark nor tinted, and its lights always glow softly. */
+  night = { color: '#302c66', darkness: 1 };
   private map = document.createElement('canvas');
   private bloom = document.createElement('canvas');
 
   /** The ambient light (each channel 0..1) for this sky. */
   ambient(sky: Sky): [number, number, number] {
-    const dark = NIGHT.darkness * sky.night;
+    const dark = this.night.darkness * sky.night, NIGHT_RGB = rgb01(this.night.color);
     return [0, 1, 2].map((k) => {
       let v = 1 - dark * (1 - NIGHT_RGB[k]);
       v *= 1 - DUSK_MAX * sky.dusk * (1 - DUSK_TINT[k]);
@@ -139,9 +139,10 @@ export class Lighting {
   }
 
   apply(ctx: CanvasRenderingContext2D, v: View, lights: Light[], sky: Sky, now: number, strength: (l: Light) => number = () => 1, bulbs: Light[] = []) {
+    const inside = !this.night.darkness;
     const amb = this.ambient(sky);
-    if (amb.every((c) => c > 0.999)) return; // full day: nothing to do
-    const on = lightsOn(sky);
+    if (!inside && amb.every((c) => c > 0.999)) return; // full day: nothing to do
+    const on = inside ? 1 : lightsOn(sky);
     // both layers in world pixels over the view (cheap), stretched smoothly onto the screen
     const w = v.vw + 2, h = v.vh + 2;
     // at half size: they are soft anyway, and it is a quarter of the pixels to fill
@@ -192,9 +193,11 @@ export class Lighting {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = true; // only these two layers are smooth
     const dw = cw * LM * v.scale, dh = ch * LM * v.scale;
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.drawImage(this.map, 0, 0, dw, dh);
-    if (sky.night > 0.01) {
+    if (!inside) {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.drawImage(this.map, 0, 0, dw, dh);
+    }
+    if (!inside && sky.night > 0.01) {
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = HAZE_ALPHA * sky.night;
       ctx.fillStyle = HAZE;

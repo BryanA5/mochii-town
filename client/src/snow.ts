@@ -12,10 +12,7 @@ import copo2 from '../../assets/efectos/copo-2.png?url';
 import copo3 from '../../assets/efectos/copo-3.png?url';
 import copoSuelo from '../../assets/efectos/copo-suelo.png?url';
 import huella from '../../assets/efectos/huella.png?url';
-import { MAP_COLS, MAP_ROWS, MAP_TILE } from '../../shared/src/map.gen.ts';
 import { SURF_COVERED, SURF_STEP } from './mapArt.ts';
-
-const WORLD_W = MAP_COLS * MAP_TILE, WORLD_H = MAP_ROWS * MAP_TILE;
 
 // ---------------- tuning
 /** Flakes visible at once on a 1920×1080 screen (scaled by the screen's area). */
@@ -57,7 +54,8 @@ export class Snow {
   /** The footprint turned to 8 directions (0 = up, then clockwise every 45°), built once loaded. */
   private printImg: HTMLCanvasElement[] = [];
 
-  constructor(private surface: Uint8Array) {
+  /** surface: one byte per world pixel (MapArt.surface); w, h: the world's size. */
+  constructor(private surface: Uint8Array, private w: number, private h: number) {
     const im = load(huella);
     im.onload = () => { const wide = widened(im); this.printImg = Array.from({ length: 8 }, (_, d) => turned(wide, (d * Math.PI) / 4)); };
   }
@@ -70,7 +68,7 @@ export class Snow {
 
   private at(x: number, y: number) {
     x = Math.floor(x); y = Math.floor(y);
-    return x < 0 || y < 0 || x >= WORLD_W || y >= WORLD_H ? SURF_COVERED : this.surface[y * WORLD_W + x];
+    return x < 0 || y < 0 || x >= this.w || y >= this.h ? SURF_COVERED : this.surface[y * this.w + x];
   }
 
   /** A new flake somewhere in view (it fades in, so it doesn't pop up). */

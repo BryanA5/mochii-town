@@ -6,12 +6,11 @@ import { join, normalize, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../shared/src/character.ts';
-import { SPAWN_POINT, WORLD_W, WORLD_H, feetBlocked, freeSpotNear, isOnIce, onSnow } from '../../shared/src/world.ts';
+import { MAIN_MAP, isMap, worldOf } from '../../shared/src/world.ts';
 import {
   CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN,
   type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
-import { MAP_OBJECTS } from '../../shared/src/map.gen.ts';
 import { cleanChat } from './filter.ts';
 import * as social from './social.ts';
 
@@ -74,11 +73,13 @@ const wss = new WebSocketServer({ server: http, maxPayload: 16 * 1024 });
 function send(c: Client, msg: ServerMsg) {
   if (c.ws.readyState === c.ws.OPEN) c.ws.send(JSON.stringify(msg));
 }
-/** To everyone playing, except those who don't see the player it is about. */
-function broadcast(msg: ServerMsg, except?: Client) {
+/** To everyone playing (on that map), except those who don't see the player it is about: on another map, or apart. */
+function broadcast(msg: ServerMsg, except?: Client, mapa?: string) {
   const data = JSON.stringify(msg);
   const about = msg.t === 'add' ? msg.p.id : 'id' in msg ? msg.id : null;
-  for (const c of clients) if (c !== except && c.p && c.ws.readyState === c.ws.OPEN && !(about && c.cut.has(about))) c.ws.send(data);
+  // (someone who disconnected is already out of the list: everyone hears about that)
+  mapa ??= about ? byPlayer(about)?.p!.mapa : undefined;
+  for (const c of clients) if (c !== except && c.p && (!mapa || c.p.mapa === mapa) && c.ws.readyState === c.ws.OPEN && !(about && c.cut.has(about))) c.ws.send(data);
 }
 const online = () => [...clients].filter((c) => c.p);
 const byPlayer = (id: string) => online().find((c) => c.p!.id === id) ?? null;
@@ -91,6 +92,7 @@ function apart(a: Client, b: Client) {
   if ((a.shunned.get(keyOf(b)) ?? 0) > now || (b.shunned.get(keyOf(a)) ?? 0) > now) return true;
   return !!(a.userId && b.userId && a.userId !== b.userId && (social.blockedEither(a.userId, b.userId) || social.hiddenEither(a.userId, b.userId)));
 }
+const sameMap = (a: Client, b: Client) => a.p!.mapa === b.p!.mapa;
 /** Takes a and b off each other's screen, or puts them back. by: the one who hid or blocked. */
 function syncPair(a: Client, b: Client, by?: Client) {
   const now = apart(a, b);
@@ -102,7 +104,7 @@ function syncPair(a: Client, b: Client, by?: Client) {
       send(me, { t: 'remove', id: other.p!.id, ...(me === by && { hid: 1 as const }) });
     } else {
       me.cut.delete(other.p!.id);
-      send(me, { t: 'add', p: other.p! });
+      if (sameMap(a, b)) send(me, { t: 'add', p: other.p! });
     }
   }
   if (a.userId && b.userId) { sendSocial(a.userId); sendSocial(b.userId); }
@@ -155,6 +157,9 @@ async function verifyToken(token: string | undefined): Promise<{ id: string; ema
   return error || !data.user ? null : { id: data.user.id, email: (data.user.email ?? '').toLowerCase() };
 }
 
+/** Everyone c sees, itself included. */
+const seenBy = (c: Client) => online().filter((x) => sameMap(c, x) && !c.cut.has(x.p!.id)).map((x) => x.p!);
+
 async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   if (c.p) return;
   const user = await verifyToken(m.token);
@@ -164,11 +169,13 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   const name = cleanChat(String(m.name ?? '').trim().slice(0, NAME_MAX)) || 'Invitado';
   // where they were last time (a free spot near it), or around the spawn point
   const back = Array.isArray(m.at) && m.at.length === 2 && m.at.every((v) => Number.isFinite(v)) ? m.at : null;
+  const mapa = back && isMap(m.mapa) ? m.mapa : MAIN_MAP, world = worldOf(mapa);
   const at = back
-    ? freeSpotNear(Math.max(8, Math.min(WORLD_W - 8, Math.round(back[0]))), Math.max(20, Math.min(WORLD_H - 4, Math.round(back[1]))))
-    : freeSpotNear(Math.round(SPAWN_POINT.x + (Math.random() - 0.5) * 64), Math.round(SPAWN_POINT.y + (Math.random() - 0.5) * 48));
+    ? world.freeSpotNear(Math.max(8, Math.min(world.w - 8, Math.round(back[0]))), Math.max(20, Math.min(world.h - 4, Math.round(back[1]))))
+    : world.freeSpotNear(Math.round(world.spawn.x + (Math.random() - 0.5) * 64), Math.round(world.spawn.y + (Math.random() - 0.5) * 48));
   c.p = {
     id: randomUUID().slice(0, 8),
+    mapa,
     name,
     appearance: sanitizeAppearance(m.appearance),
     x: at.x,
@@ -184,7 +191,7 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   c.lastMoveAt = Date.now();
   // those apart from this one (blocked, hidden) never appear
   for (const o of online()) if (o !== c && apart(c, o)) { c.cut.add(o.p!.id); o.cut.add(c.p.id); }
-  send(c, { t: 'welcome', id: c.p.id, players: online().filter((x) => !c.cut.has(x.p!.id)).map((x) => x.p!), time: Date.now(), gone: [...foodGone.keys()] });
+  send(c, { t: 'welcome', id: c.p.id, players: seenBy(c), time: Date.now(), gone: goneOn(mapa) });
   broadcast({ t: 'add', p: c.p }, c);
   if (c.userId) {
     social.touch(c.userId, c.p.name, c.p.appearance);
@@ -198,6 +205,7 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
 function onMove(c: Client, m: Extract<ClientMsg, { t: 'move' }>) {
   const p = c.p;
   if (!p || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+  const { isOnIce, feetBlocked } = worldOf(p.mapa);
   const now = Date.now();
   const dt = Math.min(1, (now - c.lastMoveAt) / 1000);
   c.lastMoveAt = now;
@@ -215,6 +223,25 @@ function onMove(c: Client, m: Extract<ClientMsg, { t: 'move' }>) {
   p.ex = sanitizeExpression(m.ex);
   p.g = Number.isInteger(m.g) && (m.g as number) >= 0 && (m.g as number) < GAZES ? (m.g as number) : 0;
   c.dirty = true;
+}
+
+/** Through a door: to the map it leads to. The answer is always where the player is now (also when it can't go). */
+function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
+  const p = c.p;
+  if (!p) return;
+  // a little room: the position here may be one update behind
+  const door = worldOf(p.mapa).doorAt(p.x, p.y, 16);
+  if (door && door.mapa === m.mapa) {
+    // offers of objects don't cross doors
+    endOffer(c, 'failed');
+    for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
+    broadcast({ t: 'remove', id: p.id, far: 1 }, c);
+    const at = worldOf(door.mapa).freeSpotNear(door.x, door.y);
+    p.mapa = door.mapa; p.x = at.x; p.y = at.y;
+    c.lastMoveAt = Date.now(); c.dirty = false;
+    broadcast({ t: 'add', p }, c);
+  }
+  send(c, { t: 'map', mapa: p.mapa, x: p.x, y: p.y, players: seenBy(c), gone: goneOn(p.mapa) });
 }
 
 function onLook(c: Client, m: Extract<ClientMsg, { t: 'look' }>) {
@@ -248,16 +275,20 @@ function onSleep(c: Client, m: Extract<ClientMsg, { t: 'sleep' }>) {
 }
 
 // ---------------- food on the map: whoever asks first gets it; it comes back after its "reaparece" seconds
-/** Map objects (MAP_OBJECTS index) taken right now, and their timers. */
-const foodGone = new Map<number, ReturnType<typeof setTimeout>>();
+/** Food taken right now, by "map:index in its objects". */
+const foodGone = new Set<string>();
+const goneOn = (mapa: string) => [...foodGone].filter((k) => k.startsWith(mapa + ':')).map((k) => Number(k.slice(mapa.length + 1)));
 function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
-  const p = c.p, o = MAP_OBJECTS[m.i];
-  if (!p || !Number.isInteger(m.i) || !o?.food || foodGone.has(m.i)) return;
+  const p = c.p;
+  if (!p || !Number.isInteger(m.i)) return;
+  const mapa = p.mapa, key = `${mapa}:${m.i}`, o = worldOf(mapa).objects[m.i];
+  if (!o?.food || foodGone.has(key)) return;
   // a little more than the client's reach (its position here may be one update behind)
   if (Math.hypot(p.x - o.x, p.y - o.y) > TAKE_REACH + 24) return;
   const i = m.i;
-  foodGone.set(i, setTimeout(() => { foodGone.delete(i); broadcast({ t: 'food', i, on: true }); }, (o.respawn ?? 20) * 1000));
-  broadcast({ t: 'food', i, on: false });
+  foodGone.add(key);
+  setTimeout(() => { foodGone.delete(key); broadcast({ t: 'food', i, on: true }, undefined, mapa); }, (o.respawn ?? 20) * 1000);
+  broadcast({ t: 'food', i, on: false }, undefined, mapa);
   p.food = o.food;
   broadcast({ t: 'held', id: p.id, food: p.food });
 }
@@ -265,6 +296,7 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
 function onSnowball(c: Client) {
   const p = c.p;
   if (!p || p.food === SNOWBALL) return;
+  const { onSnow } = worldOf(p.mapa);
   if (![[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([dx, dy]) => onSnow(p.x + dx, p.y + dy))) return;
   p.food = SNOWBALL;
   endOffer(c, 'failed'); // what it offered is gone
@@ -306,7 +338,7 @@ function endOffer(giver: Client, result: 'accepted' | 'declined' | 'expired' | '
 function onGive(c: Client, m: Extract<ClientMsg, { t: 'give' }>) {
   const p = c.p, to = byId(String(m.to));
   if (!p?.food || p.food === SNOWBALL || offers.has(c) || !to?.p || to === c) return;
-  if (apart(c, to)) return send(c, { t: 'giftEnd', to: to.p.id, name: '', result: 'failed' });
+  if (apart(c, to) || !sameMap(c, to)) return send(c, { t: 'giftEnd', to: to.p.id, name: '', result: 'failed' });
   const offer: Offer = { to, food: p.food, timer: setTimeout(() => endOffer(c, 'expired'), GIFT_MS) };
   offers.set(c, offer);
   send(to, { t: 'gift', from: p.id, name: p.name, food: p.food, ms: GIFT_MS });
@@ -413,11 +445,11 @@ function onTyping(c: Client, m: Extract<ClientMsg, { t: 'typing' }>) {
   if (++c.typingCount > 12) return;
   if (m.on && m.to) {
     const to = byPlayer(String(m.to));
-    if (to && to !== c && !apart(c, to)) send(to, { t: 'typing', id: c.p.id, on: true, w: 1 });
+    if (to && to !== c && sameMap(c, to) && !apart(c, to)) send(to, { t: 'typing', id: c.p.id, on: true, w: 1 });
     return;
   }
   const data = JSON.stringify({ t: 'typing', id: c.p.id, on: !!m.on } satisfies ServerMsg);
-  for (const o of online()) if (o !== c && o.ws.readyState === o.ws.OPEN && !apart(c, o)) o.ws.send(data);
+  for (const o of online()) if (o !== c && sameMap(c, o) && o.ws.readyState === o.ws.OPEN && !apart(c, o)) o.ws.send(data);
 }
 
 function onChat(c: Client, m: Extract<ClientMsg, { t: 'chat' }>) {
@@ -429,7 +461,7 @@ function onChat(c: Client, m: Extract<ClientMsg, { t: 'chat' }>) {
   if (!text) return;
   // those apart from the speaker (blocked or hidden, either way) do not get the message
   const data = JSON.stringify({ t: 'chat', id: c.p.id, text } satisfies ServerMsg);
-  for (const o of online()) if (o.ws.readyState === o.ws.OPEN && (o === c || !apart(c, o))) o.ws.send(data);
+  for (const o of online()) if (o.ws.readyState === o.ws.OPEN && (o === c || (sameMap(c, o) && !apart(c, o)))) o.ws.send(data);
 }
 
 wss.on('connection', (ws) => {
@@ -443,6 +475,7 @@ wss.on('connection', (ws) => {
     else if (m.t === 'snowball') onSnowball(c);
     else if (m.t === 'throw') onThrow(c, m);
     else if (m.t === 'move') onMove(c, m);
+    else if (m.t === 'enter') onEnter(c, m);
     else if (m.t === 'chat') onChat(c, m);
     else if (m.t === 'look') onLook(c, m);
     else if (m.t === 'status') onStatus(c, m);
@@ -483,17 +516,20 @@ setInterval(() => { if (online().some((c) => c.cut.size)) syncAll(); }, 5000);
 setInterval(() => broadcast({ t: 'clock', time: Date.now() }), 60_000);
 
 setInterval(() => {
-  const list: Extract<ServerMsg, { t: 'moves' }>['list'] = [];
+  type Moves = Extract<ServerMsg, { t: 'moves' }>['list'];
+  const byMap = new Map<string, Moves>();
   for (const c of clients)
     if (c.p && c.dirty) {
       c.dirty = false;
+      let list = byMap.get(c.p.mapa);
+      if (!list) byMap.set(c.p.mapa, (list = []));
       list.push([c.p.id, Math.round(c.p.x), Math.round(c.p.y), c.p.anim, c.p.hf ? 1 : 0, c.p.g, c.p.ex]);
     }
-  if (!list.length) return;
-  const all = JSON.stringify({ t: 'moves', list } satisfies ServerMsg);
+  const all = new Map([...byMap].map(([mapa, list]) => [mapa, JSON.stringify({ t: 'moves', list } satisfies ServerMsg)]));
   for (const c of online()) {
-    if (c.ws.readyState !== c.ws.OPEN) continue;
-    if (!c.cut.size) c.ws.send(all);
+    const list = byMap.get(c.p!.mapa);
+    if (!list || c.ws.readyState !== c.ws.OPEN) continue;
+    if (!c.cut.size) c.ws.send(all.get(c.p!.mapa)!);
     else send(c, { t: 'moves', list: list.filter(([id]) => !c.cut.has(id)) });
   }
 }, 100);
