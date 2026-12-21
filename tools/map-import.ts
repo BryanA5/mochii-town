@@ -120,7 +120,7 @@ if (giw !== gs.columns * TW) warn(`${groundImage} mide ${giw} px de ancho; con $
 const kinds = Array.from({ length: gs.tilecount }, (_, id) => String(props(tileInfo(gs, id).properties).suelo ?? ''));
 
 // ---------------- objects
-interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string }
+interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number, number?, number?]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string }
 /** How far below an object's base point its collision reaches (see the "choque" rectangles below). */
 const FRONT = 4;
 const objects: ObjOut[] = [];
@@ -133,8 +133,35 @@ const exits: { rect: [number, number, number, number]; destino: string; puerta: 
  * point, e.g. on a tree), curva (how much each stretch sags, px; default by its length).
  */
 const garlands: { pts: [number, number][]; alto: number; orden?: number; curva?: number }[] = [];
+/**
+ * Layer "sombras" (see tools/mapa/sombras_a_capa.py): each shadow is its own object (tileset sombras, placed by its
+ * top-left corner, resizable in Tiled). When the map has this layer, the tiles' "sombra" property is not used.
+ */
+const shadows: [file: string, x: number, y: number, w: number, h: number][] = [];
+/** Food objects, their shadow image and where it is expected. */
+const foodShadows: [ObjOut, file: string, x: number, y: number][] = [];
+const shadowLayer = (tmj.layers as TmjLayer[]).some((l) => l.type === 'objectgroup' && l.name === 'sombras');
 for (const L of tmj.layers as TmjLayer[]) {
   if (L.type !== 'objectgroup') continue;
+  // Layer "choques": rectangles drawn in Tiled are extra blocked areas (besides each object's own "choque").
+  if (L.name === 'choques') {
+    for (const o of L.objects ?? []) {
+      if (o.gid || o.polyline || o.point || o.visible === false || !o.width || !o.height) continue;
+      blocks.push([Math.round(o.x), Math.round(o.y), Math.round(o.width), Math.round(o.height)]);
+    }
+    continue;
+  }
+  if (L.name === 'sombras') {
+    for (const o of L.objects ?? []) {
+      if (!o.gid || o.visible === false) continue;
+      const [d, id] = find(o.gid & GID_MASK);
+      const t = tileInfo(d, id);
+      if (!t.image) continue;
+      const [iw, ih] = pngSize(join(d._dir, t.image));
+      shadows.push([rel(d, t.image), Math.round(o.x), Math.round(o.y), Math.round(o.width ?? iw), Math.round(o.height ?? ih)]);
+    }
+    continue;
+  }
   for (const o of L.objects ?? []) {
     if (o.name === 'spawn') { spawn = [Math.round(o.x), Math.round(o.y)]; continue; }
     const op = props(o.properties);
@@ -189,7 +216,9 @@ for (const L of tmj.layers as TmjLayer[]) {
     // "orden_y": the line (px from the base point, e.g. -28) that orders it with the characters, when it is
     // not the base: a bench whose seat you step onto (feet below the line = drawn in front of it).
     if (tp.orden_y !== undefined) out.sortY = o.y + Number(tp.orden_y) * sy;
-    if (tp.sombra) out.shadow = [rel(d, tp.sombra), pyRound(o.x + Number(tp.sombra_x ?? 0) * sx), pyRound(o.y + Number(tp.sombra_y ?? 0) * sy)];
+    if (tp.sombra && !shadowLayer) out.shadow = [rel(d, tp.sombra), pyRound(o.x + Number(tp.sombra_x ?? 0) * sx), pyRound(o.y + Number(tp.sombra_y ?? 0) * sy)];
+    // food in a map with the layer: its loose shadow is given back to it below (it goes away with the food)
+    if (tp.sombra && shadowLayer && out.food) foodShadows.push([out, rel(d, tp.sombra), o.x + Number(tp.sombra_x ?? 0) * sx, o.y + Number(tp.sombra_y ?? 0) * sy]);
     if (tp.luces) {
       // "dx,dy,radio,#color,alto;..." relative to the object's base point. (dx, dy) = center of the halo on the
       // ground; alto = how many px above that point the flame/lantern is (for its small glow). alto is optional.
@@ -214,6 +243,11 @@ for (const L of tmj.layers as TmjLayer[]) {
     objects.push(out);
   }
 }
+// the nearest loose shadow of the same image, if it is close to the food (moved or resized by hand is fine)
+for (const [out, file, x, y] of foodShadows) {
+  const near = shadows.map((s, i) => [s[0] === file ? Math.hypot(s[1] - x, s[2] - y) : Infinity, i]).sort((a, b) => a[0] - b[0])[0];
+  if (near && near[0] <= 24) out.shadow = shadows.splice(near[1], 1)[0];
+}
 if (!spawn) { warn('No hay punto "spawn" en la capa marcas: se usa el centro del mapa.'); spawn = [W / 2, H / 2]; }
 
 const mp = props(tmj.properties);
@@ -223,8 +257,8 @@ const shadow = { color: color(mp.sombra_color, '#1c2440'), opacity: Number(mp.so
 const fondo = mp.fondo ? color(mp.fondo, '') : undefined;
 const night = { color: color(mp.noche_color, '#2d3a5f'), darkness: Number(mp.noche_oscuridad ?? 1) };
 
-console.log(`${mapName}: ${MW}x${MH} casillas de ${TW} px, ${objects.length} objetos (${objects.filter((o) => o.flat).length} en el suelo), ${blocks.length} zonas de choque, spawn ${spawn.join(',')}`);
-return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, blocks, ice, exits, garlands, objects };
+console.log(`${mapName}: ${MW}x${MH} casillas de ${TW} px, ${objects.length} objetos (${objects.filter((o) => o.flat).length} en el suelo), ${blocks.length} zonas de choque, ${shadows.length} sombras sueltas, spawn ${spawn.join(',')}`);
+return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, blocks, ice, exits, garlands, shadows, objects };
 }
 
 const dir = join(ROOT, 'interiores');
@@ -251,8 +285,8 @@ const lines = [
   '  flat: boolean;',
   '  /** Images (relative to assets/mapa/), one per animation frame, and each frame\'s ms. */',
   '  frames: string[]; ms: number[];',
-  '  /** Shadow image and its top-left corner. */',
-  '  shadow?: [file: string, x: number, y: number];',
+  '  /** Shadow image, its top-left corner and its size (absent = the image\'s, scaled like the object). In a map with loose shadows only the food has it: it goes away with it. */',
+  '  shadow?: [file: string, x: number, y: number, w?: number, h?: number];',
   '  /** World y that orders it with the characters, when it is not y (tile property "orden_y"). */',
   '  sortY?: number;',
   '  /** Resized in Tiled: [x, y] scale of the image and its shadow, from the base point (absent = 1). */',
@@ -286,6 +320,8 @@ const lines = [
   '  exits: { rect: [number, number, number, number]; destino: string; puerta: string }[];',
   '  /** Light garlands (Tiled polylines): the points the wire hangs from; alto/orden: how they sort with the characters; curva: sag. */',
   '  garlands: { pts: [number, number][]; alto: number; orden?: number; curva?: number }[];',
+  '  /** Shadows placed one by one in Tiled (layer "sombras"): image, top-left corner and size (world px). Draw them like the objects\' shadows (same color and opacity). */',
+  '  shadows: [file: string, x: number, y: number, w: number, h: number][];',
   '  /** In the map\'s order (the reference sorts by y keeping this order on ties). */',
   '  objects: MapObject[];',
   '}',

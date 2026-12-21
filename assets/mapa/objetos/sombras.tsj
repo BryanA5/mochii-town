@@ -1,0 +1,1082 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "name": "sombras",
+ "columns": 0,
+ "grid": {
+  "orientation": "orthogonal",
+  "width": 1,
+  "height": 1
+ },
+ "margin": 0,
+ "spacing": 0,
+ "objectalignment": "topleft",
+ "tilecount": 177,
+ "tilewidth": 317,
+ "tileheight": 42,
+ "tiles": [
+  {
+   "id": 0,
+   "image": "antorcha-sombra.png",
+   "imagewidth": 22,
+   "imageheight": 8
+  },
+  {
+   "id": 1,
+   "image": "arbol-1-chico-sombra.png",
+   "imagewidth": 74,
+   "imageheight": 23
+  },
+  {
+   "id": 2,
+   "image": "arbol-1-grande-sombra.png",
+   "imagewidth": 110,
+   "imageheight": 35
+  },
+  {
+   "id": 3,
+   "image": "arbol-1-sombra.png",
+   "imagewidth": 92,
+   "imageheight": 29
+  },
+  {
+   "id": 4,
+   "image": "arbol-2-chico-sombra.png",
+   "imagewidth": 65,
+   "imageheight": 24
+  },
+  {
+   "id": 5,
+   "image": "arbol-2-grande-sombra.png",
+   "imagewidth": 96,
+   "imageheight": 36
+  },
+  {
+   "id": 6,
+   "image": "arbol-2-sombra.png",
+   "imagewidth": 81,
+   "imageheight": 30
+  },
+  {
+   "id": 7,
+   "image": "arbol-3-chico-sombra.png",
+   "imagewidth": 48,
+   "imageheight": 19
+  },
+  {
+   "id": 8,
+   "image": "arbol-3-grande-sombra.png",
+   "imagewidth": 76,
+   "imageheight": 28
+  },
+  {
+   "id": 9,
+   "image": "arbol-3-sombra.png",
+   "imagewidth": 62,
+   "imageheight": 24
+  },
+  {
+   "id": 10,
+   "image": "arbol-alto-chico-sombra.png",
+   "imagewidth": 83,
+   "imageheight": 24
+  },
+  {
+   "id": 11,
+   "image": "arbol-alto-grande-sombra.png",
+   "imagewidth": 112,
+   "imageheight": 32
+  },
+  {
+   "id": 12,
+   "image": "arbol-alto-sombra.png",
+   "imagewidth": 99,
+   "imageheight": 28
+  },
+  {
+   "id": 13,
+   "image": "arbol-ancho-chico-sombra.png",
+   "imagewidth": 107,
+   "imageheight": 31
+  },
+  {
+   "id": 14,
+   "image": "arbol-ancho-grande-sombra.png",
+   "imagewidth": 145,
+   "imageheight": 42
+  },
+  {
+   "id": 15,
+   "image": "arbol-ancho-sombra.png",
+   "imagewidth": 128,
+   "imageheight": 37
+  },
+  {
+   "id": 16,
+   "image": "arbol-flaco-sombra.png",
+   "imagewidth": 50,
+   "imageheight": 15
+  },
+  {
+   "id": 17,
+   "image": "arbol-hiedra-chico-sombra.png",
+   "imagewidth": 107,
+   "imageheight": 31
+  },
+  {
+   "id": 18,
+   "image": "arbol-hiedra-grande-sombra.png",
+   "imagewidth": 145,
+   "imageheight": 42
+  },
+  {
+   "id": 19,
+   "image": "arbol-hiedra-sombra.png",
+   "imagewidth": 128,
+   "imageheight": 37
+  },
+  {
+   "id": 20,
+   "image": "arbol-nevado-2-espejo-sombra.png",
+   "imagewidth": 128,
+   "imageheight": 31
+  },
+  {
+   "id": 21,
+   "image": "arbol-nevado-2-sombra.png",
+   "imagewidth": 128,
+   "imageheight": 31
+  },
+  {
+   "id": 22,
+   "image": "arbol-nevado-chico-espejo-sombra.png",
+   "imagewidth": 108,
+   "imageheight": 30
+  },
+  {
+   "id": 23,
+   "image": "arbol-nevado-chico-sombra.png",
+   "imagewidth": 108,
+   "imageheight": 30
+  },
+  {
+   "id": 24,
+   "image": "arbol-nevado-espejo-sombra.png",
+   "imagewidth": 126,
+   "imageheight": 35
+  },
+  {
+   "id": 25,
+   "image": "arbol-nevado-grande-espejo-sombra.png",
+   "imagewidth": 143,
+   "imageheight": 40
+  },
+  {
+   "id": 26,
+   "image": "arbol-nevado-grande-sombra.png",
+   "imagewidth": 143,
+   "imageheight": 40
+  },
+  {
+   "id": 27,
+   "image": "arbol-nevado-sombra.png",
+   "imagewidth": 126,
+   "imageheight": 35
+  },
+  {
+   "id": 28,
+   "image": "arbolito-grande-sombra.png",
+   "imagewidth": 60,
+   "imageheight": 19
+  },
+  {
+   "id": 29,
+   "image": "arbolito-joven-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 10
+  },
+  {
+   "id": 30,
+   "image": "arbolito-navidad-sombra.png",
+   "imagewidth": 35,
+   "imageheight": 10
+  },
+  {
+   "id": 31,
+   "image": "arbolito-pelado-sombra.png",
+   "imagewidth": 30,
+   "imageheight": 10
+  },
+  {
+   "id": 32,
+   "image": "arbolito-sombra.png",
+   "imagewidth": 47,
+   "imageheight": 14
+  },
+  {
+   "id": 33,
+   "image": "arbusto-1-sombra.png",
+   "imagewidth": 36,
+   "imageheight": 8
+  },
+  {
+   "id": 34,
+   "image": "arbusto-2-sombra.png",
+   "imagewidth": 29,
+   "imageheight": 8
+  },
+  {
+   "id": 35,
+   "image": "arbusto-bajo-sombra.png",
+   "imagewidth": 56,
+   "imageheight": 12
+  },
+  {
+   "id": 36,
+   "image": "arbusto-grande-sombra.png",
+   "imagewidth": 67,
+   "imageheight": 12
+  },
+  {
+   "id": 37,
+   "image": "arbusto-nevado-chico-sombra.png",
+   "imagewidth": 54,
+   "imageheight": 12
+  },
+  {
+   "id": 38,
+   "image": "arbusto-nevado-sombra.png",
+   "imagewidth": 70,
+   "imageheight": 14
+  },
+  {
+   "id": 39,
+   "image": "arbusto-redondo-sombra.png",
+   "imagewidth": 42,
+   "imageheight": 12
+  },
+  {
+   "id": 40,
+   "image": "arbusto-roseta-sombra.png",
+   "imagewidth": 48,
+   "imageheight": 12
+  },
+  {
+   "id": 41,
+   "image": "arco-piedra-sombra.png",
+   "imagewidth": 86,
+   "imageheight": 22
+  },
+  {
+   "id": 42,
+   "image": "arvejas-sombra.png",
+   "imagewidth": 17,
+   "imageheight": 8
+  },
+  {
+   "id": 43,
+   "image": "banca-sombra.png",
+   "imagewidth": 94,
+   "imageheight": 16
+  },
+  {
+   "id": 44,
+   "image": "banquito-sombra.png",
+   "imagewidth": 22,
+   "imageheight": 8
+  },
+  {
+   "id": 45,
+   "image": "barril-sombra.png",
+   "imagewidth": 26,
+   "imageheight": 8
+  },
+  {
+   "id": 46,
+   "image": "cafetera-sombra.png",
+   "imagewidth": 29,
+   "imageheight": 9
+  },
+  {
+   "id": 47,
+   "image": "cafeteria-sombra.png",
+   "imagewidth": 317,
+   "imageheight": 22
+  },
+  {
+   "id": 48,
+   "image": "canasta-sombra.png",
+   "imagewidth": 26,
+   "imageheight": 8
+  },
+  {
+   "id": 49,
+   "image": "candelabro-sombra.png",
+   "imagewidth": 23,
+   "imageheight": 8
+  },
+  {
+   "id": 50,
+   "image": "caramelo-palo-sombra.png",
+   "imagewidth": 18,
+   "imageheight": 8
+  },
+  {
+   "id": 51,
+   "image": "cartel-sombra.png",
+   "imagewidth": 30,
+   "imageheight": 8
+  },
+  {
+   "id": 52,
+   "image": "cerca-corta-sombra.png",
+   "imagewidth": 42,
+   "imageheight": 5
+  },
+  {
+   "id": 53,
+   "image": "cerca-rota-sombra.png",
+   "imagewidth": 110,
+   "imageheight": 5
+  },
+  {
+   "id": 54,
+   "image": "cerca-sombra.png",
+   "imagewidth": 110,
+   "imageheight": 5
+  },
+  {
+   "id": 55,
+   "image": "cesta-pan-sombra.png",
+   "imagewidth": 29,
+   "imageheight": 9
+  },
+  {
+   "id": 56,
+   "image": "cocina-hornillas-sombra.png",
+   "imagewidth": 57,
+   "imageheight": 15
+  },
+  {
+   "id": 57,
+   "image": "cojin-amarillo-sombra.png",
+   "imagewidth": 39,
+   "imageheight": 11
+  },
+  {
+   "id": 58,
+   "image": "cojin-azul-sombra.png",
+   "imagewidth": 39,
+   "imageheight": 11
+  },
+  {
+   "id": 59,
+   "image": "cojin-celeste-sombra.png",
+   "imagewidth": 39,
+   "imageheight": 11
+  },
+  {
+   "id": 60,
+   "image": "cojin-morado-sombra.png",
+   "imagewidth": 39,
+   "imageheight": 11
+  },
+  {
+   "id": 61,
+   "image": "cojin-rojo-sombra.png",
+   "imagewidth": 39,
+   "imageheight": 11
+  },
+  {
+   "id": 62,
+   "image": "cojin-verde-sombra.png",
+   "imagewidth": 39,
+   "imageheight": 11
+  },
+  {
+   "id": 63,
+   "image": "colina-diagonal-baja-1-sombra.png",
+   "imagewidth": 8,
+   "imageheight": 19
+  },
+  {
+   "id": 64,
+   "image": "colina-diagonal-baja-2-sombra.png",
+   "imagewidth": 8,
+   "imageheight": 19
+  },
+  {
+   "id": 65,
+   "image": "colina-diagonal-baja-3-sombra.png",
+   "imagewidth": 8,
+   "imageheight": 19
+  },
+  {
+   "id": 66,
+   "image": "colina-diagonal-baja-4-sombra.png",
+   "imagewidth": 8,
+   "imageheight": 19
+  },
+  {
+   "id": 67,
+   "image": "colina-diagonal-sube-1-sombra.png",
+   "imagewidth": 8,
+   "imageheight": 19
+  },
+  {
+   "id": 68,
+   "image": "colina-diagonal-sube-2-sombra.png",
+   "imagewidth": 8,
+   "imageheight": 19
+  },
+  {
+   "id": 69,
+   "image": "colina-diagonal-sube-3-sombra.png",
+   "imagewidth": 8,
+   "imageheight": 19
+  },
+  {
+   "id": 70,
+   "image": "colina-diagonal-sube-4-sombra.png",
+   "imagewidth": 8,
+   "imageheight": 19
+  },
+  {
+   "id": 71,
+   "image": "colina-pared-1-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 12
+  },
+  {
+   "id": 72,
+   "image": "colina-pared-2-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 12
+  },
+  {
+   "id": 73,
+   "image": "colina-pared-3-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 12
+  },
+  {
+   "id": 74,
+   "image": "colina-pared-fin-der-sombra.png",
+   "imagewidth": 28,
+   "imageheight": 12
+  },
+  {
+   "id": 75,
+   "image": "colina-pared-fin-izq-sombra.png",
+   "imagewidth": 28,
+   "imageheight": 12
+  },
+  {
+   "id": 76,
+   "image": "encimera-sombra.png",
+   "imagewidth": 64,
+   "imageheight": 17
+  },
+  {
+   "id": 77,
+   "image": "farol-doble-sombra.png",
+   "imagewidth": 72,
+   "imageheight": 14
+  },
+  {
+   "id": 78,
+   "image": "farol-redondo-ambar-sombra.png",
+   "imagewidth": 17,
+   "imageheight": 8
+  },
+  {
+   "id": 79,
+   "image": "farol-redondo-azul-sombra.png",
+   "imagewidth": 17,
+   "imageheight": 8
+  },
+  {
+   "id": 80,
+   "image": "farol-redondo-celeste-sombra.png",
+   "imagewidth": 17,
+   "imageheight": 8
+  },
+  {
+   "id": 81,
+   "image": "farol-redondo-morado-sombra.png",
+   "imagewidth": 17,
+   "imageheight": 8
+  },
+  {
+   "id": 82,
+   "image": "farol-redondo-rosa-sombra.png",
+   "imagewidth": 17,
+   "imageheight": 8
+  },
+  {
+   "id": 83,
+   "image": "farol-redondo-verde-sombra.png",
+   "imagewidth": 17,
+   "imageheight": 8
+  },
+  {
+   "id": 84,
+   "image": "farol-sombra.png",
+   "imagewidth": 44,
+   "imageheight": 14
+  },
+  {
+   "id": 85,
+   "image": "farolito-ambar-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 86,
+   "image": "farolito-azul-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 87,
+   "image": "farolito-celeste-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 88,
+   "image": "farolito-morado-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 89,
+   "image": "farolito-rosa-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 90,
+   "image": "farolito-sombra.png",
+   "imagewidth": 28,
+   "imageheight": 10
+  },
+  {
+   "id": 91,
+   "image": "farolito-verde-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 92,
+   "image": "flor-pascua-sombra.png",
+   "imagewidth": 33,
+   "imageheight": 10
+  },
+  {
+   "id": 93,
+   "image": "fregadero-sombra.png",
+   "imagewidth": 66,
+   "imageheight": 17
+  },
+  {
+   "id": 94,
+   "image": "horno-piedra-sombra.png",
+   "imagewidth": 80,
+   "imageheight": 20
+  },
+  {
+   "id": 95,
+   "image": "lena-sombra.png",
+   "imagewidth": 35,
+   "imageheight": 10
+  },
+  {
+   "id": 96,
+   "image": "manzana-sombra.png",
+   "imagewidth": 15,
+   "imageheight": 8
+  },
+  {
+   "id": 97,
+   "image": "matita-sombra.png",
+   "imagewidth": 31,
+   "imageheight": 10
+  },
+  {
+   "id": 98,
+   "image": "matorral-sombra.png",
+   "imagewidth": 35,
+   "imageheight": 10
+  },
+  {
+   "id": 99,
+   "image": "mesa-cocina-sombra.png",
+   "imagewidth": 142,
+   "imageheight": 34
+  },
+  {
+   "id": 100,
+   "image": "mesa-ovalada-sombra.png",
+   "imagewidth": 44,
+   "imageheight": 12
+  },
+  {
+   "id": 101,
+   "image": "mesa-redonda-mantel-sombra.png",
+   "imagewidth": 61,
+   "imageheight": 16
+  },
+  {
+   "id": 102,
+   "image": "mesa-redonda-sombra.png",
+   "imagewidth": 61,
+   "imageheight": 16
+  },
+  {
+   "id": 103,
+   "image": "molinillo-sombra.png",
+   "imagewidth": 15,
+   "imageheight": 8
+  },
+  {
+   "id": 104,
+   "image": "mostrador-sombra.png",
+   "imagewidth": 158,
+   "imageheight": 38
+  },
+  {
+   "id": 105,
+   "image": "muneco-nieve-sombra.png",
+   "imagewidth": 38,
+   "imageheight": 10
+  },
+  {
+   "id": 106,
+   "image": "naranja-sombra.png",
+   "imagewidth": 16,
+   "imageheight": 8
+  },
+  {
+   "id": 107,
+   "image": "palta-sombra.png",
+   "imagewidth": 15,
+   "imageheight": 8
+  },
+  {
+   "id": 108,
+   "image": "pan-sombra.png",
+   "imagewidth": 22,
+   "imageheight": 8
+  },
+  {
+   "id": 109,
+   "image": "pastel-entero-sombra.png",
+   "imagewidth": 24,
+   "imageheight": 8
+  },
+  {
+   "id": 110,
+   "image": "pastel-sombra.png",
+   "imagewidth": 14,
+   "imageheight": 8
+  },
+  {
+   "id": 111,
+   "image": "pera-sombra.png",
+   "imagewidth": 18,
+   "imageheight": 8
+  },
+  {
+   "id": 112,
+   "image": "piedras-nevadas-sombra.png",
+   "imagewidth": 50,
+   "imageheight": 12
+  },
+  {
+   "id": 113,
+   "image": "piedrita-2-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 114,
+   "image": "piedrita-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 115,
+   "image": "pino-1-chico-sombra.png",
+   "imagewidth": 43,
+   "imageheight": 24
+  },
+  {
+   "id": 116,
+   "image": "pino-1-grande-sombra.png",
+   "imagewidth": 66,
+   "imageheight": 38
+  },
+  {
+   "id": 117,
+   "image": "pino-1-sombra.png",
+   "imagewidth": 56,
+   "imageheight": 31
+  },
+  {
+   "id": 118,
+   "image": "pino-2-chico-sombra.png",
+   "imagewidth": 39,
+   "imageheight": 21
+  },
+  {
+   "id": 119,
+   "image": "pino-2-grande-sombra.png",
+   "imagewidth": 60,
+   "imageheight": 32
+  },
+  {
+   "id": 120,
+   "image": "pino-2-sombra.png",
+   "imagewidth": 46,
+   "imageheight": 26
+  },
+  {
+   "id": 121,
+   "image": "pino-alto-sombra.png",
+   "imagewidth": 136,
+   "imageheight": 38
+  },
+  {
+   "id": 122,
+   "image": "pino-chico-sombra.png",
+   "imagewidth": 22,
+   "imageheight": 12
+  },
+  {
+   "id": 123,
+   "image": "pino-grande-sombra.png",
+   "imagewidth": 148,
+   "imageheight": 42
+  },
+  {
+   "id": 124,
+   "image": "pino-mediano-sombra.png",
+   "imagewidth": 107,
+   "imageheight": 30
+  },
+  {
+   "id": 125,
+   "image": "pino-navidad-sombra.png",
+   "imagewidth": 56,
+   "imageheight": 32
+  },
+  {
+   "id": 126,
+   "image": "pino-nevado-chico-espejo-sombra.png",
+   "imagewidth": 110,
+   "imageheight": 29
+  },
+  {
+   "id": 127,
+   "image": "pino-nevado-chico-sombra.png",
+   "imagewidth": 110,
+   "imageheight": 29
+  },
+  {
+   "id": 128,
+   "image": "pino-nevado-espejo-sombra.png",
+   "imagewidth": 128,
+   "imageheight": 34
+  },
+  {
+   "id": 129,
+   "image": "pino-nevado-grande-espejo-sombra.png",
+   "imagewidth": 146,
+   "imageheight": 39
+  },
+  {
+   "id": 130,
+   "image": "pino-nevado-grande-sombra.png",
+   "imagewidth": 146,
+   "imageheight": 39
+  },
+  {
+   "id": 131,
+   "image": "pino-nevado-sombra.png",
+   "imagewidth": 128,
+   "imageheight": 34
+  },
+  {
+   "id": 132,
+   "image": "pino-sombra.png",
+   "imagewidth": 123,
+   "imageheight": 35
+  },
+  {
+   "id": 133,
+   "image": "planta-corazon-sombra.png",
+   "imagewidth": 31,
+   "imageheight": 10
+  },
+  {
+   "id": 134,
+   "image": "planta-hojas-sombra.png",
+   "imagewidth": 59,
+   "imageheight": 12
+  },
+  {
+   "id": 135,
+   "image": "planta-maceta-sombra.png",
+   "imagewidth": 43,
+   "imageheight": 12
+  },
+  {
+   "id": 136,
+   "image": "platano-sombra.png",
+   "imagewidth": 21,
+   "imageheight": 8
+  },
+  {
+   "id": 137,
+   "image": "poste-2faroles-celeste-sombra.png",
+   "imagewidth": 70,
+   "imageheight": 18
+  },
+  {
+   "id": 138,
+   "image": "poste-2faroles-morado-sombra.png",
+   "imagewidth": 70,
+   "imageheight": 18
+  },
+  {
+   "id": 139,
+   "image": "poste-caramelo-sombra.png",
+   "imagewidth": 24,
+   "imageheight": 10
+  },
+  {
+   "id": 140,
+   "image": "poste-farol-celeste-sombra.png",
+   "imagewidth": 51,
+   "imageheight": 14
+  },
+  {
+   "id": 141,
+   "image": "poste-farol-morado-sombra.png",
+   "imagewidth": 51,
+   "imageheight": 14
+  },
+  {
+   "id": 142,
+   "image": "pretzel-sombra.png",
+   "imagewidth": 18,
+   "imageheight": 8
+  },
+  {
+   "id": 143,
+   "image": "puf-rojo-sombra.png",
+   "imagewidth": 33,
+   "imageheight": 10
+  },
+  {
+   "id": 144,
+   "image": "puf-verde-sombra.png",
+   "imagewidth": 27,
+   "imageheight": 9
+  },
+  {
+   "id": 145,
+   "image": "rama-blanca-sombra.png",
+   "imagewidth": 28,
+   "imageheight": 9
+  },
+  {
+   "id": 146,
+   "image": "regalo-1-b-sombra.png",
+   "imagewidth": 23,
+   "imageheight": 8
+  },
+  {
+   "id": 147,
+   "image": "regalo-1-c-sombra.png",
+   "imagewidth": 23,
+   "imageheight": 8
+  },
+  {
+   "id": 148,
+   "image": "regalo-1-sombra.png",
+   "imagewidth": 23,
+   "imageheight": 8
+  },
+  {
+   "id": 149,
+   "image": "regalo-2-b-sombra.png",
+   "imagewidth": 28,
+   "imageheight": 9
+  },
+  {
+   "id": 150,
+   "image": "regalo-2-c-sombra.png",
+   "imagewidth": 28,
+   "imageheight": 9
+  },
+  {
+   "id": 151,
+   "image": "regalo-2-sombra.png",
+   "imagewidth": 28,
+   "imageheight": 9
+  },
+  {
+   "id": 152,
+   "image": "regalo-3-b-sombra.png",
+   "imagewidth": 27,
+   "imageheight": 9
+  },
+  {
+   "id": 153,
+   "image": "regalo-3-c-sombra.png",
+   "imagewidth": 27,
+   "imageheight": 9
+  },
+  {
+   "id": 154,
+   "image": "regalo-3-sombra.png",
+   "imagewidth": 27,
+   "imageheight": 9
+  },
+  {
+   "id": 155,
+   "image": "reservado-der-sombra.png",
+   "imagewidth": 34,
+   "imageheight": 10
+  },
+  {
+   "id": 156,
+   "image": "reservado-izq-sombra.png",
+   "imagewidth": 34,
+   "imageheight": 10
+  },
+  {
+   "id": 157,
+   "image": "roca-hiedra-sombra.png",
+   "imagewidth": 50,
+   "imageheight": 12
+  },
+  {
+   "id": 158,
+   "image": "roca-musgo-alta-sombra.png",
+   "imagewidth": 46,
+   "imageheight": 12
+  },
+  {
+   "id": 159,
+   "image": "roca-musgo-sombra.png",
+   "imagewidth": 46,
+   "imageheight": 12
+  },
+  {
+   "id": 160,
+   "image": "roca-nevada-chica-sombra.png",
+   "imagewidth": 61,
+   "imageheight": 12
+  },
+  {
+   "id": 161,
+   "image": "roca-nevada-sombra.png",
+   "imagewidth": 83,
+   "imageheight": 14
+  },
+  {
+   "id": 162,
+   "image": "rocas-grandes-sombra.png",
+   "imagewidth": 65,
+   "imageheight": 12
+  },
+  {
+   "id": 163,
+   "image": "rocas-sombra.png",
+   "imagewidth": 46,
+   "imageheight": 12
+  },
+  {
+   "id": 164,
+   "image": "saco-harina-sombra.png",
+   "imagewidth": 24,
+   "imageheight": 8
+  },
+  {
+   "id": 165,
+   "image": "sandia-sombra.png",
+   "imagewidth": 34,
+   "imageheight": 10
+  },
+  {
+   "id": 166,
+   "image": "sandia-tajada-sombra.png",
+   "imagewidth": 16,
+   "imageheight": 8
+  },
+  {
+   "id": 167,
+   "image": "sofa-rojo-lado-sombra.png",
+   "imagewidth": 49,
+   "imageheight": 13
+  },
+  {
+   "id": 168,
+   "image": "sofa-rojo-sombra.png",
+   "imagewidth": 101,
+   "imageheight": 25
+  },
+  {
+   "id": 169,
+   "image": "tocon-sombra.png",
+   "imagewidth": 50,
+   "imageheight": 14
+  },
+  {
+   "id": 170,
+   "image": "trineo-espejo-sombra.png",
+   "imagewidth": 73,
+   "imageheight": 16
+  },
+  {
+   "id": 171,
+   "image": "trineo-sombra.png",
+   "imagewidth": 73,
+   "imageheight": 16
+  },
+  {
+   "id": 172,
+   "image": "tronco-caido-sombra.png",
+   "imagewidth": 96,
+   "imageheight": 14
+  },
+  {
+   "id": 173,
+   "image": "tronco-hueco-sombra.png",
+   "imagewidth": 40,
+   "imageheight": 16
+  },
+  {
+   "id": 174,
+   "image": "uvas-sombra.png",
+   "imagewidth": 16,
+   "imageheight": 8
+  },
+  {
+   "id": 175,
+   "image": "vitrina-pasteles-sombra.png",
+   "imagewidth": 96,
+   "imageheight": 24
+  },
+  {
+   "id": 176,
+   "image": "zanahoria-sombra.png",
+   "imagewidth": 23,
+   "imageheight": 8
+  }
+ ]
+}

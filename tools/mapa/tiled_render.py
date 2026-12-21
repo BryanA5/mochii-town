@@ -60,8 +60,24 @@ def main(root, out, debug=False, noche=False, char=None, mapa='mapa.tmj'):
     sprites = []
     rects = []
     lights = []
+    capa_sombras = any(L['type'] == 'objectgroup' and L['name'] == 'sombras' for L in tmj['layers'])
     for L in tmj['layers']:
         if L['type'] != 'objectgroup':
+            continue
+        if L['name'] == 'choques':          # rectangulos de choque extra dibujados en Tiled
+            for o in L['objects']:
+                if 'gid' not in o and o.get('width') and o.get('height') and not o.get('polyline'):
+                    rects.append((o['x'], o['y'], o['width'], o['height']))
+            continue
+        if L['name'] == 'sombras':          # sombras sueltas (por su esquina de arriba a la izquierda)
+            for o in L['objects']:
+                if 'gid' not in o:
+                    continue
+                d, lid = find(o['gid'] & 0x0fffffff)
+                s = Image.open(os.path.join(d['_dir'], tileinfo(d, lid)['image'])).convert('RGBA')
+                s = s.resize((max(1, round(o.get('width') or s.width)), max(1, round(o.get('height') or s.height))), Image.NEAREST)
+                a = np.array(s); a[..., 3] = (a[..., 3] > 0) * 255
+                shadows.paste(Image.fromarray(a), (round(o['x']), round(o['y'])), Image.fromarray(a))
             continue
         for o in L['objects']:
             if 'gid' not in o:
@@ -71,7 +87,7 @@ def main(root, out, debug=False, noche=False, char=None, mapa='mapa.tmj'):
             img = Image.open(os.path.join(d['_dir'], t['image'])).convert('RGBA')
             tp = {p['name']: p['value'] for p in t.get('properties', [])}
             x0, y0 = round(o['x'] - img.width / 2), round(o['y'] - img.height)   # alineacion 'bottom'
-            if 'sombra' in tp:
+            if 'sombra' in tp and not capa_sombras:
                 s = Image.open(os.path.join(d['_dir'], tp['sombra'])).convert('RGBA')
                 a = np.array(s); a[..., 3] = (a[..., 3] > 0) * 255
                 sxp, syp = round(o['x'] + tp['sombra_x']), round(o['y'] + tp['sombra_y'])

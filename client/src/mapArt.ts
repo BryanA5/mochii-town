@@ -72,7 +72,7 @@ export const SURF_STEP = 1, SURF_COVERED = 2;
 /** A food's shadow in the shadow color (not over flat decorations, like the shadows layer). */
 function foodShadow(im: HTMLImageElement, o: MapObject, flats: Uint8ClampedArray, W: number, rgb: number[], a: number): [HTMLCanvasElement, number, number] {
   const [sx, sy] = scaleOf(o);
-  const w = Math.max(1, Math.round(im.width * sx)), hh = Math.max(1, Math.round(im.height * sy));
+  const w = Math.max(1, o.shadow![3] ?? Math.round(im.width * sx)), hh = Math.max(1, o.shadow![4] ?? Math.round(im.height * sy));
   const c = document.createElement('canvas');
   c.width = w; c.height = hh;
   const x = c.getContext('2d')!;
@@ -105,10 +105,11 @@ export function loadMap(name: string): Promise<MapArt> {
 
 async function build(name: string): Promise<MapArt> {
   const {
-    objects: MAP_OBJECTS, garlands: GARLANDS, ground: GROUND, groundImage: GROUND_IMAGE, groundColumns: GROUND_COLUMNS, shadow: SHADOW, cols: MAP_COLS, rows: MAP_ROWS,
+    objects: MAP_OBJECTS, garlands: GARLANDS, ground: GROUND, groundImage: GROUND_IMAGE, groundColumns: GROUND_COLUMNS, shadow: SHADOW, shadows: LOOSE_SHADOWS, cols: MAP_COLS, rows: MAP_ROWS,
   } = MAPS[name];
   const files = new Set<string>([GROUND_IMAGE]);
   for (const o of MAP_OBJECTS) { o.frames.forEach((f) => files.add(f)); if (o.shadow) files.add(o.shadow[0]); }
+  for (const [file] of LOOSE_SHADOWS) files.add(file);
   const img = new Map<string, HTMLImageElement>();
   await Promise.all([...files].map(async (f) => img.set(f, await loadImage(f))));
 
@@ -150,6 +151,7 @@ async function build(name: string): Promise<MapArt> {
     const im = img.get(o.shadow[0])!, [sx, sy] = scaleOf(o);
     s.drawImage(im, o.shadow[1], o.shadow[2], im.width * sx, im.height * sy);
   }
+  for (const [file, x, y, w, h] of LOOSE_SHADOWS) s.drawImage(img.get(file)!, x, y, w, h);
   const sd = s.getImageData(0, 0, W, H);
   const src = [1, 3, 5].map((k) => parseInt(SHADOW.color.slice(k, k + 2), 16));
   const sa = Math.floor(SHADOW.opacity * 255);

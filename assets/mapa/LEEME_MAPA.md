@@ -187,8 +187,23 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
     - `arco-piedra`: el paso entre salón y cocina, sin choque.
   - Para poner sobre mesas y mostradores: `taza-cafe`, `tetera`, `cafetera`, `pastel-entero`, `cupcakes`, `cesta-pan`, `galletas`, `molinillo`. La comida que se recoge (`pan`, `pastel`, `manzana`…) también se puede poner encima.
   - Mesas, mostrador, vitrina, encimeras y sofás tienen `orden_y`. Lo que pongas encima, con la base sobre la cubierta, se dibuja delante.
-- **Scripts:** `python tools/mapa/cafeteria/hacer.py` rehace todo esto: tileset del interior, muebles, fachada e interior amueblado. Ver la explicación al inicio de `hacer.py`. La fachada ya está puesta en `mapa.tmj`; `--mapa` la vuelve a poner.
+- **Muebles redibujados:** los PNG de `objetos_referencia/cafeteria_referencia/` reemplazan a los generados. Así quedan: `sofa-rojo`, `sofa-rojo-lado`, `mesa-redonda`, `mesa-ovalada`, `puf-rojo`, `horno-piedra`, `fregadero`, `encimera`, `mesa-cocina`, `planta-maceta`, `flor-pascua`, `florero-rosas` y uno nuevo, `planta-corazon`. Qué archivo es cada uno y a qué tamaño queda está en `tools/mapa/cafeteria/referencias.py` (lista REFS).
+- **Scripts:** `python tools/mapa/cafeteria/hacer.py` rehace los muebles (los redibujados encima) y ajusta el tamaño de sus copias en los mapas. `--todo` también rehace el tileset del interior, la fachada e `interiores/cafeteria.tmj`, y pierde lo que cambiaste a mano en ese interior.
 - `python tools/mapa/tiled_render.py assets/mapa salida.png --mapa interiores/cafeteria.tmj` dibuja el interior. `interiores/vista_previa_cafeteria.png` es esa vista.
+
+## Choques y sombras en Tiled
+- **Ver los choques de cada objeto:** en Tiled, menú Ver > "Mostrar formas de colisión de las casillas" (View > Show Tile Collision Shapes). Se dibujan encima de cada objeto del mapa.
+- **Corregir el choque de un tipo de objeto (todas sus copias):**
+  1. Abre `objetos/objetos.tsj` (pestaña del tileset > botón Editar tileset) y elige el objeto.
+  2. Abre el Editor de colisiones (Ver > Editor de colisiones de casillas).
+  3. Mueve, cambia de tamaño, agrega o borra los rectángulos. Ponles el nombre `choque`. Guarda.
+- **Un choque extra en un lugar del mapa:** dibuja un rectángulo (tecla R) en la capa `choques`. Sirve para cualquier cosa: un muro invisible, tapar un hueco, etc. Los choques propios de los objetos siguen igual.
+- **Sombras:** ahora cada sombra es un objeto suelto en la capa `sombras`, debajo de todo.
+  - Se pueden mover, estirar (cambiar ancho y alto), borrar o copiar.
+  - Las nuevas se ponen desde el tileset `sombras` (`objetos/sombras.tsj`, todas las `*-sombra.png`); se colocan por su esquina de arriba a la izquierda.
+  - La capa se ve semitransparente en Tiled; en el juego usa el color y la opacidad del mapa (`sombra_color`, `sombra_opacidad`).
+  - En un mapa con capa `sombras` la propiedad `sombra` de las casillas ya no se usa. Si pones un objeto nuevo, ponle su sombra a mano.
+  - `python tools/mapa/sombras_a_capa.py <mapa.tmj>` pasa las sombras de un mapa que todavía no tenga la capa. Ya se hizo para `mapa.tmj` e `interiores/cafeteria.tmj`.
 
 ## Guirnaldas de luces (capa `guirnaldas`)
 - Cada guirnalda es una **polilínea** de Tiled (herramienta "Insertar polilínea", tecla L) en la capa `guirnaldas`. El cable cuelga entre cada dos puntos y lleva focos que cambian de color, cada uno con su luz.
