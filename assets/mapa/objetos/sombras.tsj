@@ -12,7 +12,7 @@
  "margin": 0,
  "spacing": 0,
  "objectalignment": "topleft",
- "tilecount": 178,
+ "tilecount": 179,
  "tilewidth": 317,
  "tileheight": 42,
  "tiles": [
@@ -1083,6 +1083,12 @@
    "image": "instrumentos-apilados-sombra.png",
    "imagewidth": 81,
    "imageheight": 21
+  },
+  {
+   "id": 178,
+   "image": "guitarra-sombra.png",
+   "imagewidth": 14,
+   "imageheight": 5
   }
  ]
 }

@@ -5,7 +5,7 @@
  "name": "objetos",
  "tilewidth": 337,
  "tileheight": 261,
- "tilecount": 206,
+ "tilecount": 207,
  "columns": 0,
  "margin": 0,
  "spacing": 0,
@@ -10106,6 +10106,66 @@
       "y": 64,
       "width": 68,
       "height": 18,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 206,
+   "image": "guitarra.png",
+   "imagewidth": 16,
+   "imageheight": 41,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "guitarra"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "guitarra-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -7.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -3
+    },
+    {
+     "name": "instrumento",
+     "type": "string",
+     "value": "guitarra"
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 2,
+      "y": 35,
+      "width": 12,
+      "height": 6,
       "rotation": 0,
       "visible": true
      }

@@ -15503,14 +15503,14 @@
      "visible": true
     },
     {
-     "id": 2202,
-     "gid": 1177,
+     "id": 2204,
+     "gid": 1178,
      "name": "",
      "type": "",
-     "x": 1542,
-     "y": 777,
-     "width": 81,
-     "height": 21,
+     "x": 1573,
+     "y": 793,
+     "width": 14,
+     "height": 5,
      "rotation": 0,
      "visible": true
     }
@@ -29131,14 +29131,14 @@
      "visible": true
     },
     {
-     "id": 2200,
-     "gid": 294,
-     "name": "instrumentos",
+     "id": 2203,
+     "gid": 295,
+     "name": "guitarra",
      "type": "",
      "x": 1580,
      "y": 796,
-     "width": 84,
-     "height": 82,
+     "width": 16,
+     "height": 41,
      "rotation": 0,
      "visible": true
     }
@@ -31571,7 +31571,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 2203,
+ "nextobjectid": 2205,
  "orientation": "orthogonal",
  "properties": [
   {

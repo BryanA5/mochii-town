@@ -206,10 +206,10 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
   - `python tools/mapa/sombras_a_capa.py <mapa.tmj>` pasa las sombras de un mapa que todavía no tenga la capa. Ya se hizo para `mapa.tmj` e `interiores/cafeteria.tmj`.
 
 ## Instrumentos (minijuego de música)
-- `instrumentos-apilados`: un montón de guitarras, violín, mandolina y batería (84x82, reducido del dibujo original, que quedó en `objetos_referencia/instrumentos-apilados.png`).
-- Está en el mapa al costado del camino, a la derecha de la cafetería (base en 1580, 796).
-- Su casilla tiene la propiedad `instrumento` = `guitarra`: al hacerle clic (o tocarlo) el jugador toma una guitarra y aparece el teclado de notas.
-- Los sonidos están en `assets/efectos/sonidos/guitarra/<nota><octava>.wav`: do, re, mi, fa, sol, la, si en las octavas 3 (graves), 4 y 5 (agudas). Los hace `python tools/notas_guitarra.py assets/efectos/sonidos/guitarra`.
+- `guitarra`: la misma guitarra que sostiene el jugador, parada en el suelo (16x41). Está a la derecha de la cafetería, donde antes estaba el montón de instrumentos (base en 1580, 796).
+- Su casilla tiene la propiedad `instrumento` = `guitarra`: al hacerle clic (o tocarla) el jugador toma una guitarra y aparece el teclado de notas.
+- `instrumentos-apilados` sigue en el tileset, pero ya no está en el mapa. El dibujo original está en `objetos_referencia/`.
+- Sonidos: `assets/efectos/sonidos/guitarra/<nota><octava>.wav`, un toque corto de cuerda (0.9 s). Las notas son do, re, mi, fa, sol, la, si en las octavas 3 (graves), 4 y 5 (agudas). Los hace `python tools/notas_guitarra.py assets/efectos/sonidos/guitarra`.
 
 ## Guirnaldas de luces (capa `guirnaldas`)
 - Cada guirnalda es una **polilínea** de Tiled (herramienta "Insertar polilínea", tecla L) en la capa `guirnaldas`. El cable cuelga entre cada dos puntos y lleva focos que cambian de color, cada uno con su luz.
