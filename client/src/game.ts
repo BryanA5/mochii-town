@@ -16,7 +16,8 @@ import { MAPS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
 import { MAIN_MAP, isMap, worldOf, type Door } from '../../shared/src/world.ts';
 import { SnowFx, SNOWBALL, AIM_CURSOR, LIFT, snowballButtonUrl, skatePose, drawSkateShadow, drawBlades, drawHeldSnowball, handPoint, throwMode, throwPose, releasePose, playSfx, setSfxVolume, volumeAt, THROW_BACK_MS, type Throwing } from './winter.ts';
-import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, type ClientMsg, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
+import { loadNotes, noteOfKey, notePanel, playNote, playPose, strum, wakeNotes, type Strum } from './guitar.ts';
+import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, isInstrument, type ClientMsg, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
 import type { Character } from './store.ts';
 
@@ -24,7 +25,7 @@ import type { Character } from './store.ts';
 interface Bubble { text: string; w: boolean; until: number }
 /** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
 /** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
-interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; throwing?: Throwing | null }
+interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; throwing?: Throwing | null; strum?: Strum }
 /** Each message stays over the head this long; at most this many are stacked. */
 const BUBBLE_MS = 10000, BUBBLE_MAX = 3, BUBBLE_FADE = 600;
 /** Adds a message to a player's stack (the oldest goes when there are already 3). */
@@ -198,7 +199,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     /** food: what the hand holds. sleep: /zzz. eating: the eating animation playing (ate: the food is already gone). */
     food: null as string | null, sleep: false, eating: null as Eating | null, ate: false,
     /** Skating: the velocity (px/s), which builds up and glides. throwing: a snowball throw playing. */
-    svx: 0, svy: 0, throwing: null as Throwing | null };
+    svx: 0, svy: 0, throwing: null as Throwing | null,
+    /** The last strum of the guitar. */
+    strum: undefined as Strum | undefined };
   let snowFx = new SnowFx();
   /** This map's food taken by someone (index in its objects): hidden until it comes back. */
   const foodGone = new Set<number>();
@@ -408,14 +411,14 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     self.eating = { start: now, mode, food: self.food }; self.ate = false;
     send({ t: 'eat' });
   }
-  /** Clicking food on the map: near enough, the server gives it to you (and hides it for everyone). */
-  function foodAt(clientX: number, clientY: number): number | null {
+  /** Clicking food or an instrument on the map: near enough, the server gives it to you (food: and hides it for everyone). */
+  function foodAt(clientX: number, clientY: number, only?: 'instrument'): number | null {
     if (!map) return null;
     const r = canvas.getBoundingClientRect();
     const wx = cam.x + ((clientX - r.left) * dpr) / scale, wy = cam.y + ((clientY - r.top) * dpr) / scale;
     for (const sp of map.sprites) {
       const o = sp.o;
-      if (!o.food) continue;
+      if (o.instrument ? o.instrument === self.food : !o.food || only) continue;
       const i = FOOD_INDEX.get(o);
       if (i === undefined || foodGone.has(i)) continue;
       const im = spriteFrame(sp, performance.now());
@@ -426,9 +429,31 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   function takeFood(i: number) {
     const o = world.objects[i];
-    if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast('Acércate más para recogerla', 1500); return; }
+    if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast(`Acércate más para ${o.instrument ? 'tomarla' : 'recogerla'}`, 1500); return; }
     send({ t: 'take', i });
   }
+
+  // ---------------- the guitar: with it in the hands and standing still, sitting or lying, the panel of notes
+  /** Puts the guitar away. */
+  function storeGuitar() {
+    if (!isInstrument(self.food)) return;
+    self.food = null;
+    send({ t: 'drop' });
+    notes.show(false, 0);
+    renderActions(); social.renderCard();
+  }
+  function play(n: string) {
+    if (!notes.isOpen()) return;
+    setSleep(false);
+    self.strum = strum(self.strum, performance.now());
+    notes.press(n);
+    void playNote(n);
+    send({ t: 'note', n });
+  }
+  const notes = notePanel(play, storeGuitar);
+  /** The guitar's pose of someone holding it, or null: walking, or getting up or down, it is out of sight. */
+  const guitarPose = (w: { food?: string | null; strum?: Strum }, anim: Anim, an: Animator, moving: boolean, now: number) =>
+    !isInstrument(w.food) || an.busy(now) || (anim === 'idle' && moving) ? null : playPose(anim, w.strum, now);
 
   /** H turns the head to the other side (standing, sitting or lying). */
   const turnHead = () => { self.hf = !self.hf; renderActions(); };
@@ -595,7 +620,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const joyKnob = h('div.joyknob', {});
   const joyEl = h('div.joy.hidden', {}, joyKnob);
   root.append(h('div.game', {},
-    canvas, hud, fade, joyEl, status, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, chatbar,
+    canvas, hud, fade, joyEl, status, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, notes.el, chatbar,
     logBtn,
     h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
   ));
@@ -765,6 +790,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     } else if (m.t === 'held') {
       if (m.id === myId) { self.food = m.food; if (m.food) self.eating = null; aimCursor(); renderActions(); social.renderCard(); }
       else { const p = others.get(m.id); if (p) { p.food = m.food; if (m.food) p.eating = null; } }
+    } else if (m.t === 'note') {
+      const p = others.get(m.id);
+      if (p) { p.strum = strum(p.strum, performance.now()); void playNote(m.n, volumeAt(Math.hypot(p.rx - self.x, p.ry - self.y))); }
     } else if (m.t === 'throw') {
       const p = others.get(m.id);
       if (p) { p.food = null; p.eating = null; p.throwing = { start: performance.now(), mode: throwMode(p.anim), tx: m.x, ty: m.y, launched: false }; p.animator.face = m.x < p.rx ? -1 : 1; }
@@ -878,6 +906,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const k = e.key.toLowerCase();
     if (e.type === 'keydown') {
       if (k === 'enter') { openChat(); e.preventDefault(); return; }
+      // the panel of notes takes its keys (they don't move, zoom...)
+      const n = notes.isOpen() ? noteOfKey(e) : null;
+      if (n) { e.preventDefault(); if (!e.repeat) play(n); return; }
       if (k === 'x' && !e.repeat) poseDown();
       if (k === 'c' && !e.repeat) poseUp();
       if (k === 'h' && !e.repeat) turnHead();
@@ -886,7 +917,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (k === 'p') setZoom(zoom + 1);
       if (k === 'o') setZoom(zoom - 1);
       if (k === 'f4') { setSeeThrough(!seeThrough); toast(seeThrough ? 'Ver a través de los obstáculos: sí' : 'Ver a través de los obstáculos: no', 1500); e.preventDefault(); }
-      if (k === 'escape') { popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); exBar.close(); social.toggleFriends(false); social.select(null); }
+      if (k === 'escape') {
+        // with a menu open, Esc closes it; otherwise it puts the guitar away
+        if ([popup, swapPanel, gearMenu, social.fpanel].every((el) => el.classList.contains('hidden')) && !exBar.isOpen()) storeGuitar();
+        popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); exBar.close(); social.toggleFriends(false); social.select(null);
+      }
       if (/^[0-9]$/.test(k) && !e.repeat) exBar.pick((Number(k) + 9) % 10);
       keys.add(k);
       if (k.startsWith('arrow')) e.preventDefault();
@@ -906,6 +941,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     lastActive = performance.now();
     if (autoAway) { autoAway = false; if (myStatus === 'away') setStatus('online'); }
     music.start();
+    wakeNotes();
   };
   window.addEventListener('keydown', onActive, true);
   window.addEventListener('pointerdown', onActive, true);
@@ -920,6 +956,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     popup.classList.add('hidden');
     toggleSwap(false);
     toggleGear(false);
+    // an instrument within reach is taken even with a snowball in the hand
+    const inst = foodAt(x, y, 'instrument'), io = inst === null ? null : world.objects[inst];
+    if (io && self.food === SNOWBALL && !playerAt(x, y) && Math.hypot(self.x - io.x, self.y - io.y) <= TAKE_REACH) { takeFood(inst!); return; }
     if (self.food === SNOWBALL) { const [wx, wy] = toWorld(x, y); throwAt(wx, wy); return; }
     // food under your own character is picked up; else a click on yourself shows your own card
     const who = playerAt(x, y, true), food = who && who !== 'me' ? null : foodAt(x, y);
@@ -1195,7 +1234,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // gaze: the double-clicked direction, in the world (so it holds while walking or turning)
     const myEat = eatTick(self, true, self.anim, self.x, self.y, animator.face, now);
     const myThrow = throwTick(self, self.x, self.y, animator.face, now);
-    const myPose = myThrow ?? myEat?.pose ?? animator.pose(now);
+    const still = !vx && !vy && !self.svx && !self.svy;
+    const myGuitar = guitarPose(self, self.anim, animator, !still, now);
+    const myPose = myThrow ?? myEat?.pose ?? myGuitar ?? animator.pose(now);
+    const playing = isInstrument(self.food) && !travel && !editing && (still || self.anim === 'sit' || self.anim === 'lie');
+    if (playing) void loadNotes();
+    if (playing || notes.isOpen()) notes.show(playing, now);
     const look = lookDir ?? doorLook;
     self.g = look ? gazeToward(look[0], look[1], animator.face, self.hf) : 0;
 
@@ -1323,10 +1367,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const [sx, sy] = toScreen(p.rx, p.ry);
       const eat = eatTick(p, false, p.anim, p.rx, p.ry, p.animator.face, now);
       const thr = throwTick(p, p.rx, p.ry, p.animator.face, now);
-      const pose = thr ?? eat?.pose ?? p.animator.pose(now);
+      const guitar = guitarPose(p, p.anim, p.animator, p.rx !== p.x || p.ry !== p.y, now);
+      if (guitar) void loadNotes();
+      const pose = thr ?? eat?.pose ?? guitar ?? p.animator.pose(now);
       const sk = skating(p.rx, p.ry, pose);
       const look0 = faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth);
-      const look = sk ? { ...look0, noShadow: true } : look0;
+      const look = sk || guitar ? { ...look0, noShadow: sk, item: guitar ? p.food! : undefined } : look0;
       const held = heldNow(p, eat), ball = p.food === SNOWBALL && !p.throwing;
       // the player you clicked: a thick white outline
       const picked = social.selected === p.id;
@@ -1346,7 +1392,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const g = self.g, look = faceNow(blink.face(me.appearance, self.ex, now), self.sleep, myEat?.mouth);
       const held = heldNow(self, myEat), bites = myEat?.bites ?? 0, atMouth = myEat?.atMouth;
       const sk = skating(self.x, self.y, pose), ball = self.food === SNOWBALL && !self.throwing;
-      const lookS = sk ? { ...look, noShadow: true } : look;
+      const lookS = sk || myGuitar ? { ...look, noShadow: sk, item: myGuitar ? self.food! : undefined } : look;
       list.push({ y: self.y, draw: () => {
         const by = sk ? sy - LIFT * scale : sy;
         if (sk) { drawSkateShadow(ctx, sx, sy, scale); drawBlades(ctx, pose, sx, by, scale, animator.face); }

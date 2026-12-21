@@ -13,7 +13,7 @@
 // grown from the previous version of the pose (or from parado for new walk frames), then set by
 // the part map (applyParts). A pose without a map gets its arms measured instead (fixArms).
 import { readdirSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs';
-import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, walkFile } from './sprites-lib.ts';
+import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, INSTRUMENT_DIRS, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, walkFile } from './sprites-lib.ts';
 import { POSE_BITMAPS } from '../shared/src/poses.gen.ts';
 import { encodePng } from './png.ts';
 import { autoGarment, anchor, looseness, type GarmentConfig, type Part, type Parts, type Pixels, type PoseBody } from './ropa-auto.ts';
@@ -28,7 +28,15 @@ function load(file: string, pal: Record<string, string>) {
   if (!existsSync(url)) throw new Error(`falta assets/sprites/cuerpo/${file}.png`);
   const g = readGrid(url, pal);
   if (g.inexact) warn.push(`${file}.png: ${g.inexact} píxeles con colores fuera de la paleta (se usó el más parecido)`);
-  return grid(g.rows);
+  const rows = grid(g.rows);
+  // a pixel with nothing around it is a leftover of the drawing
+  rows.forEach((r, y) => r.forEach((c, x) => {
+    if (c === '.') return;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && (rows[y + dy]?.[x + dx] ?? '.') !== '.') return;
+    r[x] = '.';
+    warn.push(`${file}.png: píxel suelto en ${x},${y} (se ignora)`);
+  }));
+  return rows;
 }
 
 // ---------------------------------------------------------------- old data (tags to inherit)
@@ -746,6 +754,17 @@ const bottomArt = garments(BOTTOM_ART_DIR, 'ropa/piernas', legsBody, false);
 // socks and shoes: drawn per pose by tools/ropa_pies.py (missing poses fall back to the automatic clothes)
 const sockArt = garments(SOCK_ART_DIR, 'ropa/medias', legsBody, false);
 const shoeArt = garments(SHOE_ART_DIR, 'ropa/calzado', legsBody, false);
+/** Instruments (assets/sprites/guitarra/): one PNG per playing pose, in the body's frame. Fixed colors: never tinted. */
+const instruments = Object.entries(INSTRUMENT_DIRS).map(([name, dir]) => {
+  const stamps: Record<string, Stamp> = {};
+  for (const [file, pose] of POSE_FILES) {
+    const url = new URL(file + '.png', dir);
+    if (!existsSync(url)) { if (/tocar-/.test(file)) warn.push(`${name}/${file}.png: falta`); continue; }
+    const st = toStamp(new Map([...readArt(url)].map(([k, c]) => [k, c.startsWith('!') ? c : '!' + c])), `${name}/${file}.png`, new Set());
+    if (st) stamps[pose] = st;
+  }
+  return { name, stamps };
+});
 /** Each pose's neck anchor (top row of the torso and the middle of its first 3 rows): neck accessories follow it. */
 const neckOf = (p: Out): [number, number] => {
   if (p.parts) { const [y, x] = anchor(p.parts); return [x, y]; }
@@ -882,6 +901,14 @@ for (const [nm, list] of [['HEAD_ART', headArt], ['NECK_ART', neckArt], ['HORN_A
   for (const a of list) s.push(`  { name: '${a.name.replace(/'/g, "\\'")}', ${stampTs(a, '    ')} },`);
   s.push('];');
 }
+s.push('/** Instruments held while playing, by name: a stamp per playing pose, drawn over the torso clothes (it leaves out where the arms go). */',
+  'export const INSTRUMENT_ART: Record<string, Partial<Record<keyof typeof POSE_BITMAPS, ArtStamp>>> = {');
+for (const t of instruments) {
+  s.push(`  '${t.name}': {`);
+  for (const [pose, st] of Object.entries(t.stamps)) s.push(`    ${pose}: { ${stampTs(st, '      ')} },`);
+  s.push('  },');
+}
+s.push('};');
 s.push('');
 writeFileSync(GEN_FILE, s.join('\n'));
 console.log(`poses.gen.ts: ${poses.length} poses (${walkCount} de caminar), ${hairs.length} peinados, ${browLayers.length} cejas, ${mouthLayers.length} bocas, ${eyeLayers.length} ojos, ${pupilLayers.length} pupilas, ${topArt.length} prendas de torso (${topArt.reduce((n, t) => n + t.auto.length, 0)} poses automáticas), ${bottomArt.length} de piernas, ${sockArt.length} medias, ${shoeArt.length} calzados, ${headArt.length} accesorios de cabeza, ${neckArt.length} de cuello, ${hornArt.length} cuernos u orejas de animal, ${earArt.length} orejas, ${faceArt.length} de cara, ${glassesArt.length} lentes`);

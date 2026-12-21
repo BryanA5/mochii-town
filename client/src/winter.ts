@@ -38,7 +38,8 @@ function bladeFile(pose: PoseName): string | null {
   if (pose === 'stand') return 'parado';
   const w = /^walk(\d+)$/.exec(pose);
   if (w) return `caminar-${Number(w[1]) + 1}`;
-  const MAP: Partial<Record<PoseName, string>> = { skate1: 'patinar-1', skate2: 'patinar-2', eat1: 'comer-1', eat2: 'comer-2', throw1: 'lanzar-1', throw2: 'lanzar-2' };
+  const MAP: Partial<Record<PoseName, string>> = { skate1: 'patinar-1', skate2: 'patinar-2', eat1: 'comer-1', eat2: 'comer-2', throw1: 'lanzar-1', throw2: 'lanzar-2',
+    play1: 'parado', play2: 'parado' }; // playing the guitar only moves the arms
   return MAP[pose] ?? null;
 }
 /** Does this pose wear skates (when on ice)? */
@@ -100,6 +101,7 @@ const SOUNDS = { grab: grabUrl, throw: throwUrl, pop: popUrl };
 let master = 1;
 /** The game's volume for these sounds (0..1). */
 export function setSfxVolume(v: number) { master = v; }
+export const sfxVolume = () => master;
 export function playSfx(name: keyof typeof SOUNDS, vol = 1) {
   const v = Math.max(0, Math.min(1, vol * master));
   if (v < 0.02) return;

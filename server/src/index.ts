@@ -9,6 +9,7 @@ import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../
 import { MAIN_MAP, isMap, worldOf } from '../../shared/src/world.ts';
 import {
   CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN,
+  isInstrument, isNote, HEAR_DIST,
   type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
 import { cleanChat } from './filter.ts';
@@ -31,6 +32,9 @@ interface Client {
   lastSocialAt: number;
   lastTypingAt: number;
   lastEatAt: number;
+  /** Notes it may still play now (they come back with time): nobody can flood the others. */
+  notes: number;
+  lastNoteAt: number;
   typingCount: number;
   dirty: boolean;
   /** Who this one blocked or hid while connected, guests included: their key (keyOf) -> until when (ms). */
@@ -282,14 +286,22 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
   const p = c.p;
   if (!p || !Number.isInteger(m.i)) return;
   const mapa = p.mapa, key = `${mapa}:${m.i}`, o = worldOf(mapa).objects[m.i];
-  if (!o?.food || foodGone.has(key)) return;
+  if (!o || (!o.food && !o.instrument) || foodGone.has(key)) return;
   // a little more than the client's reach (its position here may be one update behind)
   if (Math.hypot(p.x - o.x, p.y - o.y) > TAKE_REACH + 24) return;
+  // an instrument: it stays there for the others too
+  if (o.instrument) {
+    if (!isInstrument(o.instrument) || p.food === o.instrument) return;
+    p.food = o.instrument;
+    endOffer(c, 'failed'); // what it offered is gone
+    broadcast({ t: 'held', id: p.id, food: p.food });
+    return;
+  }
   const i = m.i;
   foodGone.add(key);
   setTimeout(() => { foodGone.delete(key); broadcast({ t: 'food', i, on: true }, undefined, mapa); }, (o.respawn ?? 20) * 1000);
   broadcast({ t: 'food', i, on: false }, undefined, mapa);
-  p.food = o.food;
+  p.food = o.food!;
   broadcast({ t: 'held', id: p.id, food: p.food });
 }
 /** A snowball in the hand: only on plain snow (a little room: the position here may be one update behind). */
@@ -308,15 +320,36 @@ function onThrow(c: Client, m: Extract<ClientMsg, { t: 'throw' }>) {
   p.food = null;
   broadcast({ t: 'throw', id: p.id, x: Math.round(m.x), y: Math.round(m.y) }, c);
 }
+function onDrop(c: Client) {
+  if (!c.p || !isInstrument(c.p.food)) return;
+  c.p.food = null;
+  broadcast({ t: 'held', id: c.p.id, food: null });
+}
+/** Notes in a row before the limit, and how many come back per second. */
+const NOTE_BURST = 40, NOTE_RATE = 25;
+function onNote(c: Client, m: Extract<ClientMsg, { t: 'note' }>) {
+  const p = c.p;
+  if (!p || !isInstrument(p.food) || !isNote(m.n)) return;
+  const now = Date.now();
+  c.notes = Math.min(NOTE_BURST, c.notes + ((now - c.lastNoteAt) / 1000) * NOTE_RATE);
+  c.lastNoteAt = now;
+  if (c.notes < 1) return;
+  c.notes--;
+  // only to those near enough to hear it (and who see this player)
+  for (const o of clients)
+    if (o !== c && o.p && o.p.mapa === p.mapa && !o.cut.has(p.id) && Math.hypot(o.p.x - p.x, o.p.y - p.y) < HEAR_DIST) send(o, { t: 'note', id: p.id, n: m.n });
+}
+/** Can what the hand holds be eaten or given? */
+const isFoodHeld = (held: string | null | undefined) => !!held && held !== SNOWBALL && !isInstrument(held);
 function onEat(c: Client) {
-  if (!c.p?.food) return;
+  if (!c.p || !isFoodHeld(c.p.food)) return;
   const now = Date.now();
   if (now - c.lastEatAt < 1500) return;
   c.lastEatAt = now;
   broadcast({ t: 'eat', id: c.p.id }, c);
 }
 function onEaten(c: Client) {
-  if (!c.p?.food) return;
+  if (!c.p || !isFoodHeld(c.p.food)) return;
   c.p.food = null;
   endOffer(c, 'failed'); // what it offered is gone
   broadcast({ t: 'held', id: c.p.id, food: null }, c);
@@ -337,7 +370,7 @@ function endOffer(giver: Client, result: 'accepted' | 'declined' | 'expired' | '
 }
 function onGive(c: Client, m: Extract<ClientMsg, { t: 'give' }>) {
   const p = c.p, to = byId(String(m.to));
-  if (!p?.food || p.food === SNOWBALL || offers.has(c) || !to?.p || to === c) return;
+  if (!p?.food || !isFoodHeld(p.food) || offers.has(c) || !to?.p || to === c) return;
   if (apart(c, to) || !sameMap(c, to)) return send(c, { t: 'giftEnd', to: to.p.id, name: '', result: 'failed' });
   const offer: Offer = { to, food: p.food, timer: setTimeout(() => endOffer(c, 'expired'), GIFT_MS) };
   offers.set(c, offer);
@@ -465,7 +498,7 @@ function onChat(c: Client, m: Extract<ClientMsg, { t: 'chat' }>) {
 }
 
 wss.on('connection', (ws) => {
-  const c: Client = { ws, p: null, userId: null, lastMoveAt: Date.now(), lastChatAt: 0, lastLookAt: 0, lastSocialAt: 0, lastTypingAt: 0, lastEatAt: 0, typingCount: 0, dirty: false, shunned: new Map(), cut: new Set() };
+  const c: Client = { ws, p: null, userId: null, lastMoveAt: Date.now(), lastChatAt: 0, lastLookAt: 0, lastSocialAt: 0, lastTypingAt: 0, lastEatAt: 0, notes: NOTE_BURST, lastNoteAt: 0, typingCount: 0, dirty: false, shunned: new Map(), cut: new Set() };
   clients.add(c);
   ws.on('message', (raw) => {
     let m: ClientMsg;
@@ -488,6 +521,8 @@ wss.on('connection', (ws) => {
     else if (m.t === 'friendSet') onFriendSet(c, m);
     else if (m.t === 'sleep') onSleep(c, m);
     else if (m.t === 'take') onTake(c, m);
+    else if (m.t === 'drop') onDrop(c);
+    else if (m.t === 'note') onNote(c, m);
     else if (m.t === 'eat') onEat(c);
     else if (m.t === 'eaten') onEaten(c);
     else if (m.t === 'give') onGive(c, m);

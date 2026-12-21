@@ -205,6 +205,12 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
   - En un mapa con capa `sombras` la propiedad `sombra` de las casillas ya no se usa. Si pones un objeto nuevo, ponle su sombra a mano.
   - `python tools/mapa/sombras_a_capa.py <mapa.tmj>` pasa las sombras de un mapa que todavía no tenga la capa. Ya se hizo para `mapa.tmj` e `interiores/cafeteria.tmj`.
 
+## Instrumentos (minijuego de música)
+- `instrumentos-apilados`: un montón de guitarras, violín, mandolina y batería (84x82, reducido del dibujo original, que quedó en `objetos_referencia/instrumentos-apilados.png`).
+- Está en el mapa al costado del camino, a la derecha de la cafetería (base en 1580, 796).
+- Su casilla tiene la propiedad `instrumento` = `guitarra`: al hacerle clic (o tocarlo) el jugador toma una guitarra y aparece el teclado de notas.
+- Los sonidos están en `assets/efectos/sonidos/guitarra/<nota><octava>.wav`: do, re, mi, fa, sol, la, si en las octavas 3 (graves), 4 y 5 (agudas). Los hace `python tools/notas_guitarra.py assets/efectos/sonidos/guitarra`.
+
 ## Guirnaldas de luces (capa `guirnaldas`)
 - Cada guirnalda es una **polilínea** de Tiled (herramienta "Insertar polilínea", tecla L) en la capa `guirnaldas`. El cable cuelga entre cada dos puntos y lleva focos que cambian de color, cada uno con su luz.
 - Pon los puntos donde se engancha el cable (la punta del poste, una rama). Para moverla, selecciónala y arrastra; para editar un punto, doble clic sobre ella.

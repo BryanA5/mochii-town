@@ -12,7 +12,7 @@
  "margin": 0,
  "spacing": 0,
  "objectalignment": "topleft",
- "tilecount": 177,
+ "tilecount": 178,
  "tilewidth": 317,
  "tileheight": 42,
  "tiles": [
@@ -1077,6 +1077,12 @@
    "image": "zanahoria-sombra.png",
    "imagewidth": 23,
    "imageheight": 8
+  },
+  {
+   "id": 177,
+   "image": "instrumentos-apilados-sombra.png",
+   "imagewidth": 81,
+   "imageheight": 21
   }
  ]
 }

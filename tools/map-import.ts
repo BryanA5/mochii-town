@@ -120,7 +120,7 @@ if (giw !== gs.columns * TW) warn(`${groundImage} mide ${giw} px de ancho; con $
 const kinds = Array.from({ length: gs.tilecount }, (_, id) => String(props(tileInfo(gs, id).properties).suelo ?? ''));
 
 // ---------------- objects
-interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number, number?, number?]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string }
+interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number, number?, number?]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string; instrument?: string }
 /** How far below an object's base point its collision reaches (see the "choque" rectangles below). */
 const FRONT = 4;
 const objects: ObjOut[] = [];
@@ -207,6 +207,8 @@ for (const L of tmj.layers as TmjLayer[]) {
     if (scaled) out.scale = [sx, sy];
     // food you can pick up (tile properties "comida" = its name in assets/sprites/comida/, "reaparece" = seconds)
     if (tp.comida) { out.food = String(tp.comida); out.respawn = Number(tp.reaparece ?? 20); }
+    // an instrument you take with a click (tile property "instrumento", e.g. guitarra)
+    if (tp.instrumento) out.instrument = String(tp.instrumento);
     // a door: "puerta" = "x,y,w,h" in its image's px, "destino" = the map it leads to
     if (tp.puerta && tp.destino) {
       const [dx, dy, dw, dh] = String(tp.puerta).split(',').map(Number);
@@ -297,6 +299,8 @@ const lines = [
   '  food?: string; respawn?: number;',
   '  /** A door: the world rectangle [x, y, w, h] where the feet go in, and the map it leads to ("puerta", "destino"). */',
   '  door?: [number, number, number, number]; destino?: string;',
+  '  /** Clicking it gives you this instrument (tile property "instrumento": "guitarra"). */',
+  '  instrument?: string;',
   '}',
   '',
   'export interface GameMap {',

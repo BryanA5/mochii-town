@@ -8,7 +8,7 @@ import { hexToRgb, isHex, outlineOf, shadowOf, deepOf, lightOf, mix, type RGB } 
 import { MARKINGS } from './markings.ts';
 import {
   POSE_BITMAPS, HEAD_ROWS, EYE_L as EYE_BOX_L, EYE_R as EYE_BOX_R, NOSE, HAIR_STYLES, BROW_LAYERS, MOUTH_LAYERS, EYE_LAYERS, PUPILS,
-  TOP_ART, BOTTOM_ART, SOCK_ART, SHOE_ART, HEAD_ART, NECK_ART, HORN_ART, EAR_ART, FACE_ART, GLASSES_ART,
+  TOP_ART, BOTTOM_ART, SOCK_ART, SHOE_ART, HEAD_ART, NECK_ART, HORN_ART, EAR_ART, FACE_ART, GLASSES_ART, INSTRUMENT_ART,
   type PoseBitmap, type FaceLayer, type EyeBox, type ArtStamp,
 } from './poses.gen.ts';
 
@@ -323,8 +323,9 @@ export function sanitizeExpression(raw: unknown): Expression | null {
   return e[0] >= 0 || e[1] >= 0 || e[2] >= 0 || e[4] >= 0 ? e : null;
 }
 /** The face a character shows: its own, with an expression (and a blink) on top. */
-/** noShadow: without the ground shadow (skating: the body is lifted, the shadow is drawn apart). */
-export interface FaceOverride { eyes?: number; eyesL?: number; brows?: number; mouth?: number; look?: number; lookL?: number; noShadow?: boolean }
+/** noShadow: without the ground shadow (skating: the body is lifted, the shadow is drawn apart).
+ * item: the instrument in the hands (only drawn in its playing poses). */
+export interface FaceOverride { eyes?: number; eyesL?: number; brows?: number; mouth?: number; look?: number; lookL?: number; noShadow?: boolean; item?: string }
 export function expressionFace(e: Expression | null): FaceOverride {
   if (!e) return {};
   const f: FaceOverride = {};
@@ -425,6 +426,9 @@ const CODE: Record<string, [Tag, string, number]> = {
 };
 /** Sitting or lying, the legs and hips (and what they wear) are in front of the torso clothes. */
 const SEATED_Z = { legs: 5.7, bottomArt: 5.75 };
+/** The instrument in the hands: over the torso clothes (5.5), under the neck accessory (6); sitting or lying,
+ *  also over the thighs and what they wear (5.75). */
+const ITEM_Z = { stand: 5.6, seated: 5.8 };
 const SH: Record<string, number> = { o: 0, b: 0, s: 1, d: 3, R: 0, r: 5, W: 0, V: 0 };
 /** The base model's white shorts (fixed colors, not the skin). */
 const SHORTS: Record<string, string> = { W: '#ffffff', V: '#f0f0f0' };
@@ -927,6 +931,10 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
       return b.colorIdx(tint.map((v) => Math.round((v * lum) / 255)) as RGB);
     };
   };
+  // playing sitting or lying: the arms rest on the lap, so the leg clothes don't cover them
+  const itemArt = face.item ? INSTRUMENT_ART[face.item]?.[poseName] : undefined;
+  const playing = seated && !!itemArt;
+  const armAt = (x: number, y: number) => 'abcABC'.includes(pose.bm.tags[y - pose.bm.oy]?.[x - pose.bm.ox] ?? '.');
   const drawArt = (st: ArtStamp, slot: ItemSlot, z: number, g: string, at: (x: number, y: number) => [number, number]) => {
     const tint = artTint(slot);
     const idx = st.pal.map((c) => (isFixed(c) ? b.colorIdx(c.slice(1)) : tint(c)));
@@ -935,6 +943,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
     st.rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
       if (ch === '.') return;
       const [x, y] = at(st.ox + rx, st.oy + ry);
+      if (playing && z > 5.7 && z < 6 && armAt(x, y)) return;
       const i = b.set(x, y, { z, g, col: idx[parseInt(ch, 36)] });
       if (i >= 0) b.fx[i] = 1;
     }));
@@ -952,6 +961,15 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   garment(BOTTOM_ART[app.bottom.id - ART_FROM.bottom], 'bottom', seated ? SEATED_Z.bottomArt : 4.8, 'bottomArt');
   garment(SHOE_ART[app.shoes.id - 1], 'shoes', seated ? 5.73 : 4.75, 'shoeArt'); // over the socks, under the trousers
   garment(TOP_ART[app.top.id - ART_FROM.top], 'top', 5.5, 'topArt');
+  // the instrument: over the torso clothes, under the neck accessory; its own colors
+  if (itemArt) {
+    const idx = itemArt.pal.map((c) => b.colorIdx(c.replace('!', '')));
+    itemArt.rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
+      if (ch === '.') return;
+      const i = b.set(itemArt.ox + rx, itemArt.oy + ry, { z: seated ? ITEM_Z.seated : ITEM_Z.stand, g: 'item', col: idx[parseInt(ch, 36)] });
+      if (i >= 0) b.fx[i] = 1;
+    }));
+  }
   const neckArt = NECK_ART[app.neck.id - ART_FROM.neck];
   if (neckArt) drawArt(neckArt, 'neck', 6, 'neckArt', (x, y) => [pose.bm.nk[0] + x, pose.bm.nk[1] + y]);
   // face things and glasses: over the eyes and mouth (z > 7), under the front hair; mirrored with the head

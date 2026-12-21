@@ -39,6 +39,8 @@ export const SHOE_ART_DIR = new URL('ropa/calzado/', ASSETS);
 /** Face accessories (masks, marks...) and glasses: one PNG on parado each, head-local like ropa/cabeza. */
 export const FACE_ART_DIR = new URL('ropa/cara/', ASSETS);
 export const GLASSES_ART_DIR = new URL('ropa/lentes/', ASSETS);
+/** Instruments held in both hands: one folder each, a PNG (80x80, fixed colors) per playing pose. */
+export const INSTRUMENT_DIRS: Record<string, URL> = { guitarra: new URL('guitarra/', ASSETS) };
 /** Pupil files, in the order the game uses them (gaze directions). */
 export const PUPIL_NAMES = ['centro', 'arriba', 'arriba-derecha', 'derecha', 'abajo-derecha', 'abajo', 'abajo-izquierda', 'izquierda', 'arriba-izquierda'];
 export const GEN_FILE = new URL('../shared/src/poses.gen.ts', import.meta.url);
@@ -59,6 +61,10 @@ export const FIXED_POSES: [file: string, pose: string, base?: string][] = [
   ['lanzar-1', 'throw1', 'stand'], ['lanzar-2', 'throw2', 'stand'],
   ['sentarse-lanzar-1', 'sitThrow1', 'sit'], ['sentarse-lanzar-2', 'sitThrow2', 'sit'],
   ['acostarse-lanzar-1', 'lieThrow1', 'lie'], ['acostarse-lanzar-2', 'lieThrow2', 'lie'],
+  // tocar la guitarra: los dos brazos nuevos (la guitarra va aparte, en guitarra/<pose>.png); 1 rasgueo arriba, 2 abajo
+  ['tocar-1', 'play1', 'stand'], ['tocar-2', 'play2', 'stand'],
+  ['sentarse-tocar-1', 'sitPlay1', 'sit'], ['sentarse-tocar-2', 'sitPlay2', 'sit'],
+  ['acostarse-tocar-1', 'liePlay1', 'lie'], ['acostarse-tocar-2', 'liePlay2', 'lie'],
 ];
 export const walkFile = (i: number) => `caminar-${i + 1}`;
 

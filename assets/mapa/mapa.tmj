@@ -15501,6 +15501,18 @@
      "height": 22,
      "rotation": 0,
      "visible": true
+    },
+    {
+     "id": 2202,
+     "gid": 1177,
+     "name": "",
+     "type": "",
+     "x": 1542,
+     "y": 777,
+     "width": 81,
+     "height": 21,
+     "rotation": 0,
+     "visible": true
     }
    ]
   },
@@ -29117,6 +29129,18 @@
      "height": 261,
      "rotation": 0,
      "visible": true
+    },
+    {
+     "id": 2200,
+     "gid": 294,
+     "name": "instrumentos",
+     "type": "",
+     "x": 1580,
+     "y": 796,
+     "width": 84,
+     "height": 82,
+     "rotation": 0,
+     "visible": true
     }
    ],
    "opacity": 1,
@@ -31547,7 +31571,7 @@
   }
  ],
  "nextlayerid": 8,
- "nextobjectid": 2200,
+ "nextobjectid": 2203,
  "orientation": "orthogonal",
  "properties": [
   {

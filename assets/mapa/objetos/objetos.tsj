@@ -5,7 +5,7 @@
  "name": "objetos",
  "tilewidth": 337,
  "tileheight": 261,
- "tilecount": 205,
+ "tilecount": 206,
  "columns": 0,
  "margin": 0,
  "spacing": 0,
@@ -10061,6 +10061,51 @@
       "y": 33,
       "width": 15,
       "height": 8,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 205,
+   "image": "instrumentos-apilados.png",
+   "imagewidth": 84,
+   "imageheight": 82,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "instrumentos-apilados"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "instrumento",
+     "type": "string",
+     "value": "guitarra"
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 8,
+      "y": 64,
+      "width": 68,
+      "height": 18,
       "rotation": 0,
       "visible": true
      }

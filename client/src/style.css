@@ -398,6 +398,26 @@ a.accent:hover { filter: brightness(1.15); }
 .charbar > button.carrow:has(+ .cdel) { border-radius: 0 4px 4px 0; }
 .game:has(.chatbar:not(.hidden)) .exbar { visibility: hidden; }
 
+/* the guitar's panel of notes: 3 rows of 7 circles (guitar.ts sets --d, --gap, --clef and its place) */
+.notes { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px; z-index: 3; margin-bottom: env(safe-area-inset-bottom); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.notes.hidden { display: none; }
+.nrows { display: flex; flex-direction: column; gap: var(--gap); }
+.gtrow { display: flex; align-items: center; }
+.nclef { width: var(--clef); height: calc(var(--d) * 0.72); padding-right: 2px; fill: #fbf3e0; stroke: #2b2b33; stroke-width: 7; paint-order: stroke; stroke-linejoin: round; overflow: visible; flex: none; }
+.note { width: var(--d); height: var(--d); margin-left: var(--gap); flex: none; border-radius: 50%; background: #fbf3e0; border: 2px solid #e2d3b0; box-shadow: 0 2px 5px #0004; color: #2f9c95; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; touch-action: none; transition: transform 0.05s, filter 0.05s; }
+.note.down { transform: scale(0.92); filter: brightness(0.86); }
+.note b { font-size: calc(var(--d) * 0.36); pointer-events: none; }
+.note span { font-size: 10px; font-weight: 700; color: #9a8a66; margin-top: 3px; pointer-events: none; }
+.notes.phone .note span { display: none; }
+@media (hover: none) { .note span { display: none; } }
+.nstore { background: #1c1f25e0; color: #fff; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 14px; border: 1px solid #fff4; touch-action: manipulation; }
+.nstore:hover { background: #343a45; }
+/* a phone on its side: the button beside the rows, not over them */
+.notes.side { flex-direction: row; align-items: flex-end; }
+.notes.side .nstore { width: 78px; padding: 6px 4px; text-align: center; border-radius: 8px; }
+/* writing on a phone: the keyboard needs the room */
+.game:has(.chatbar:not(.hidden)) .notes.phone { display: none; }
+
 /* face tab: label | lock | controls (the lock gives each eye its own value) */
 .facerow { display: grid; grid-template-columns: 150px 40px 1fr; align-items: start; padding: 8px 0; border-bottom: 1px solid #333; gap: 8px; }
 .facerow > label { font-weight: 600; padding-top: 9px; }
@@ -456,7 +476,7 @@ a.accent:hover { filter: brightness(1.15); }
 
 /* ---------------- computers: the whole interface at 90 % (the game world keeps its size) */
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
-  .nav, .home, .editor, .modal, .edgame, .toast, .game > :not(canvas):not(.joy) { zoom: 0.9; }
+  .nav, .home, .editor, .modal, .edgame, .toast, .game > :not(canvas):not(.joy):not(.notes) { zoom: 0.9; }
 }
 
 /* ---------------- phones (upright) and narrow windows */

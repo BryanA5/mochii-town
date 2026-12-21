@@ -32,7 +32,7 @@ export interface PlayerState {
   ui?: boolean;
   /** Asleep (/zzz): eyes closed and z's over the head, until they move or write something else. */
   sleep?: boolean;
-  /** The food in the hand (its name in assets/sprites/comida/), or none. */
+  /** What the hand holds: a food (its name in assets/sprites/comida/), SNOWBALL, an instrument, or nothing. */
   food?: string | null;
 }
 
@@ -81,8 +81,12 @@ export type ClientMsg =
   | { t: 'friendSet'; to: string; note?: string; pin?: boolean }
   /** /zzz (on) or woke up (moved, wrote something). */
   | { t: 'sleep'; on: boolean }
-  /** Picks up the food of object i of your map; the server decides who gets it. */
+  /** Picks up the food of object i of your map (the server decides who gets it), or takes its instrument. */
   | { t: 'take'; i: number }
+  /** Puts away the instrument in the hands. */
+  | { t: 'drop' }
+  /** Plays a note on the instrument in the hands (see isNote). */
+  | { t: 'note'; n: string }
   /** Started eating the food in the hand (everyone plays the animation). */
   | { t: 'eat' }
   /** Finished eating: the food is gone from the hand. */
@@ -121,6 +125,8 @@ export type ServerMsg =
   | { t: 'food'; i: number; on: boolean }
   /** What a player holds now (null: nothing). */
   | { t: 'held'; id: string; food: string | null }
+  /** A player near you played a note. */
+  | { t: 'note'; id: string; n: string }
   /** Someone threw their snowball to (x, y): everyone plays the throw and the flight. */
   | { t: 'throw'; id: string; x: number; y: number }
   /** A player started eating. */
@@ -140,6 +146,13 @@ export const SKATE_MAX = RUN_SPEED * 1.6;
 export const SKATE_ACCEL = 220;
 /** What the hand holds when it is a snowball (PlayerState.food). */
 export const SNOWBALL = 'bola-nieve';
+/** Instruments (also PlayerState.food): taken from the map objects with "instrument". */
+export const isInstrument = (held: string | null | undefined) => held === 'guitarra';
+/** The notes, low to high; each one in octaves 3, 4 and 5 ("la4"). */
+export const NOTE_NAMES = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'];
+export const isNote = (n: unknown): n is string => typeof n === 'string' && /^(do|re|mi|fa|sol|la|si)[345]$/.test(n);
+/** How far (world px) sounds are heard. */
+export const HEAR_DIST = 500;
 export const CHAT_MAX = 120;
 export const NAME_MAX = 24;
 export const NOTE_MAX = 300;
