@@ -44,6 +44,10 @@ export interface FriendInfo {
   st: Status;
   /** Last time they were seen connected (ms since 1970). */
   seen: number;
+  rank?: Rank;
+  /** What you wrote about this friend, and whether they are pinned on top of your list (only you see both). */
+  note?: string;
+  pin?: boolean;
 }
 
 export type ClientMsg =
@@ -65,7 +69,12 @@ export type ClientMsg =
   | { t: 'typing'; on: boolean; to?: string }
   /** to: a player id (add) or a friend key fid (accept, decline, remove). */
   | { t: 'friend'; op: 'add' | 'accept' | 'decline' | 'remove'; to: string }
+  /** to: a player id, or an account key fid (also while they are offline). Neither sees the other any more. */
   | { t: 'block'; to: string }
+  /** The same, but only for `min` minutes (HIDE_MAX_MIN at most). */
+  | { t: 'hide'; to: string; min: number }
+  /** Your note about a friend ('' removes it) or their pin. */
+  | { t: 'friendSet'; to: string; note?: string; pin?: boolean }
   /** /zzz (on) or woke up (moved, wrote something). */
   | { t: 'sleep'; on: boolean }
   /** Picks up the food of map object i (MAP_OBJECTS index); the server decides who gets it. */
@@ -85,7 +94,8 @@ export type ServerMsg =
   /** The server's clock again (every minute), so day and night stay in step. */
   | { t: 'clock'; time: number }
   | { t: 'add'; p: PlayerState }
-  | { t: 'remove'; id: string }
+  /** hid: gone because you hid or blocked them (not because they left). */
+  | { t: 'remove'; id: string; hid?: 1 }
   | { t: 'moves'; list: [id: string, x: number, y: number, anim: Anim, hf: 0 | 1, g: number, ex: Expression | null][] }
   | { t: 'look'; id: string; name: string; appearance: Appearance }
   | { t: 'chat'; id: string; text: string }
@@ -125,6 +135,8 @@ export const SKATE_ACCEL = 220;
 export const SNOWBALL = 'bola-nieve';
 export const CHAT_MAX = 120;
 export const NAME_MAX = 24;
+export const NOTE_MAX = 300;
+export const HIDE_MAX_MIN = 24 * 60;
 /** How near (world px, from the feet to the food's base) you must be to pick food up. */
 export const TAKE_REACH = 72;
 /** How long an offer of an object waits for an answer. */

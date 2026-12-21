@@ -21,7 +21,19 @@ export function toast(msg: string, ms = 2500) {
   setTimeout(() => t.remove(), ms);
 }
 
-/** onClose: called when it closes by a click outside. */
+/** Asks before doing something: Sí does it; No, Escape or a click outside don't. */
+export function ask(question: string, yes: () => void) {
+  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const close = modal((shut) => h('div.modal.ask', { role: 'alertdialog' },
+    h('div', {}, question),
+    h('div.askbtns', {},
+      h('button.btn.ghost', { onclick: shut }, 'No'),
+      h('button.btn.red', { onclick: () => { shut(); yes(); } }, 'Sí'))),
+  () => window.removeEventListener('keydown', esc, true));
+  window.addEventListener('keydown', esc, true);
+}
+
+/** onClose: called when it closes. */
 export function modal(build: (close: () => void) => HTMLElement, onClose?: () => void) {
   const bg = h('div.modal-bg', {});
   const close = () => { bg.remove(); onClose?.(); };

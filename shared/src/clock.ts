@@ -1,11 +1,13 @@
 /**
  * The world clock: day and night, the same for every player. The server sends its time (ms since
- * 1970) and everyone takes the phase of the 20-minute cycle from it.
+ * 1970) and everyone takes the phase of the cycle from it.
  *
- *   day 8.5 min → dusk 1.5 min → night 8.5 min → dawn 1.5 min
+ *   day 40 min → dusk 1.5 min → night 8.5 min → dawn 1.5 min
  */
-export const DAY_CYCLE_MS = 20 * 60 * 1000;
-const DAY = 8.5 / 20, DUSK = 1.5 / 20, NIGHT = 8.5 / 20;
+const MIN = { day: 40, dusk: 1.5, night: 8.5, dawn: 1.5 };
+const TOTAL = MIN.day + MIN.dusk + MIN.night + MIN.dawn;
+export const DAY_CYCLE_MS = TOTAL * 60 * 1000;
+const DAY = MIN.day / TOTAL, DUSK = MIN.dusk / TOTAL, NIGHT = MIN.night / TOTAL;
 /** Where each part starts, as a fraction of the cycle. */
 export const PHASES = { day: 0, dusk: DAY, night: DAY + DUSK, dawn: DAY + DUSK + NIGHT };
 

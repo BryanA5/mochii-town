@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../shared/src/character.ts';
 import { SPAWN_POINT, WORLD_W, WORLD_H, feetBlocked, freeSpotNear, isOnIce, onSnow } from '../../shared/src/world.ts';
 import {
-  CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIFT_MS, SNOWBALL,
+  CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN,
   type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
 import { MAP_OBJECTS } from '../../shared/src/map.gen.ts';
@@ -34,8 +34,10 @@ interface Client {
   lastEatAt: number;
   typingCount: number;
   dirty: boolean;
-  /** Players this one blocked (by player id), guests included: their chat and whispers do not reach it. */
-  blockedIds: Set<string>;
+  /** Who this one blocked or hid while connected, guests included: their key (keyOf) -> until when (ms). */
+  shunned: Map<string, number>;
+  /** Player ids taken off this one's screen (syncPair): it hears nothing about them. */
+  cut: Set<string>;
 }
 
 const clients = new Set<Client>();
@@ -72,23 +74,52 @@ const wss = new WebSocketServer({ server: http, maxPayload: 16 * 1024 });
 function send(c: Client, msg: ServerMsg) {
   if (c.ws.readyState === c.ws.OPEN) c.ws.send(JSON.stringify(msg));
 }
+/** To everyone playing, except those who don't see the player it is about. */
 function broadcast(msg: ServerMsg, except?: Client) {
   const data = JSON.stringify(msg);
-  for (const c of clients) if (c !== except && c.p && c.ws.readyState === c.ws.OPEN) c.ws.send(data);
+  const about = msg.t === 'add' ? msg.p.id : 'id' in msg ? msg.id : null;
+  for (const c of clients) if (c !== except && c.p && c.ws.readyState === c.ws.OPEN && !(about && c.cut.has(about))) c.ws.send(data);
 }
 const online = () => [...clients].filter((c) => c.p);
 const byPlayer = (id: string) => online().find((c) => c.p!.id === id) ?? null;
 const byUser = (uid: string) => online().find((c) => c.userId === uid) ?? null;
-/** True when a and b must not reach each other (either blocked the other). */
-function blocks(a: Client, b: Client) {
-  if (a.blockedIds.has(b.p!.id) || b.blockedIds.has(a.p!.id)) return true;
-  return !!(a.userId && b.userId && social.blockedEither(a.userId, b.userId));
+/** An account's key, or a guest's player id. */
+const keyOf = (c: Client) => c.p!.fid ?? c.p!.id;
+/** True when a and b must not see or reach each other (either one blocked or hid the other). */
+function apart(a: Client, b: Client) {
+  const now = Date.now();
+  if ((a.shunned.get(keyOf(b)) ?? 0) > now || (b.shunned.get(keyOf(a)) ?? 0) > now) return true;
+  return !!(a.userId && b.userId && a.userId !== b.userId && (social.blockedEither(a.userId, b.userId) || social.hiddenEither(a.userId, b.userId)));
+}
+/** Takes a and b off each other's screen, or puts them back. by: the one who hid or blocked. */
+function syncPair(a: Client, b: Client, by?: Client) {
+  const now = apart(a, b);
+  if (now === a.cut.has(b.p!.id)) return;
+  for (const [me, other] of [[a, b], [b, a]]) {
+    if (now) {
+      if (offers.get(me)?.to === other) endOffer(me, 'failed');
+      me.cut.add(other.p!.id);
+      send(me, { t: 'remove', id: other.p!.id, ...(me === by && { hid: 1 as const }) });
+    } else {
+      me.cut.delete(other.p!.id);
+      send(me, { t: 'add', p: other.p! });
+    }
+  }
+  if (a.userId && b.userId) { sendSocial(a.userId); sendSocial(b.userId); }
+}
+function syncAll(by?: Client) {
+  const list = online();
+  list.forEach((a, i) => { for (const b of list.slice(i + 1)) syncPair(a, b, by); });
 }
 
 // ---------------- friends
-function friendInfo(uid: string): FriendInfo {
-  const p = social.profile(uid), c = byUser(uid);
-  return { fid: p.fid, name: c?.p?.name ?? p.name, appearance: c?.p?.appearance ?? p.appearance, id: c?.p?.id ?? null, st: c?.p?.st ?? 'online', seen: c ? Date.now() : p.seen };
+/** How `viewer` sees an account: someone apart from them looks offline. */
+function friendInfo(uid: string, viewer: string): FriendInfo {
+  const p = social.profile(uid), mine = social.profile(viewer);
+  const c = social.hiddenEither(uid, viewer) ? null : byUser(uid);
+  return {
+    rank: c?.p?.rank ?? p.rank, note: mine.notes?.[uid], pin: mine.pins?.includes(uid) || undefined,
+    fid: p.fid, name: c?.p?.name ?? p.name, appearance: c?.p?.appearance ?? p.appearance, id: c?.p?.id ?? null, st: c?.p?.st ?? 'online', seen: c ? Date.now() : p.seen };
 }
 /** Sends an account its friends, requests, sent requests and blocks. */
 function sendSocial(uid: string) {
@@ -97,8 +128,8 @@ function sendSocial(uid: string) {
   const p = social.profile(uid);
   send(c, {
     t: 'social',
-    friends: p.friends.map(friendInfo),
-    requests: p.incoming.map(friendInfo),
+    friends: p.friends.map((f) => friendInfo(f, uid)),
+    requests: p.incoming.map((f) => friendInfo(f, uid)),
     sent: social.sentBy(uid).map((u) => social.profile(u).fid),
     blocked: p.blocked.map((u) => social.profile(u).fid),
   });
@@ -151,10 +182,13 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
     rank: (user && RANKS.get(user.email)) || undefined,
   };
   c.lastMoveAt = Date.now();
-  send(c, { t: 'welcome', id: c.p.id, players: [...clients].filter((x) => x.p).map((x) => x.p!), time: Date.now(), gone: [...foodGone.keys()] });
+  // those apart from this one (blocked, hidden) never appear
+  for (const o of online()) if (o !== c && apart(c, o)) { c.cut.add(o.p!.id); o.cut.add(c.p.id); }
+  send(c, { t: 'welcome', id: c.p.id, players: online().filter((x) => !c.cut.has(x.p!.id)).map((x) => x.p!), time: Date.now(), gone: [...foodGone.keys()] });
   broadcast({ t: 'add', p: c.p }, c);
   if (c.userId) {
     social.touch(c.userId, c.p.name, c.p.appearance);
+    social.setRank(c.userId, c.p.rank);
     sendSocial(c.userId);
     refreshAround(c.userId);
   }
@@ -272,11 +306,10 @@ function endOffer(giver: Client, result: 'accepted' | 'declined' | 'expired' | '
 function onGive(c: Client, m: Extract<ClientMsg, { t: 'give' }>) {
   const p = c.p, to = byId(String(m.to));
   if (!p?.food || p.food === SNOWBALL || offers.has(c) || !to?.p || to === c) return;
-  // someone who blocked you never gets your offers (it just lapses)
-  const blocked = to.blockedIds.has(p.id);
+  if (apart(c, to)) return send(c, { t: 'giftEnd', to: to.p.id, name: '', result: 'failed' });
   const offer: Offer = { to, food: p.food, timer: setTimeout(() => endOffer(c, 'expired'), GIFT_MS) };
   offers.set(c, offer);
-  if (!blocked) send(to, { t: 'gift', from: p.id, name: p.name, food: p.food, ms: GIFT_MS });
+  send(to, { t: 'gift', from: p.id, name: p.name, food: p.food, ms: GIFT_MS });
 }
 function onGiftAnswer(c: Client, m: Extract<ClientMsg, { t: 'giftAnswer' }>) {
   const giver = byId(String(m.from));
@@ -298,8 +331,7 @@ function onWhisper(c: Client, m: Extract<ClientMsg, { t: 'whisper' }>) {
   if (now - c.lastChatAt < 700) return;
   c.lastChatAt = now;
   const to = byPlayer(String(m.to));
-  if (!to || to === c) return send(c, { t: 'notice', msg: 'Esa persona ya no está conectada.' });
-  if (blocks(c, to)) return send(c, { t: 'notice', msg: 'No puedes enviarle mensajes a esa persona.' });
+  if (!to || to === c || apart(c, to)) return send(c, { t: 'notice', msg: 'Esa persona ya no está conectada.' });
   const text = cleanChat(String(m.text ?? '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX));
   if (!text) return;
   const msg: ServerMsg = { t: 'whisper', from: c.p.id, fromName: c.p.name, to: to.p!.id, toName: to.p!.name, text };
@@ -316,6 +348,7 @@ function onFriend(c: Client, m: Extract<ClientMsg, { t: 'friend' }>) {
   if (!me) return send(c, { t: 'notice', msg: 'Inicia sesión para tener amigos.' });
   if (m.op === 'add') {
     const to = byPlayer(String(m.to));
+    if (to && apart(c, to)) return send(c, { t: 'notice', msg: 'Esa persona ya no está conectada.' });
     if (!to?.userId) return send(c, { t: 'notice', msg: 'Esa persona juega como invitado: no puede tener amigos.' });
     const r = social.request(me, to.userId);
     const say: Record<typeof r, string> = {
@@ -341,13 +374,34 @@ function onFriend(c: Client, m: Extract<ClientMsg, { t: 'friend' }>) {
 
 function onBlock(c: Client, m: Extract<ClientMsg, { t: 'block' }>) {
   if (!c.p) return;
-  const to = byPlayer(String(m.to));
-  const other = to?.userId ?? social.uidOfFid(String(m.to));
-  if (to) c.blockedIds.add(to.p!.id);
-  if (c.userId && other && other !== c.userId) {
+  const other = shun(c, String(m.to), Infinity);
+  if (c.userId && other) {
     social.block(c.userId, other);
     sendSocial(c.userId); sendSocial(other);
   }
+  syncAll(c);
+}
+function onHide(c: Client, m: Extract<ClientMsg, { t: 'hide' }>) {
+  if (!c.p || !Number.isFinite(m.min) || m.min <= 0) return;
+  const until = Date.now() + Math.min(HIDE_MAX_MIN, m.min) * 60_000;
+  const other = shun(c, String(m.to), until);
+  if (c.userId && other) { social.hide(c.userId, other, until); social.touch(c.userId); }
+  syncAll(c);
+}
+/** Remembers on this connection who c blocked or hid (a player id or an account key). Returns their account, if any. */
+function shun(c: Client, id: string, until: number): string | null {
+  const to = byPlayer(id), other = to ? to.userId : social.uidOfFid(id);
+  const key = to ? keyOf(to) : other && social.fidOf(other);
+  if (!key || to === c || (other && other === c.userId)) return null;
+  c.shunned.set(key, Math.max(until, c.shunned.get(key) ?? 0));
+  return other;
+}
+function onFriendSet(c: Client, m: Extract<ClientMsg, { t: 'friendSet' }>) {
+  const other = social.uidOfFid(String(m.to));
+  if (!c.p || !c.userId || !other) return;
+  if (typeof m.note === 'string') social.setNote(c.userId, other, m.note.trim().slice(0, NOTE_MAX));
+  if (typeof m.pin === 'boolean') social.setPin(c.userId, other, m.pin);
+  sendSocial(c.userId);
 }
 
 /** The dots over the head while writing: a whisper only to that person, else to everyone (not to blocks). */
@@ -359,11 +413,11 @@ function onTyping(c: Client, m: Extract<ClientMsg, { t: 'typing' }>) {
   if (++c.typingCount > 12) return;
   if (m.on && m.to) {
     const to = byPlayer(String(m.to));
-    if (to && to !== c && !blocks(c, to)) send(to, { t: 'typing', id: c.p.id, on: true, w: 1 });
+    if (to && to !== c && !apart(c, to)) send(to, { t: 'typing', id: c.p.id, on: true, w: 1 });
     return;
   }
   const data = JSON.stringify({ t: 'typing', id: c.p.id, on: !!m.on } satisfies ServerMsg);
-  for (const o of online()) if (o !== c && o.ws.readyState === o.ws.OPEN && !blocks(c, o)) o.ws.send(data);
+  for (const o of online()) if (o !== c && o.ws.readyState === o.ws.OPEN && !apart(c, o)) o.ws.send(data);
 }
 
 function onChat(c: Client, m: Extract<ClientMsg, { t: 'chat' }>) {
@@ -373,13 +427,13 @@ function onChat(c: Client, m: Extract<ClientMsg, { t: 'chat' }>) {
   c.lastChatAt = now;
   const text = cleanChat(String(m.text ?? '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX));
   if (!text) return;
-  // those who blocked the speaker (or were blocked by it) do not get the message
+  // those apart from the speaker (blocked or hidden, either way) do not get the message
   const data = JSON.stringify({ t: 'chat', id: c.p.id, text } satisfies ServerMsg);
-  for (const o of online()) if (o.ws.readyState === o.ws.OPEN && (o === c || !blocks(c, o))) o.ws.send(data);
+  for (const o of online()) if (o.ws.readyState === o.ws.OPEN && (o === c || !apart(c, o))) o.ws.send(data);
 }
 
 wss.on('connection', (ws) => {
-  const c: Client = { ws, p: null, userId: null, lastMoveAt: Date.now(), lastChatAt: 0, lastLookAt: 0, lastSocialAt: 0, lastTypingAt: 0, lastEatAt: 0, typingCount: 0, dirty: false, blockedIds: new Set() };
+  const c: Client = { ws, p: null, userId: null, lastMoveAt: Date.now(), lastChatAt: 0, lastLookAt: 0, lastSocialAt: 0, lastTypingAt: 0, lastEatAt: 0, typingCount: 0, dirty: false, shunned: new Map(), cut: new Set() };
   clients.add(c);
   ws.on('message', (raw) => {
     let m: ClientMsg;
@@ -397,6 +451,8 @@ wss.on('connection', (ws) => {
     else if (m.t === 'typing') onTyping(c, m);
     else if (m.t === 'friend') onFriend(c, m);
     else if (m.t === 'block') onBlock(c, m);
+    else if (m.t === 'hide') onHide(c, m);
+    else if (m.t === 'friendSet') onFriendSet(c, m);
     else if (m.t === 'sleep') onSleep(c, m);
     else if (m.t === 'take') onTake(c, m);
     else if (m.t === 'eat') onEat(c);
@@ -411,12 +467,16 @@ wss.on('connection', (ws) => {
     for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
     if (c.p) {
       broadcast({ t: 'remove', id: c.p.id });
+      for (const o of clients) o.cut.delete(c.p.id);
       console.log(`- ${c.p.name}`);
       // friends see them offline (unless the same account is still connected elsewhere)
       if (c.userId && !byUser(c.userId)) { social.touch(c.userId); refreshAround(c.userId); }
     }
   });
 });
+
+// hidden for a while: they see each other again when the time is up
+setInterval(() => { if (online().some((c) => c.cut.size)) syncAll(); }, 5000);
 
 // 10 Hz position broadcast
 // day and night: everyone's clock follows the server's
@@ -429,7 +489,13 @@ setInterval(() => {
       c.dirty = false;
       list.push([c.p.id, Math.round(c.p.x), Math.round(c.p.y), c.p.anim, c.p.hf ? 1 : 0, c.p.g, c.p.ex]);
     }
-  if (list.length) broadcast({ t: 'moves', list });
+  if (!list.length) return;
+  const all = JSON.stringify({ t: 'moves', list } satisfies ServerMsg);
+  for (const c of online()) {
+    if (c.ws.readyState !== c.ws.OPEN) continue;
+    if (!c.cut.size) c.ws.send(all);
+    else send(c, { t: 'moves', list: list.filter(([id]) => !c.cut.has(id)) });
+  }
 }, 100);
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { void social.flush().finally(() => process.exit(0)); });

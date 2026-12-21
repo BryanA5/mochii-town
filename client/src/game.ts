@@ -16,7 +16,7 @@ import { MAP_OBJECTS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
 import { feetBlocked, isOnIce, onSnow, SPAWN_POINT, WORLD_W, WORLD_H } from '../../shared/src/world.ts';
 import { SnowFx, SNOWBALL, AIM_CURSOR, LIFT, snowballButtonUrl, skatePose, drawSkateShadow, drawBlades, drawHeldSnowball, handPoint, throwMode, throwPose, releasePose, playSfx, setSfxVolume, volumeAt, THROW_BACK_MS, type Throwing } from './winter.ts';
-import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, type ClientMsg, type PlayerState, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
+import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, type ClientMsg, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
 import type { Character } from './store.ts';
 
@@ -170,6 +170,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** The player under the pointer ('me' for your own character). */
   let hoverId: string | null = null;
   let myStatus: Status = 'online';
+  let myRank: Rank | undefined;
 
   /** hf: head turned to the other side (H). */
   /** ex: the face expression shown (null = the character's own face). */
@@ -204,6 +205,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const social = socialUI({
     send: (m) => send(m),
     player: (id) => others.get(id),
+    me: () => ({ id: myId, fid: null, name: me.name, appearance: me.appearance, st: myStatus, rank: myRank }),
     hasAccount: !!token,
     whisper: (id, name) => { setWhisper({ id, name }); openChat(); },
     log: (t) => log(t),
@@ -274,13 +276,15 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       h('button.prow' + (s === myStatus ? '.on' : ''), { onclick: () => { setStatus(s); autoAway = false; popup.classList.add('hidden'); } },
         h(`span.sdot.${s}`, {}), STATUS_LABEL[s])))),
     topBtn('swap', 'Cambiar personaje', () => toggleSwap()),
-    topBtn('friends', 'Amigos', () => { popup.classList.add('hidden'); toggleGear(false); social.toggleFriends(); }),
+    topBtn('friends', 'Amigos', () => { popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); social.toggleFriends(); }),
     topBtn('gear', 'Menú', () => toggleGear()),
   );
+  topbar.querySelector('[title="Amigos"]')!.classList.add('friendsbtn');
   function setStatus(s: Status) {
     if (s === myStatus) return;
     myStatus = s; statusDot.className = 'sdot ' + s;
     send({ t: 'status', st: s });
+    social.renderCard();
   }
   statusDot.className = 'sdot online';
 
@@ -326,7 +330,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** Puts a character into the game (another one, or the same one changed). */
   function use(c: Character) {
     smoke.puff(self.x, self.y, performance.now());
-    me = c; hooks.onSwitch(c); renderActions(); exBar.refresh();
+    me = c; hooks.onSwitch(c); renderActions(); exBar.refresh(); social.renderCard();
     send({ t: 'look', name: c.name, appearance: c.appearance });
   }
   /** The editor over the game: while it is open, others see the menu icon over your head. */
@@ -668,16 +672,18 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       for (const p of m.players) if (p.id !== myId) others.set(p.id, { ...p, rx: p.x, ry: p.y, animator: new Animator(p.anim), blink: new Blinker(), zzz: new Zzz() });
       foodGone.clear(); for (const i of m.gone ?? []) foodGone.add(i);
       const mine = m.players.find((p) => p.id === myId);
-      if (mine) { self.x = mine.x; self.y = mine.y; }
+      if (mine) { self.x = mine.x; self.y = mine.y; myRank = mine.rank; }
+      social.onWelcome();
       status.textContent = '';
     } else if (m.t === 'clock') {
       clockOffset = m.time - Date.now();
     } else if (m.t === 'add') {
       others.set(m.p.id, { ...m.p, rx: m.p.x, ry: m.p.y, animator: new Animator(m.p.anim), blink: new Blinker(), zzz: new Zzz() });
     } else if (m.t === 'remove') {
+      const gone = others.get(m.id);
       others.delete(m.id);
-      if (social.selected === m.id) social.select(null);
-      if (wtabs.has(m.id)) addLine({ pre: '', name: '', id: '', text: `${wtabs.get(m.id)!.name} se desconectó.`, cls: 'sys', tab: m.id });
+      social.onGone(gone, !!m.hid);
+      if (wtabs.has(m.id) && !m.hid) addLine({ pre: '', name: '', id: '', text: `${wtabs.get(m.id)!.name} se desconectó.`, cls: 'sys', tab: m.id });
       if (whisperTo?.id === m.id) setWhisper(null);
     } else if (m.t === 'typing') {
       const p = others.get(m.id);
@@ -709,7 +715,6 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const mine = m.from === myId;
       const otherId = mine ? m.to : m.from, otherName = mine ? m.toName : m.fromName;
       const other = others.get(otherId);
-      if (!mine && other && social.isHidden(other)) return;
       // the pink bubble: only the two of you see it
       const speaker = mine ? self : other;
       if (speaker) pushBubble(speaker, m.text, true);
@@ -736,8 +741,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (t) { t.name = m.name; renderTabs(); }
     } else if (m.t === 'chat') {
       const other = others.get(m.id);
-      // hidden or blocked: not heard; Local is only who is on your screen
-      if (m.id !== myId && (!other || social.isHidden(other) || !inCamera(other))) { if (other) other.typing = ''; return; }
+      // Local is only who is on your screen
+      if (m.id !== myId && (!other || !inCamera(other))) { if (other) other.typing = ''; return; }
       const who = m.id === myId ? self : other!;
       const name = m.id === myId ? me.name : other!.name;
       pushBubble(who, m.text, false);
@@ -803,7 +808,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (e.type === 'keydown' && e.key === 'Escape') closeChat();
       return;
     }
-    if (document.activeElement instanceof HTMLInputElement) return;
+    if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
     if (e.type === 'keydown') {
       if (k === 'enter') { openChat(); e.preventDefault(); return; }
@@ -850,7 +855,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     toggleSwap(false);
     toggleGear(false);
     if (self.food === SNOWBALL) { const [wx, wy] = toWorld(x, y); throwAt(wx, wy); return; }
-    const who = playerAt(x, y), food = who ? null : foodAt(x, y);
+    // food under your own character is picked up; else a click on yourself shows your own card
+    const who = playerAt(x, y, true), food = who && who !== 'me' ? null : foodAt(x, y);
     if (food !== null) { takeFood(food); return; }
     social.select(who);
   };
@@ -922,7 +928,6 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     let best: Remote | null = null;
     const now = performance.now();
     for (const p of others.values()) {
-      if (social.isHidden(p)) continue;
       const top = p.ry - headTopOf(p.animator.pose(now)) - 6;
       if (Math.abs(wx - p.rx) <= 12 && wy >= top && wy <= p.ry + 3 && (!best || p.ry > best.ry)) best = p;
     }
@@ -1221,7 +1226,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     }
     const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: boolean }[] = [];
     for (const p of others.values()) {
-      if (!inView(p.rx, p.ry) || social.isHidden(p)) continue;
+      if (!inView(p.rx, p.ry)) continue;
       const [sx, sy] = toScreen(p.rx, p.ry);
       const eat = eatTick(p, false, p.anim, p.rx, p.ry, p.animator.face, now);
       const thr = throwTick(p, p.rx, p.ry, p.animator.face, now);
@@ -1268,7 +1273,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     snowFx.draw(ctx, toScreen, scale, now, [self.x, self.y]);
     // the puff of smoke of a change of look
     smoke.draw(ctx, toScreen, scale, now);
-    for (const p of others.values()) if ((p.sleep || p.zzz.busy) && inView(p.rx, p.ry) && !social.isHidden(p))
+    for (const p of others.values()) if ((p.sleep || p.zzz.busy) && inView(p.rx, p.ry))
       p.zzz.draw(ctx, !!p.sleep, p.animator.pose(now), p.rx, p.ry, p.animator.face, toScreen, scale, now);
     myZzz.draw(ctx, self.sleep, myPose, self.x, self.y, animator.face, toScreen, scale, now);
     // night and lights over the whole scene (names and bubbles go on top, unlit)
@@ -1360,6 +1365,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     ws.close();
     music.stop();
     settingsBg?.remove();
+    social.stop();
     window.removeEventListener('keydown', onActive, true);
     window.removeEventListener('pointerdown', onActive, true);
     window.removeEventListener('wheel', onActive, true);

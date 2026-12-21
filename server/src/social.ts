@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from '
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { DEFAULT_APPEARANCE, type Appearance } from '../../shared/src/character.ts';
+import type { Rank } from '../../shared/src/protocol.ts';
 
 export interface Profile {
   fid: string;
@@ -18,6 +19,13 @@ export interface Profile {
   /** User ids asking this account to be friends. */
   incoming: string[];
   blocked: string[];
+  /** The rank it had the last time it connected (its card while offline). */
+  rank?: Rank;
+  /** Accounts hidden for a while: user id -> until when (ms). */
+  hidden?: Record<string, number>;
+  /** Private notes about friends (by user id), and the friends pinned on top of the list. */
+  notes?: Record<string, string>;
+  pins?: string[];
 }
 
 const DIR = new URL('../data/', import.meta.url);
@@ -98,6 +106,44 @@ export const areFriends = (a: string, b: string) => profile(a).friends.includes(
 /** True if either one blocked the other. */
 export const blockedEither = (a: string, b: string) => profile(a).blocked.includes(b) || profile(b).blocked.includes(a);
 
+/** True while either one hides the other. */
+export const hiddenEither = (a: string, b: string) => {
+  const now = Date.now();
+  return (profile(a).hidden?.[b] ?? 0) > now || (profile(b).hidden?.[a] ?? 0) > now;
+};
+/** a hides b for a while. */
+export function hide(a: string, b: string, until: number) {
+  const p = profile(a), now = Date.now();
+  p.hidden = Object.fromEntries(Object.entries(p.hidden ?? {}).filter(([, t]) => t > now));
+  p.hidden[b] = until;
+  save();
+}
+export function setRank(uid: string, rank: Rank | undefined) { profile(uid).rank = rank; save(); }
+export function setNote(a: string, b: string, note: string) {
+  const p = profile(a);
+  if (!p.friends.includes(b)) return;
+  p.notes ??= {};
+  if (note) p.notes[b] = note; else delete p.notes[b];
+  save();
+}
+export function setPin(a: string, b: string, on: boolean) {
+  const p = profile(a);
+  if (!p.friends.includes(b)) return;
+  p.pins ??= [];
+  drop(p.pins, b);
+  if (on) p.pins.push(b);
+  save();
+}
+/** a and b stop being friends: also what each kept about the other. */
+function part(a: string, b: string) {
+  for (const [x, y] of [[a, b], [b, a]]) {
+    const p = profile(x);
+    drop(p.friends, y);
+    if (p.pins) drop(p.pins, y);
+    if (p.notes) delete p.notes[y];
+  }
+}
+
 /** a asks b. Returns what happened (a request both ways makes them friends). */
 export function request(a: string, b: string): 'sent' | 'friends' | 'already' | 'blocked' | 'full' {
   if (a === b) return 'already';
@@ -121,12 +167,12 @@ export function accept(a: string, b: string): boolean {
   return true;
 }
 export function decline(a: string, b: string) { drop(profile(a).incoming, b); save(); }
-export function unfriend(a: string, b: string) { drop(profile(a).friends, b); drop(profile(b).friends, a); save(); }
+export function unfriend(a: string, b: string) { part(a, b); save(); }
 /** a blocks b: no friendship or requests left between them. */
 export function block(a: string, b: string) {
   const pa = profile(a), pb = profile(b);
   if (!pa.blocked.includes(b)) pa.blocked.push(b);
-  drop(pa.friends, b); drop(pb.friends, a); drop(pa.incoming, b); drop(pb.incoming, a);
+  part(a, b); drop(pa.incoming, b); drop(pb.incoming, a);
   save();
 }
 /** User ids that a asked and have not answered yet. */

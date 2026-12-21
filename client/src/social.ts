@@ -1,14 +1,16 @@
-import { h } from './dom.ts';
+import { ask, h } from './dom.ts';
 import { faceIcon } from './charbar.ts';
 import { foodName, foodUrl } from './food.ts';
 import TIKTOK_CARD from '../../assets/perfil/tiktok.png';
+import TIKTOK_OWN from '../../assets/perfil/tiktok-propio.png';
 import type { Appearance } from '../../shared/src/character.ts';
-import type { ClientMsg, FriendInfo, PlayerState, ServerMsg, Status } from '../../shared/src/protocol.ts';
+import { NOTE_MAX, type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 
 /**
  * Friends and the people around you: the card of the player you click (top left) with its options
- * menu, the friends panel, friend requests in the notifications, whispers, and hiding or blocking
- * someone. Hiding is only on this screen; blocking is kept by the server for accounts.
+ * menu, the friends panel (pinned friends, private notes), friend requests in the notifications,
+ * whispers, and hiding or blocking someone. The server takes hidden and blocked people off both
+ * screens, so here they are simply gone.
  */
 
 const ICONS: Record<string, string> = {
@@ -23,6 +25,11 @@ const ICONS: Record<string, string> = {
   moon: '<path d="M14.5 2.5A9.5 9.5 0 1 0 21.5 17 8 8 0 0 1 14.5 2.5z"/>',
   search: '<path d="M10 3a7 7 0 0 1 5.6 11.2l5.6 5.6-1.4 1.4-5.6-5.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/>',
   gift: '<path d="M20 7h-2.2A3 3 0 0 0 12 3.8 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM15 5a1 1 0 1 1 0 2h-2a2 2 0 0 1 2-2zM9 5a2 2 0 0 1 2 2H9a1 1 0 1 1 0-2zm2 15H6v-8h5zm0-9H5V9h6zm7 9h-5v-8h5zm1-9h-6V9h6z"/>',
+  plug: '<path d="M7 1.5h2.6V7H7zM14.4 1.5H17V7h-2.6zM4.5 8h15v2.6H18V13a6 6 0 0 1-4.7 5.8v3.7h-2.6v-3.7A6 6 0 0 1 6 13v-2.4H4.5z"/>',
+  note: '<path d="M5 2h14a2 2 0 0 1 2 2v11l-6 7H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1.5 4v2h2V6zm4 0v2h7V6zm-4 4.5v2h2v-2zm4 0v2h7v-2zm-4 4.5v2h2v-2zM14 20l4.8-5.6H14z"/>',
+  pin: '<path d="M7 2h10v2.2h-1.5V10c2 .9 3.3 2.5 3.5 4.8h-5.9V20L12 22.5 10.9 20v-5.200H5c.2-2.300 1.500-3.900 3.500-4.800V4.200H7z"/>',
+  profile: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.500a3.600 3.600 0 1 1 0 7.200 3.600 3.600 0 0 1 0-7.200zM12 20a8 8 0 0 1-6-2.700c.8-1.900 2.700-3.200 6-3.200s5.200 1.300 6 3.200A8 8 0 0 1 12 20z"/>',
+  friend: '<circle cx="9" cy="8" r="4"/><path d="M1 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/><path d="m21.700 6.500 1.500 1.500-5.700 5.700-3.200-3.200 1.500-1.500 1.700 1.700z"/>',
   close: '<path d="M5.6 4.2 12 10.6l6.4-6.4 1.4 1.4-6.4 6.4 6.4 6.4-1.4 1.4-6.4-6.4-6.4 6.4-1.4-1.4 6.4-6.4-6.4-6.4z"/>',
 };
 export const icon = (name: string) => {
@@ -44,20 +51,26 @@ const ST_TEXT: Record<Status, string> = { online: 'Online', away: 'Away', busy: 
 /** A face in a circle (the friends list, requests, the player card). */
 const faceCircle = (app: Appearance, cls = '') => h('span.fface' + cls, {}, faceIcon(app));
 
-/** "hace 5 min", "hace 3 h", "hace 2 d". */
+/** "hace un momento", "hace 1 minuto", "hace 3 horas", "hace 2 días". */
 function ago(ms: number) {
   const s = Math.max(0, (Date.now() - ms) / 1000);
+  const n = (v: number, one: string) => `hace ${Math.floor(v)} ${one}${v >= 2 ? 's' : ''}`;
   if (s < 60) return 'hace un momento';
-  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
-  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
-  return `hace ${Math.floor(s / 86400)} d`;
+  if (s < 3600) return n(s / 60, 'minuto');
+  if (s < 86400) return n(s / 3600, 'hora');
+  return n(s / 86400, 'día');
 }
+
+/** Whose card is shown: a player on the map, a friend who may be offline (id null), or you. */
+interface Shown { id: string | null; fid: string | null; name: string; appearance: Appearance; st: Status; rank?: Rank; me?: boolean }
 
 const HIDE_KEY = 'ht.hidden';
 
 export interface SocialApi {
   send: (m: ClientMsg) => void;
   player: (id: string) => PlayerState | undefined;
+  /** Your own character (your card). */
+  me: () => Omit<Shown, 'me'>;
   /** Logged in (only accounts have friends). */
   hasAccount: boolean;
   /** Starts whispering to a player (the chat turns pink). */
@@ -70,83 +83,105 @@ export interface SocialApi {
 
 export function socialUI(api: SocialApi) {
   let data: Extract<ServerMsg, { t: 'social' }> = { t: 'social', friends: [], requests: [], sent: [], blocked: [] };
-  /** Hidden players until a time: by account key (fid) or, for guests, by player id. */
-  const hidden = new Map<string, number>(Object.entries(JSON.parse(localStorage.getItem(HIDE_KEY) ?? '{}') as Record<string, number>));
-  /** Guests you blocked (only this session: they have no account to remember). */
-  const blockedIds = new Set<string>();
-  const keyOf = (p: PlayerState) => p.fid ?? 'p:' + p.id;
-  const saveHidden = () => {
-    const now = Date.now();
-    for (const [k, t] of hidden) if (t <= now) hidden.delete(k);
-    localStorage.setItem(HIDE_KEY, JSON.stringify(Object.fromEntries([...hidden].filter(([k]) => !k.startsWith('p:')))));
-  };
-
-  /** Not drawn and not heard: hidden for a while, or blocked. */
-  function isHidden(p: PlayerState) {
-    if (blockedIds.has(p.id) || (p.fid && data.blocked.includes(p.fid))) return true;
-    const t = hidden.get(keyOf(p));
-    return t !== undefined && t > Date.now();
+  /**
+   * Accounts a guest hid (fid -> until when), to tell the server again after reloading. For an
+   * account the server remembers them.
+   */
+  const hidden: Record<string, number> = JSON.parse(localStorage.getItem(HIDE_KEY) ?? '{}');
+  function onWelcome() {
+    for (const [fid, t] of Object.entries(hidden)) {
+      if (t > Date.now()) api.send({ t: 'hide', to: fid, min: (t - Date.now()) / 60_000 });
+      if (api.hasAccount || t <= Date.now()) delete hidden[fid];
+    }
+    localStorage.setItem(HIDE_KEY, JSON.stringify(hidden));
   }
-  const isFriend = (p: PlayerState) => !!p.fid && data.friends.some((f) => f.fid === p.fid);
+  const friendOf = (fid: string | null) => (fid ? data.friends.find((f) => f.fid === fid) : undefined);
+  /** Connected and on this map. */
+  const isOn = (f: FriendInfo) => !!f.id && !!api.player(f.id);
+
+  // ---------------- things you do to someone (from their card or the friends list), always asked first
+  type Who = Pick<Shown, 'id' | 'fid' | 'name'>;
+  const target = (p: Who) => p.id ?? p.fid!;
+  const askRemove = (p: Who) => ask(`¿Quitar a ${p.name} de tus amigos?`, () => api.send({ t: 'friend', op: 'remove', to: p.fid! }));
+  const askHide = (p: Who, min: number) => {
+    const time = min === 15 ? '15 minutos' : '24 horas';
+    ask(`¿Ocultar a ${p.name} por ${time}? Durante ese tiempo no se verán ni podrán hablarse.`, () => {
+      api.send({ t: 'hide', to: target(p), min });
+      if (!api.hasAccount && p.fid) { hidden[p.fid] = Date.now() + min * 60_000; localStorage.setItem(HIDE_KEY, JSON.stringify(hidden)); }
+      api.log(`${p.name} quedó oculto por ${time}.`);
+      select(null);
+    });
+  };
+  const askBlock = (p: Who) => ask(`¿Bloquear a ${p.name}? No se verán ni podrán hablarse${friendOf(p.fid) ? ', y dejarán de ser amigos' : ''}.`, () => {
+    api.send({ t: 'block', to: target(p) });
+    api.log(`Bloqueaste a ${p.name}.`);
+    select(null);
+  });
 
   // ---------------- the clicked player's card (top left)
+  /** A player id, 'me', or 'f:' + the key of a friend chosen in the list (offline, or once they leave). */
   let selected: string | null = null;
+  /** The id of the player whose card is shown (they get an outline on the map). */
+  let shownId: string | null = null;
   const card = h('div.pcard.hidden', {});
   const menu = h('div.pmenu.hidden', {});
   const closeMenu = () => menu.classList.add('hidden');
 
+  function shown(): Shown | null {
+    if (selected === 'me') return { ...api.me(), me: true };
+    if (!selected?.startsWith('f:')) return (selected && api.player(selected)) || null;
+    const f = friendOf(selected.slice(2));
+    return f ? (f.id && api.player(f.id)) || { ...f, id: null } : null;
+  }
+
   function renderCard() {
-    const p = selected ? api.player(selected) : undefined;
-    if (!p || isHidden(p)) { selected = null; card.classList.add('hidden'); closeMenu(); return; }
-    const opts = h('button.popts', { title: 'Opciones', onclick: (e: Event) => { e.stopPropagation(); menu.classList.toggle('hidden'); if (!menu.classList.contains('hidden')) renderMenu(p); } }, icon('cog'), h('span.caret', {}, '▾'));
+    const p = shown();
+    shownId = p && !p.me ? p.id : null;
+    if (!p) { selected = null; card.classList.add('hidden'); closeMenu(); return; }
+    const opts = p.me ? null : h('button.popts', { title: 'Opciones', onclick: (e: Event) => { e.stopPropagation(); menu.classList.toggle('hidden'); if (!menu.classList.contains('hidden')) renderMenu(p); } }, icon('cog'), h('span.caret', {}, '▾'));
+    const friend = !p.me && !!friendOf(p.fid);
     // the look by rank (server/rangos.json): basic, supporter (a badge under the name) or tiktoker (a picture)
-    card.className = `pcard rank-${p.rank ?? 'basic'}`;
-    card.style.setProperty('--tk', p.rank === 'tiktoker' ? `url(${TIKTOK_CARD})` : 'none');
+    card.className = `pcard rank-${p.rank ?? 'basic'}${friend ? ' friend' : ''}`;
+    card.style.setProperty('--tk', p.rank === 'tiktoker' ? `url(${p.me ? TIKTOK_OWN : TIKTOK_CARD})` : 'none');
     card.replaceChildren(
+      ...(friend ? [h('div.pfriend', {}, icon('friend'), 'AMIGO')] : []),
       h('div.pcircle', {}, faceIcon(p.appearance)),
-      h('div.pbox', {}, h('span.pname', {}, p.name), statusMark(p.st)),
+      h('div.pbox', {}, h('span.pname', {}, p.name), !p.me && !p.id ? plug() : statusMark(p.st)),
       h('div.pfoot', {}, p.rank === 'supporter' ? h('span.pbadge', {}, 'Supporter') : null, opts),
       menu,
     );
-    card.classList.remove('hidden');
+    if (p.me) closeMenu();
     if (!menu.classList.contains('hidden')) renderMenu(p);
   }
+  const plug = () => h('span.stmark.plug', { title: 'Desconectado' }, icon('plug'));
 
-  function renderMenu(p: PlayerState) {
-    const item = (ic: string, label: string, fn: (() => void) | null, cls = '', title = '') =>
-      h('button.pitem' + cls, { disabled: !fn, title, onclick: () => { closeMenu(); fn?.(); } }, h('span.picon', {}, icon(ic)), label);
+  const item = (close: () => void, ic: string, label: string, fn: (() => void) | null, cls = '', title = '') =>
+    h('button.pitem' + cls, { disabled: !fn, title, onclick: () => { close(); fn?.(); } }, h('span.picon', {}, icon(ic)), label);
+
+  function renderMenu(p: Shown) {
+    const it = item.bind(null, closeMenu);
+    const id = p.id, off = 'Está desconectado';
     let friendItem: HTMLElement;
-    if (!api.hasAccount) friendItem = item('addFriend', 'Agregar a amigos', null, '.green', 'Inicia sesión para tener amigos');
-    else if (!p.fid) friendItem = item('addFriend', 'Agregar a amigos', null, '.green', 'Juega como invitado: no puede tener amigos');
-    else if (isFriend(p)) friendItem = item('unfriend', 'Quitar de amigos', () => { if (confirm(`¿Quitar a ${p.name} de tus amigos?`)) api.send({ t: 'friend', op: 'remove', to: p.fid! }); }, '.red');
-    else if (data.sent.includes(p.fid)) friendItem = item('pending', 'Solicitud enviada', null, '.green');
-    else friendItem = item('addFriend', 'Agregar a amigos', () => api.send({ t: 'friend', op: 'add', to: p.id }), '.green');
-    const hide = (min: number) => () => {
-      hidden.set(keyOf(p), Date.now() + min * 60_000);
-      saveHidden();
-      api.log(`${p.name} quedó oculto ${min === 15 ? '15 minutos' : '24 horas'}.`);
-      renderCard();
-    };
+    if (!api.hasAccount) friendItem = it('addFriend', 'Agregar a amigos', null, '.green', 'Inicia sesión para tener amigos');
+    else if (!p.fid) friendItem = it('addFriend', 'Agregar a amigos', null, '.green', 'Juega como invitado: no puede tener amigos');
+    else if (friendOf(p.fid)) friendItem = it('unfriend', 'Quitar de amigos', () => askRemove(p), '.red');
+    else if (data.sent.includes(p.fid)) friendItem = it('pending', 'Solicitud enviada', null, '.green');
+    else friendItem = it('addFriend', 'Agregar a amigos', id ? () => api.send({ t: 'friend', op: 'add', to: id }) : null, '.green');
     // give what the hand holds: one offer at a time, waiting for the answer (up to 15 s)
     const food = api.held();
-    const giveItem = offerTo ? item('gift', 'Esperando respuesta…', null, '.green', 'Ya ofreciste algo: espera la respuesta')
-      : food ? item('gift', `Dar ${foodName(food)}`, () => { offerTo = p.id; api.send({ t: 'give', to: p.id }); }, '.green')
-      : item('gift', 'Dar objeto', null, '.green', 'Necesitas tener algo en la mano (recoge comida del mapa)');
+    const giveItem = !id ? it('gift', 'Dar objeto', null, '.green', off)
+      : offerTo ? it('gift', 'Esperando respuesta…', null, '.green', 'Ya ofreciste algo: espera la respuesta')
+      : food ? it('gift', `Dar ${foodName(food)}`, () => { offerTo = id; api.send({ t: 'give', to: id }); }, '.green')
+      : it('gift', 'Dar objeto', null, '.green', 'Necesitas tener algo en la mano (recoge comida del mapa)');
     menu.replaceChildren(
-      item('whisper', 'Enviar susurro', () => api.whisper(p.id, p.name)),
+      it('whisper', 'Enviar susurro', id ? () => api.whisper(id, p.name) : null, '', id ? '' : off),
       giveItem,
       h('div.psep', {}),
       friendItem,
       h('div.psep', {}),
-      item('hide', 'Ocultar por 15 minutos', hide(15)),
-      item('hide', 'Ocultar por 24 horas', hide(24 * 60)),
-      item('block', 'Bloquear…', () => {
-        if (!confirm(`¿Bloquear a ${p.name}? No verás a esa persona ni sus mensajes, y no podrá escribirte.`)) return;
-        blockedIds.add(p.id);
-        api.send({ t: 'block', to: p.id });
-        api.log(`Bloqueaste a ${p.name}.`);
-        renderCard();
-      }),
+      it('hide', 'Ocultar por 15 minutos', () => askHide(p, 15)),
+      it('hide', 'Ocultar por 24 horas', () => askHide(p, 24 * 60)),
+      it('block', 'Bloquear…', () => askBlock(p)),
     );
   }
 
@@ -155,43 +190,155 @@ export function socialUI(api: SocialApi) {
     selected = id;
     renderCard();
   }
-  document.addEventListener('pointerdown', (e) => { if (!card.contains(e.target as Node)) closeMenu(); });
+  /** A player left: a friend's card stays, as disconnected; any other closes. hid: you hid or blocked them. */
+  function onGone(p: PlayerState | undefined, hid: boolean) {
+    if (!p || shownId !== p.id) return;
+    select(!hid && friendOf(p.fid) ? 'f:' + p.fid : null);
+  }
+
+  // ---------------- the bubble with a friend's note: over the note icon (mouse) or touching it
+  const tip = h('div.ftip.hidden', {});
+  document.body.append(tip);
+  const hideTip = () => tip.classList.add('hidden');
+  function noteIcon(note: string) {
+    const el = h('span.fnote', {
+      onpointerenter: () => {
+        tip.textContent = note;
+        tip.classList.remove('hidden');
+        const r = el.getBoundingClientRect();
+        tip.style.left = `${Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, r.left + r.width / 2 - tip.offsetWidth / 2))}px`;
+        tip.style.top = `${r.top - tip.offsetHeight - 8 > 4 ? r.top - tip.offsetHeight - 8 : r.bottom + 8}px`;
+      },
+      // a finger leaves as soon as it lifts: there the note stays until the next touch
+      onpointerleave: (e: PointerEvent) => { if (e.pointerType === 'mouse') hideTip(); },
+      onclick: (e: Event) => e.stopPropagation(),
+    }, icon('note'));
+    return el;
+  }
 
   // ---------------- friends panel (right)
   const search = h('input.fsearch', { type: 'search', spellcheck: false }) as HTMLInputElement;
   const flist = h('div.flist', {});
-  const fpanel = h('div.fpanel.hidden', {}, h('div.fsearchrow', {}, icon('search'), search), flist);
-  search.oninput = () => renderFriends();
+  /** The options of the friend clicked in the list, floating under their row. */
+  const fmenu = h('div.fmenu.hidden', {});
+  const fpanel = h('div.fwrap.hidden', {}, h('div.fpanel', {}, h('div.fsearchrow', {}, icon('search'), search), flist), fmenu);
+  let menuFid: string | null = null;
+  /** Writing the note of the friend whose options are open. */
+  let editingNote = false;
+  /** Groups folded in the list. */
+  const folded = new Set<string>();
+  const rowOf = new Map<string, HTMLElement>();
+  search.oninput = () => { closeFriendMenu(); renderFriends(); };
+  flist.onscroll = () => { hideTip(); placeMenu(); };
+
   function renderFriends() {
+    hideTip();
+    rowOf.clear();
     if (!api.hasAccount) {
       search.placeholder = 'Buscar amigos';
       flist.replaceChildren(h('div.fempty', {}, 'Inicia sesión para agregar amigos y verlos aquí.'));
       return;
     }
     const q = search.value.trim().toLowerCase();
-    const all = [...data.friends].sort((a, b) => (a.id ? 0 : 1) - (b.id ? 0 : 1) || a.name.localeCompare(b.name));
-    const shown = q ? all.filter((f) => f.name.toLowerCase().includes(q)) : all;
-    search.placeholder = `Buscar (${shown.length} / ${all.length} amigos)`;
-    flist.replaceChildren(...shown.map((f) => friendRow(f)));
+    const all = [...data.friends].sort((a, b) => (isOn(a) ? 0 : 1) - (isOn(b) ? 0 : 1) || a.name.localeCompare(b.name));
+    const found = q ? all.filter((f) => f.name.toLowerCase().includes(q)) : all;
+    search.placeholder = `Buscar (${found.length} / ${all.length} amigos)`;
+    const pinned = found.filter((f) => f.pin), rest = found.filter((f) => !f.pin);
+    const group = (name: string, list: FriendInfo[]) => !list.length ? [] : [
+      h('button.fgroup' + (folded.has(name) ? '.folded' : ''), { onclick: () => { if (!folded.delete(name)) folded.add(name); closeFriendMenu(); renderFriends(); } }, h('span', {}, '▾'), name),
+      ...(folded.has(name) ? [] : list.map(friendRow)),
+    ];
+    // without pinned friends there is only one group: no titles
+    flist.replaceChildren(...(pinned.length ? [...group('Fijados', pinned), ...group('General', rest)] : rest.map(friendRow)));
     if (!all.length) flist.append(h('div.fempty', {}, 'Aún no tienes amigos. Haz clic en alguien y elige «Agregar a amigos».'));
-    else if (!shown.length) flist.append(h('div.fempty', {}, 'Ningún amigo con ese nombre.'));
+    else if (!found.length) flist.append(h('div.fempty', {}, 'Ningún amigo con ese nombre.'));
+    if (menuFid && !rowOf.has(menuFid)) closeFriendMenu();
+    else if (menuFid && !editingNote) renderFriendMenu();
+    placeMenu();
   }
   function friendRow(f: FriendInfo) {
-    const on = !!f.id;
-    const remove = h('button.fdel', { title: 'Quitar de amigos', onclick: (e: Event) => {
-      e.stopPropagation();
-      if (confirm(`¿Quitar a ${f.name} de tus amigos?`)) api.send({ t: 'friend', op: 'remove', to: f.fid });
-    } }, icon('close'));
-    return h('div.frow' + (on ? '' : '.off'), {
-      title: on ? 'Ver su tarjeta' : `Desconectado · visto ${ago(f.seen)}`,
-      onclick: () => { if (f.id && api.player(f.id)) select(f.id); },
+    const on = isOn(f);
+    const row = h('div.frow' + (on ? '' : '.off') + (menuFid === f.fid ? '.sel' : ''), {
+      onclick: () => {
+        const same = menuFid === f.fid;
+        closeFriendMenu();
+        if (!same) { menuFid = f.fid; row.classList.add('sel'); renderFriendMenu(); }
+      },
     },
       faceCircle(f.appearance),
-      h('div.fmid', {}, h('span.fname', {}, f.name), h('span.fsub', {}, on ? '' : `Visto ${ago(f.seen)}`)),
+      h('div.fmid', {},
+        h('div.fline', {}, h('span.fname', {}, f.name), f.note ? noteIcon(f.note) : null),
+        h('span.fsub', {}, on ? '' : `Desde ${ago(f.seen)}`)),
       h('span.fst.' + (on ? f.st : 'offline'), {}, on ? ST_TEXT[f.st] : 'Offline'),
-      remove,
     );
+    rowOf.set(f.fid, row);
+    return row;
   }
+
+  function closeFriendMenu() {
+    if (menuFid) rowOf.get(menuFid)?.classList.remove('sel');
+    menuFid = null; editingNote = false;
+    fmenu.classList.add('hidden');
+    hideTip();
+  }
+  function renderFriendMenu() {
+    const f = friendOf(menuFid);
+    if (!f) return closeFriendMenu();
+    const on = isOn(f), who: Who = { id: on ? f.id : null, fid: f.fid, name: f.name };
+    const it = item.bind(null, closeFriendMenu);
+    let note: HTMLElement = item(() => {}, 'note', 'Editar nota', () => { editingNote = true; renderFriendMenu(); });
+    let area: HTMLTextAreaElement | null = null;
+    if (editingNote) {
+      const back = () => { editingNote = false; renderFriendMenu(); };
+      area = h('textarea.fnotetext', { maxlength: NOTE_MAX, rows: 4, placeholder: 'Escribe una nota (solo tú la ves)', value: f.note ?? '',
+        onkeydown: (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); back(); } } }) as HTMLTextAreaElement;
+      note = h('div.fnoteedit', {}, area, h('div.fnotebtns', {},
+        h('button.fno', { onclick: back }, 'Cancelar'),
+        h('button.fyes', { onclick: () => { api.send({ t: 'friendSet', to: f.fid, note: area!.value }); back(); } }, 'Guardar nota')));
+    }
+    fmenu.replaceChildren(
+      h('div.fmhead', {}, h('b', {}, f.name), f.note ? noteIcon(f.note) : null,
+        h('span.ftag', { title: 'Amigo' }, icon('friend')), on ? null : plug()),
+      h('div.psep', {}),
+      it('profile', 'Ver perfil', () => { toggleFriends(false); select(on ? f.id : 'f:' + f.fid); }),
+      h('div.psep', {}),
+      note,
+      it('pin', f.pin ? 'Quitar de fijados' : 'Fijar en la lista', () => api.send({ t: 'friendSet', to: f.fid, pin: !f.pin })),
+      it('unfriend', 'Quitar de amigos', () => askRemove(who), '.red'),
+      h('div.psep', {}),
+      it('block', 'Bloquear…', () => askBlock(who)),
+    );
+    fmenu.classList.remove('hidden');
+    placeMenu();
+    area?.focus();
+  }
+  /** Under the friend's row, or higher when it would leave the screen. */
+  function placeMenu() {
+    const row = menuFid && rowOf.get(menuFid);
+    if (!row) return;
+    const zoom = fmenu.getBoundingClientRect().height / fmenu.offsetHeight || 1;
+    const room = (innerHeight - fpanel.getBoundingClientRect().top) / zoom - fmenu.offsetHeight - 8;
+    const y = flist.offsetTop + row.offsetTop + row.offsetHeight - flist.scrollTop - 4;
+    fmenu.style.top = `${Math.max(0, Math.min(room, y))}px`;
+  }
+  function toggleFriends(show = fpanel.classList.contains('hidden')) {
+    fpanel.classList.toggle('hidden', !show);
+    closeFriendMenu();
+    if (show) { search.value = ''; renderFriends(); if (api.hasAccount) api.send({ t: 'getSocial' }); }
+  }
+  // "hace 1 minuto" moves on while the list is open
+  const agoTimer = setInterval(() => { if (!fpanel.classList.contains('hidden')) renderFriends(); }, 30_000);
+
+  /** A click anywhere else closes the open menus and the friends list (its button opens and closes it by itself). */
+  const onOutside = (e: PointerEvent) => {
+    const el = e.target as Element;
+    if (!el.closest('.fnote')) hideTip();
+    if (!card.contains(el)) closeMenu();
+    if (el.closest('.friendsbtn, .modal-bg')) return;
+    if (!fpanel.contains(el)) toggleFriends(false);
+    else if (!fmenu.contains(el) && !flist.contains(el)) closeFriendMenu();
+  };
+  document.addEventListener('pointerdown', onOutside, true);
 
   // ---------------- giving objects: the offer you made (one at a time) and the ones made to you
   /** The player you offered something to, until they answer or it lapses. */
@@ -305,14 +452,10 @@ export function socialUI(api: SocialApi) {
 
   return {
     card, fpanel, badge, toasts,
-    select, renderCard, renderFriends, renderRequests, setData, isHidden, onGift,
-    get selected() { return selected; },
+    select, renderCard, renderRequests, setData, onGift, onGone, onWelcome, toggleFriends,
+    /** The player whose card is shown. */
+    get selected() { return shownId; },
+    stop() { document.removeEventListener('pointerdown', onOutside, true); clearInterval(agoTimer); tip.remove(); },
     set onRequests(fn: (() => void) | null) { onRequests = fn; },
-    toggleFriends(show?: boolean) {
-      const on = show ?? fpanel.classList.contains('hidden');
-      fpanel.classList.toggle('hidden', !on);
-      if (on) { search.value = ''; renderFriends(); if (api.hasAccount) api.send({ t: 'getSocial' }); }
-      return on;
-    },
   };
 }
