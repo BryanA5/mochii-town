@@ -9,7 +9,7 @@ import { loadMap, spriteFrame, garlandPieces, bulbOn, cycleBulbs, isTree, opaque
 import { Lighting, lightsOn } from './lighting.ts';
 import { Snow } from './snow.ts';
 import { Music } from './music.ts';
-import { gameVolume, instrumentVolume, VOLUME_DEFAULT, type VolumeControl } from './volume.ts';
+import { gameVolume, instrumentVolume, playerVolume, setPlayerVolume, INSTRUMENT_DEFAULT, VOLUME_DEFAULT, type VolumeControl } from './volume.ts';
 import { Fireflies } from './fireflies.ts';
 import { SmokeFx } from './smoke.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
@@ -26,7 +26,7 @@ import type { Character } from './store.ts';
 interface Bubble { text: string; w: boolean; until: number }
 /** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
 /** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
-interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; throwing?: Throwing | null; strum?: Strum }
+interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; tunes: Zzz; throwing?: Throwing | null; strum?: Strum }
 /** Each message stays over the head this long; at most this many are stacked. */
 const BUBBLE_MS = 10000, BUBBLE_MAX = 3, BUBBLE_FADE = 600;
 /** Adds a message to a player's stack (the oldest goes when there are already 3). */
@@ -208,7 +208,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const foodGone = new Set<number>();
   const FOOD_INDEX = new Map<MapObject, number>(Object.values(MAPS).flatMap((m) => m.objects.map((o, i) => [o, i] as const)));
   let crumbs = new CrumbFx();
-  const myZzz = new Zzz();
+  const myZzz = new Zzz(), myTunes = new Zzz(true);
+  /** Notes float over someone who played in the last moment. */
+  const tuning = (w: { food?: string | null; strum?: Strum }, now: number) => isInstrument(w.food) && !!w.strum && now - w.strum.at < 1200;
   /**
    * Double click: the eyes look that way (a world direction) and stay so while walking, turning or
    * sitting, until another double click or /e.
@@ -237,7 +239,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     hasAccount: !!token,
     whisper: (id, name) => { setWhisper({ id, name }); openChat(); },
     log: (t) => log(t),
-    held: () => (self.eating && self.ate ? null : isFood(self.food) ? self.food : null),
+    held: () => (self.eating && self.ate ? null : isFood(self.food) || isInstrument(self.food) ? self.food : null),
+    dist: (id) => { const p = others.get(id); return p ? Math.hypot(p.rx - self.x, p.ry - self.y) : null; },
+    now: () => Date.now() + clockOffset,
+    noteVol: (p) => playerVolume(p.fid ?? p.id),
+    setNoteVol: (p, v) => setPlayerVolume(p.fid ?? p.id, v),
   });
   const keys = new Set<string>();
 
@@ -605,7 +611,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       setShowFps(d.fps);
       close();
     };
-    const reset = () => { Object.assign(d, DEFAULTS); music.setVolume(0.4); gameVolume.setVolume(VOLUME_DEFAULT); instrumentVolume.setVolume(VOLUME_DEFAULT); show(tab); };
+    const reset = () => { Object.assign(d, DEFAULTS); music.setVolume(0.4); gameVolume.setVolume(VOLUME_DEFAULT); instrumentVolume.setVolume(INSTRUMENT_DEFAULT); show(tab); };
     const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); cancel(); } };
     window.addEventListener('keydown', onEsc, true);
     settingsBg = h('div.modal-bg.setbg', { onclick: (e: Event) => { if (e.target === settingsBg) cancel(); } },
@@ -728,7 +734,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** Everyone else on this map, and its food that is gone now. */
   function setPlayers(players: PlayerState[], gone: number[]) {
     others.clear();
-    for (const p of players) if (p.id !== myId) others.set(p.id, { ...p, rx: p.x, ry: p.y, animator: new Animator(p.anim), blink: new Blinker(), zzz: new Zzz() });
+    for (const p of players) if (p.id !== myId) others.set(p.id, { ...p, rx: p.x, ry: p.y, animator: new Animator(p.anim), blink: new Blinker(), zzz: new Zzz(), tunes: new Zzz(true) });
     foodGone.clear(); for (const i of gone) foodGone.add(i);
   }
 
@@ -781,7 +787,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     } else if (m.t === 'clock') {
       clockOffset = m.time - Date.now();
     } else if (m.t === 'add') {
-      others.set(m.p.id, { ...m.p, rx: m.p.x, ry: m.p.y, animator: new Animator(m.p.anim), blink: new Blinker(), zzz: new Zzz() });
+      others.set(m.p.id, { ...m.p, rx: m.p.x, ry: m.p.y, animator: new Animator(m.p.anim), blink: new Blinker(), zzz: new Zzz(), tunes: new Zzz(true) });
     } else if (m.t === 'remove') {
       const gone = others.get(m.id);
       others.delete(m.id);
@@ -804,7 +810,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       else { const p = others.get(m.id); if (p) { p.food = m.food; if (m.food) p.eating = null; } }
     } else if (m.t === 'note') {
       const p = others.get(m.id);
-      if (p) { p.strum = strum(p.strum, performance.now()); void playNote(m.n, p.id, noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y))); }
+      if (p) { p.strum = strum(p.strum, performance.now()); void playNote(m.n, p.id, noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y)) * playerVolume(p.fid ?? p.id)); }
     } else if (m.t === 'throw') {
       const p = others.get(m.id);
       if (p) { p.food = null; p.eating = null; p.throwing = { start: performance.now(), mode: throwMode(p.anim), tx: m.x, ty: m.y, launched: false }; p.animator.face = m.x < p.rx ? -1 : 1; }
@@ -1255,7 +1261,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (playing || notes.isOpen()) notes.show(playing, now);
     updateVoices((who) => {
       const p = who === 'me' ? null : others.get(who);
-      return who === 'me' ? 1 : p ? noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y)) : null;
+      return who === 'me' ? 1 : p ? noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y)) * playerVolume(p.fid ?? p.id) : null;
     });
     const look = lookDir ?? doorLook;
     self.g = look ? gazeToward(look[0], look[1], animator.face, self.hf) : 0;
@@ -1432,6 +1438,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     for (const p of others.values()) if ((p.sleep || p.zzz.busy) && inView(p.rx, p.ry))
       p.zzz.draw(ctx, !!p.sleep, p.animator.pose(now), p.rx, p.ry, p.animator.face, toScreen, scale, now);
     myZzz.draw(ctx, self.sleep, myPose, self.x, self.y, animator.face, toScreen, scale, now);
+    for (const p of others.values()) if ((tuning(p, now) || p.tunes.busy) && inView(p.rx, p.ry))
+      p.tunes.draw(ctx, tuning(p, now), p.animator.pose(now), p.rx, p.ry, p.animator.face, toScreen, scale, now);
+    myTunes.draw(ctx, tuning(self, now), myPose, self.x, self.y, animator.face, toScreen, scale, now);
     // night and lights over the whole scene (names and bubbles go on top, unlit)
     if (map) {
       const near = (l: Light) => l.x + l.r * 2 > cam.x && l.x - l.r * 2 < cam.x + vw && l.y + l.r * 2 > cam.y && l.y - l.h - l.r * 2 < cam.y + vh;

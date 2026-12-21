@@ -113,6 +113,8 @@ export function noteOfKey(e: KeyboardEvent): string | null {
 
 const PHONE = '(max-width: 700px), (max-height: 500px)';
 export function notePanel(onNote: (n: string) => void, onStore: () => void) {
+  /** Hidden notes: only the two buttons show, and nothing plays. */
+  let folded = false, placedAt = 0;
   const circles = new Map<string, HTMLElement>();
   const timers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
   const rows = ROWS.map(([o, keys]) => {
@@ -130,8 +132,12 @@ export function notePanel(onNote: (n: string) => void, onStore: () => void) {
     }));
   });
   const store = h('div.nstore', { role: 'button', title: 'Guardar guitarra (Esc)', onclick: onStore }, 'Guardar guitarra');
-  const el = h('div.notes.hidden', { oncontextmenu: (e: Event) => e.preventDefault() }, h('div.nrows', {}, ...rows), store);
-  let placedAt = 0;
+  const fold = h('div.nstore', { role: 'button' }) as HTMLElement;
+  const setFold = (on: boolean) => { folded = on; el.classList.toggle('folded', on); fold.textContent = on ? 'Aparecer notas' : 'Ocultar notas'; placedAt = 0; };
+  fold.onclick = () => setFold(!folded);
+  const el = h('div.notes.hidden', { oncontextmenu: (e: Event) => e.preventDefault() }, h('div.nrows', {}, ...rows), h('div.nbtns2', {}, fold, store));
+  setFold(false);
+
   /** Size and place: over the expression bar, clear of the chat (computers) and of the right column. */
   function place() {
     const game = el.parentElement;
@@ -171,7 +177,8 @@ export function notePanel(onNote: (n: string) => void, onStore: () => void) {
   }
   return {
     el,
-    isOpen: () => !el.classList.contains('hidden'),
+    /** The notes can be played (shown, not hidden by the player). */
+    isOpen: () => !el.classList.contains('hidden') && !folded,
     /** Called every frame: shows or hides it, and follows what changes around it (the chat, the window). */
     show(on: boolean, now: number) {
       if (on && (el.classList.contains('hidden') || now - placedAt > 250)) { placedAt = now; el.classList.remove('hidden'); place(); }

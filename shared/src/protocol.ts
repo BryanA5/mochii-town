@@ -161,5 +161,7 @@ export const NOTE_MAX = 300;
 export const HIDE_MAX_MIN = 24 * 60;
 /** How near (world px, from the feet to the food's base) you must be to pick food up. */
 export const TAKE_REACH = 72;
+/** How near you must be to offer what you hold to someone. */
+export const GIVE_REACH = 110;
 /** How long an offer of an object waits for an answer. */
 export const GIFT_MS = 15_000;

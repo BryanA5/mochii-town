@@ -4,7 +4,7 @@ import { foodName, foodUrl } from './food.ts';
 import TIKTOK_CARD from '../../assets/perfil/tiktok.png';
 import TIKTOK_OWN from '../../assets/perfil/tiktok-propio.png';
 import type { Appearance } from '../../shared/src/character.ts';
-import { NOTE_MAX, type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
+import { GIVE_REACH, NOTE_MAX, isInstrument, type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 
 /**
  * Friends and the people around you: the card of the player you click (top left) with its options
@@ -14,6 +14,7 @@ import { NOTE_MAX, type ClientMsg, type FriendInfo, type PlayerState, type Rank,
  */
 
 const ICONS: Record<string, string> = {
+  music: '<path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/>',
   whisper: '<path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6L4 21l4.6-2.3c1.1.3 2.2.4 3.4.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z"/>',
   addFriend: '<circle cx="9" cy="8" r="4"/><path d="M1 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/><path d="M19 7h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>',
   unfriend: '<circle cx="9" cy="8" r="4"/><path d="M1 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/><path d="M16 10h8v2h-8z"/>',
@@ -52,8 +53,8 @@ const ST_TEXT: Record<Status, string> = { online: 'Online', away: 'Away', busy: 
 const faceCircle = (app: Appearance, cls = '') => h('span.fface' + cls, {}, faceIcon(app));
 
 /** "hace un momento", "hace 1 minuto", "hace 3 horas", "hace 2 días". */
-function ago(ms: number) {
-  const s = Math.max(0, (Date.now() - ms) / 1000);
+function ago(ms: number, now: number) {
+  const s = Math.max(0, (now - ms) / 1000);
   const n = (v: number, one: string) => `hace ${Math.floor(v)} ${one}${v >= 2 ? 's' : ''}`;
   if (s < 60) return 'hace un momento';
   if (s < 3600) return n(s / 60, 'minuto');
@@ -77,8 +78,15 @@ export interface SocialApi {
   whisper: (id: string, name: string) => void;
   /** A friend on the map was chosen in the list: show their card. */
   log: (text: string) => void;
-  /** What your hand holds (food), or null: only then can you give it. */
+  /** What your hand holds that can be given (food, an instrument), or null. */
   held: () => string | null;
+  /** How far a player is from you (world px), or null if not on your map. */
+  dist: (id: string) => number | null;
+  /** The server's clock (ms since 1970): this computer's may be wrong. */
+  now: () => number;
+  /** Your volume for a player's instrument (0..1), and setting it. */
+  noteVol: (p: PlayerState) => number;
+  setNoteVol: (p: PlayerState, v: number) => void;
 }
 
 export function socialUI(api: SocialApi) {
@@ -168,15 +176,24 @@ export function socialUI(api: SocialApi) {
     else if (data.sent.includes(p.fid)) friendItem = it('pending', 'Solicitud enviada', null, '.green');
     else friendItem = it('addFriend', 'Agregar a amigos', id ? () => api.send({ t: 'friend', op: 'add', to: id }) : null, '.green');
     // give what the hand holds: one offer at a time, waiting for the answer (up to 15 s)
-    const food = api.held();
+    const food = api.held(), d = id ? api.dist(id) : null, near = d !== null && d <= GIVE_REACH;
     const giveItem = !id ? it('gift', 'Dar objeto', null, '.green', off)
       : !api.player(id) ? it('gift', 'Dar objeto', null, '.green', 'Está en otro lugar')
       : offerTo ? it('gift', 'Esperando respuesta…', null, '.green', 'Ya ofreciste algo: espera la respuesta')
-      : food ? it('gift', `Dar ${foodName(food)}`, () => { offerTo = id; api.send({ t: 'give', to: id }); }, '.green')
-      : it('gift', 'Dar objeto', null, '.green', 'Necesitas tener algo en la mano (recoge comida del mapa)');
+      : !food ? it('gift', 'Dar objeto', null, '.green', 'Necesitas tener algo en la mano (recoge comida del mapa)')
+      : !near ? it('gift', `Dar ${foodName(food)}`, null, '.green', 'Acércate más para dárselo')
+      : it('gift', `Dar ${foodName(food)}`, () => { offerTo = id; api.send({ t: 'give', to: id }); }, '.green');
+    // your own volume for their instrument (only while they hold one)
+    const pl = id ? api.player(id) : undefined, playing = !!pl && isInstrument(pl.food);
+    const range = h('input.vol', { type: 'range', min: 0, max: 100, step: 1, disabled: !playing, value: Math.round((pl ? api.noteVol(pl) : 1) * 100) }) as HTMLInputElement;
+    const paint = () => range.style.setProperty('--p', `${range.value}%`);
+    paint();
+    range.oninput = () => { paint(); if (pl) api.setNoteVol(pl, Number(range.value) / 100); };
+    const instItem = h('div.pinst' + (playing ? '' : '.off'), { title: playing ? '' : 'No tiene un instrumento en la mano' }, h('span.picon', {}, icon('music')), h('span', {}, 'Instrumento'), range);
     menu.replaceChildren(
       it('whisper', 'Enviar susurro', id ? () => api.whisper(id, p.name) : null, '', id ? '' : off),
       giveItem,
+      instItem,
       h('div.psep', {}),
       friendItem,
       h('div.psep', {}),
@@ -269,7 +286,7 @@ export function socialUI(api: SocialApi) {
       faceCircle(f.appearance),
       h('div.fmid', {},
         h('div.fline', {}, h('span.fname', {}, f.name), f.note ? noteIcon(f.note) : null),
-        h('span.fsub', {}, on ? '' : `Desde ${ago(f.seen)}`)),
+        h('span.fsub', {}, on ? '' : `Desde ${ago(f.seen, api.now())}`)),
       h('span.fst.' + (on ? f.st : 'offline'), {}, on ? ST_TEXT[f.st] : 'Offline'),
     );
     rowOf.set(f.fid, row);

@@ -11,6 +11,7 @@
  */
 import z1Url from '../../assets/efectos/z-1.png?url';
 import z2Url from '../../assets/efectos/z-2.png?url';
+import guitarUrl from '../../assets/mapa/objetos/instrumentos-apilados.png?url';
 import { ANCHOR_X, ANCHOR_Y, poseHeadCenter, poseHeadTop, type Anim, type PoseName } from '../../shared/src/character.ts';
 
 interface FoodInfo { w: number; h: number; agarre: [number, number]; boca: [number, number]; migajas: string[] }
@@ -145,8 +146,29 @@ export class CrumbFx {
 // 14 px swaying gently, grows from small to big halfway and fades out in 1.6 s; at most 3 at a time
 const Z_EVERY = 900, Z_LIFE = 1600, Z_RISE = 14, Z_MAX = 3;
 interface Z { t0: number; sway: number }
+/** A music note (o outline, w fill), small and big, in the z's colors: they float over whoever plays. */
+const NOTE_PX = [
+  ['..oooo', '..owwo', '..o.oo', '..o...', 'ooo...', 'owo...', 'ooo...'],
+  ['...oooo', '...owwo', '...owoo', '...o...', '...o...', 'oooo...', 'owwo...', 'oooo...'],
+];
+const noteImg = (rows: string[]) => {
+  const c = document.createElement('canvas');
+  c.width = rows[0].length; c.height = rows.length;
+  const g = c.getContext('2d')!;
+  rows.forEach((r, y) => [...r].forEach((ch, x) => {
+    if (ch === '.') return;
+    g.fillStyle = ch === 'o' ? 'rgb(100,67,93)' : 'rgba(242,246,253,0.67)';
+    g.fillRect(x, y, 1, 1);
+  }));
+  return c;
+};
+type Pic = HTMLImageElement | HTMLCanvasElement;
+const ready = (im: Pic) => im instanceof HTMLCanvasElement || (im.complete && im.naturalWidth > 0);
 export class Zzz {
   private zs: Z[] = [];
+  private pics: [Pic, Pic];
+  /** notes: music notes instead of z's (someone playing an instrument). */
+  constructor(notes = false) { this.pics = notes ? [noteImg(NOTE_PX[0]), noteImg(NOTE_PX[1])] : [Z_SMALL, Z_BIG]; }
   private next = 0;
   /** Some z's still fading out (after waking up). */
   get busy() { return this.zs.length > 0; }
@@ -164,8 +186,8 @@ export class Zzz {
     const cx = x + (hx + 6) * face, cy = y - poseHeadTop(pose) + 2;
     for (const z of this.zs) {
       const t = (now - z.t0) / Z_LIFE;
-      const im = t < 0.5 ? Z_SMALL : Z_BIG;
-      if (!im.complete || !im.naturalWidth) continue;
+      const im = this.pics[t < 0.5 ? 0 : 1];
+      if (!ready(im)) continue;
       const zx = cx + face * (t * 5 + Math.sin(z.sway + t * Math.PI * 2) * 1.5);
       const zy = cy - t * Z_RISE;
       ctx.globalAlpha = 1 - t;
@@ -177,12 +199,12 @@ export class Zzz {
 }
 
 /** The URL of a food's whole image (for buttons). */
-export const foodUrl = (name: string) => PNG[`../../assets/sprites/comida/${name}.png`] ?? '';
+export const foodUrl = (name: string) => PNG[`../../assets/sprites/comida/${name}.png`] ?? (name === 'guitarra' ? guitarUrl : '');
 
 /** How a food is called in messages ("te quiere dar una manzana"). */
 const FOOD_NAMES: Record<string, string> = {
   manzana: 'una manzana', naranja: 'una naranja', pera: 'una pera', platano: 'un plátano', palta: 'una palta',
   'sandia-tajada': 'una tajada de sandía', uvas: 'unas uvas', arvejas: 'unas arvejas', zanahoria: 'una zanahoria',
-  pan: 'un pan', pretzel: 'un pretzel', pastel: 'un pastel', 'caramelo-palo': 'un caramelo',
+  pan: 'un pan', pretzel: 'un pretzel', pastel: 'un pastel', 'caramelo-palo': 'un caramelo', guitarra: 'una guitarra',
 };
 export const foodName = (f: string) => FOOD_NAMES[f] ?? f.replace(/-/g, ' ');

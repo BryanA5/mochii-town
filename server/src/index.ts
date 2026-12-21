@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../shared/src/character.ts';
 import { MAIN_MAP, isMap, worldOf } from '../../shared/src/world.ts';
 import {
-  CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN,
+  CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIVE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN,
   isInstrument, isNote, NOTE_DIST, NOTE_MARGIN,
   type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
@@ -372,8 +372,8 @@ function endOffer(giver: Client, result: 'accepted' | 'declined' | 'expired' | '
 }
 function onGive(c: Client, m: Extract<ClientMsg, { t: 'give' }>) {
   const p = c.p, to = byId(String(m.to));
-  if (!p?.food || !isFoodHeld(p.food) || offers.has(c) || !to?.p || to === c) return;
-  if (apart(c, to) || !sameMap(c, to)) return send(c, { t: 'giftEnd', to: to.p.id, name: '', result: 'failed' });
+  if (!p?.food || p.food === SNOWBALL || offers.has(c) || !to?.p || to === c) return;
+  if (apart(c, to) || !sameMap(c, to) || Math.hypot(p.x - to.p.x, p.y - to.p.y) > GIVE_REACH + 24) return send(c, { t: 'giftEnd', to: to.p.id, name: '', result: 'failed' });
   const offer: Offer = { to, food: p.food, timer: setTimeout(() => endOffer(c, 'expired'), GIFT_MS) };
   offers.set(c, offer);
   send(to, { t: 'gift', from: p.id, name: p.name, food: p.food, ms: GIFT_MS });
