@@ -57,7 +57,7 @@
 version: 0.1.2-beta
 titulo: ¡Bienvenido a la v0.1.2-beta!
 
-![Carrera de nieve en Mochii Town](carreranieve.png)
+![Carrera de nieve en Mochii Town](carreranieve.jpe)
 
 **¡Explora la montaña mas alta, y participa en el minijuego de carrera de trineos!**
 
