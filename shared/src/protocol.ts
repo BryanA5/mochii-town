@@ -148,7 +148,7 @@ export const SKATE_ACCEL = 220;
 /** What the hand holds when it is a snowball (PlayerState.food). */
 export const SNOWBALL = 'bola-nieve';
 /** Instruments (also PlayerState.food): taken from the map objects with "instrument". */
-export const INSTRUMENTS = ['guitarra', 'trompeta', 'violin'];
+export const INSTRUMENTS = ['guitarra', 'trompeta', 'violin', 'flauta', 'piano'];
 export const isInstrument = (held: string | null | undefined) => !!held && INSTRUMENTS.includes(held);
 /** The notes, low to high; each one in octaves 3, 4 and 5 ("la4"). */
 export const NOTE_NAMES = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'];

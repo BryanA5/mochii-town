@@ -199,13 +199,13 @@ export class Zzz {
 
 /** The URL of a food's whole image (for buttons). */
 /** The instruments: their picture on the map. */
-const OBJ = import.meta.glob('../../assets/mapa/objetos/{guitarra,trompeta,violin}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const OBJ = import.meta.glob('../../assets/mapa/objetos/{guitarra,trompeta,violin,flauta,piano}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const foodUrl = (name: string) => PNG[`../../assets/sprites/comida/${name}.png`] ?? OBJ[`../../assets/mapa/objetos/${name}.png`] ?? '';
 
 /** How a food is called in messages ("te quiere dar una manzana"). */
 const FOOD_NAMES: Record<string, string> = {
   manzana: 'una manzana', naranja: 'una naranja', pera: 'una pera', platano: 'un plátano', palta: 'una palta',
   'sandia-tajada': 'una tajada de sandía', uvas: 'unas uvas', arvejas: 'unas arvejas', zanahoria: 'una zanahoria',
-  pan: 'un pan', pretzel: 'un pretzel', pastel: 'un pastel', 'caramelo-palo': 'un caramelo', guitarra: 'una guitarra', trompeta: 'una trompeta', violin: 'un violín',
+  pan: 'un pan', pretzel: 'un pretzel', pastel: 'un pastel', 'caramelo-palo': 'un caramelo', guitarra: 'una guitarra', trompeta: 'una trompeta', violin: 'un violín', flauta: 'una flauta', piano: 'un piano',
 };
 export const foodName = (f: string) => FOOD_NAMES[f] ?? f.replace(/-/g, ' ');

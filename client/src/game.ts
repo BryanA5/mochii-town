@@ -23,22 +23,23 @@ import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expres
 import type { Character } from './store.ts';
 
 /** A message over the head. w: a whisper (pink). until: when it is gone (it fades just before). */
-interface Bubble { text: string; w: boolean; until: number }
+/** rank: the speaker's (supporter: gold, tiktoker: galaxy); whispers keep the plain dark box. */
+interface Bubble { text: string; w: boolean; until: number; rank?: Rank }
 /** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
 /** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
 interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; tunes: Zzz; throwing?: Throwing | null; strum?: Strum }
 /** Each message stays over the head this long; at most this many are stacked. */
 const BUBBLE_MS = 10000, BUBBLE_MAX = 3, BUBBLE_FADE = 600;
 /** Adds a message to a player's stack (the oldest goes when there are already 3). */
-function pushBubble(who: { bubbles?: Bubble[] }, text: string, w: boolean) {
+function pushBubble(who: { bubbles?: Bubble[] }, text: string, w: boolean, rank?: Rank) {
   const now = performance.now();
   const list = (who.bubbles ?? []).filter((b) => b.until > now);
-  list.push({ text, w, until: now + BUBBLE_MS });
+  list.push({ text, w, until: now + BUBBLE_MS, rank: w ? undefined : rank });
   who.bubbles = list.slice(-BUBBLE_MAX);
 }
 type Typing = '' | 'l' | 'w';
 /** A chat panel line. name/id: the other person (clicking the name opens their card). tab: 'local' or a whisper tab (the other person's id). */
-interface Line { time: string; pre: string; name: string; id: string; text: string; cls: string; tab: string }
+interface Line { time: string; pre: string; name: string; id: string; text: string; cls: string; tab: string; rank?: Rank }
 /** At the farthest zoom-out, at most this many world pixels on screen (about 1024x640). */
 const MAX_VIEW_AREA = 1400 * 800;
 /** The old limit: zoom 1 shows a bit more than it did with it (CSS px per world px × ZOOM1_K). */
@@ -444,7 +445,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   function takeFood(i: number) {
     const o = world.objects[i];
     if (handsBusy()) return; // also another instrument: one at a time
-    if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast(`Acércate más para ${o.instrument === 'violin' ? 'tomarlo' : o.instrument ? 'tomarla' : 'recogerla'}`, 1500); return; }
+    if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast(`Acércate más para ${o.instrument === 'violin' || o.instrument === 'piano' ? 'tomarlo' : o.instrument ? 'tomarla' : 'recogerla'}`, 1500); return; }
     send({ t: 'take', i });
   }
 
@@ -697,7 +698,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const who = l.name
       ? [l.pre, h('span.lwho' + (l.id && l.id !== myId ? '.link' : ''), { onclick: () => clickName(l) }, `[${l.name}]`), ' ']
       : [];
-    return h('div' + (l.cls ? '.' + l.cls : ''), {}, h('span.ltime', {}, l.time + ' '), ...who, l.text);
+    return h('div' + (l.cls ? '.' + l.cls : ''), {}, h('span.ltime', {}, l.time + ' '), ...who, l.rank ? h('span.ltxt', {}, l.text) : l.text);
   }
   function renderLog() {
     chatlog.replaceChildren(...lines.filter(shown).map(lineEl));
@@ -869,9 +870,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (m.id !== myId && (!other || !inCamera(other))) { if (other) other.typing = ''; return; }
       const who = m.id === myId ? self : other!;
       const name = m.id === myId ? me.name : other!.name;
-      pushBubble(who, m.text, false);
+      const rank = m.id === myId ? myRank : other!.rank;
+      pushBubble(who, m.text, false, rank);
       if (other) other.typing = '';
-      addLine({ pre: '', name, id: m.id, text: m.text, cls: '', tab: 'local' });
+      addLine({ pre: '', name, id: m.id, text: m.text, cls: rank ? 'rk-' + rank : '', tab: 'local', rank });
     } else if (m.t === 'error') {
       status.textContent = m.msg;
       toast(m.msg);
@@ -1533,7 +1535,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       for (let i = live.length - 1; i >= 0; i--) {
         const b = live[i];
         hctx.globalAlpha = Math.min(1, (b.until - now) / BUBBLE_FADE);
-        bottom -= drawBubble(hctx, b.text, sx, bottom, bu, b.w, !p.typing && i === live.length - 1) + bu;
+        bottom -= drawBubble(hctx, b.text, sx, bottom, bu, b.w, !p.typing && i === live.length - 1, b.rank, now) + bu;
         hctx.globalAlpha = 1;
       }
     }
@@ -1598,7 +1600,41 @@ function bubbleTail(ctx: CanvasRenderingContext2D, cx: number, x0: number, w: nu
  * A message over the head (bottom: the box's lower edge; u: one bubble pixel on screen), in the
  * chat's pixel font. Whispers: pink letters and the dashed tail.
  */
-function drawBubble(ctx: CanvasRenderingContext2D, text: string, x: number, bottom: number, u: number, whisper: boolean, tail: boolean): number {
+/** The ranks' boxes. Gold: light at the top, deep below, a shine line. Galaxy: deep purple to violet, a pink glow and a few stars. */
+function rankFill(ctx: CanvasRenderingContext2D, rank: Rank, x0: number, y0: number, w: number, hgt: number, u: number, seed: number, now: number) {
+  if (rank === 'supporter') {
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + hgt);
+    g.addColorStop(0, 'rgba(255,233,150,0.95)'); g.addColorStop(0.45, 'rgba(242,190,48,0.95)'); g.addColorStop(1, 'rgba(184,124,16,0.95)');
+    ctx.fillStyle = g;
+    pixelBox(ctx, x0, y0, w, hgt, u);
+    ctx.fillStyle = 'rgba(255,250,220,0.55)';
+    ctx.fillRect(x0 + 2 * u, y0 + u, w - 4 * u, u);
+    // a glint that crosses now and then
+    const k = ((now / 2600 + seed % 7 / 7) % 1) * 1.6 - 0.3;
+    if (k > 0 && k < 1) { ctx.fillStyle = 'rgba(255,255,240,0.5)'; const gx = x0 + Math.round(k * (w - 4 * u) / u) * u; ctx.fillRect(gx, y0 + u, 2 * u, hgt - 2 * u); }
+    return '#3a2500';
+  }
+  const g = ctx.createLinearGradient(x0, y0, x0 + w, y0 + hgt);
+  g.addColorStop(0, 'rgba(28,14,70,0.94)'); g.addColorStop(0.4, 'rgba(78,30,128,0.94)'); g.addColorStop(0.7, 'rgba(140,60,196,0.94)'); g.addColorStop(1, 'rgba(52,32,140,0.94)');
+  ctx.fillStyle = g;
+  pixelBox(ctx, x0, y0, w, hgt, u);
+  const neb = ctx.createRadialGradient(x0 + w * 0.7, y0 + hgt * 0.3, 0, x0 + w * 0.7, y0 + hgt * 0.3, Math.max(w, hgt) * 0.5);
+  neb.addColorStop(0, 'rgba(255,120,215,0.35)'); neb.addColorStop(1, 'rgba(255,120,215,0)');
+  ctx.fillStyle = neb;
+  ctx.fillRect(x0 + 2 * u, y0 + 2 * u, w - 4 * u, hgt - 4 * u);
+  // stars on the bubble's pixels, each twinkling at its own pace
+  let r = seed || 1;
+  const rnd = () => ((r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const cols = Math.round(w / u), rows = Math.round(hgt / u), n = Math.max(3, Math.round(cols * rows / 70));
+  for (let i = 0; i < n; i++) {
+    const sx = 1 + Math.floor(rnd() * (cols - 2)), sy = 1 + Math.floor(rnd() * (rows - 2)), ph = rnd() * 6.28;
+    ctx.fillStyle = `rgba(255,255,255,${(0.35 + 0.45 * Math.sin(now / 420 + ph) ** 2).toFixed(2)})`;
+    ctx.fillRect(x0 + sx * u, y0 + sy * u, u, u);
+  }
+  return '#fff';
+}
+
+function drawBubble(ctx: CanvasRenderingContext2D, text: string, x: number, bottom: number, u: number, whisper: boolean, tail: boolean, rank?: Rank, now = 0): number {
   const lines = wrapText(ctx, text, u, 110);
   const widths = lines.map((l) => textUnits(ctx, l, u) - 1);
   // an odd number of bubble pixels wide (4 of space each side), so the tail sits in the middle
@@ -1607,10 +1643,19 @@ function drawBubble(ctx: CanvasRenderingContext2D, text: string, x: number, bott
   const hgt = (lines.length * (FONT_LINE + 1) + 2) * u;
   const cx = Math.round(x) - Math.floor(u / 2);
   const x0 = cx - half * u, y0 = Math.round(bottom) - hgt;
-  ctx.fillStyle = BUBBLE_BG;
-  pixelBox(ctx, x0, y0, w, hgt, u);
+  let ink = whisper ? PINK : '#fff';
+  if (rank) {
+    let seed = 7;
+    for (const ch of text) seed = (seed * 31 + ch.charCodeAt(0)) & 0xffff;
+    ink = rankFill(ctx, rank, x0, y0, w, hgt, u, seed, now);
+    // the tail in the box's lower color
+    ctx.fillStyle = rank === 'supporter' ? 'rgba(184,124,16,0.95)' : 'rgba(100,44,170,0.94)';
+  } else {
+    ctx.fillStyle = BUBBLE_BG;
+    pixelBox(ctx, x0, y0, w, hgt, u);
+  }
   if (tail) bubbleTail(ctx, cx, x0, w, y0 + hgt, u, whisper);
-  ctx.fillStyle = whisper ? PINK : '#fff';
+  ctx.fillStyle = ink;
   lines.forEach((l, i) => {
     // each line centered, on whole bubble pixels
     const lx = cx - Math.floor((widths[i] - 1) / 2) * u;

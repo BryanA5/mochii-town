@@ -245,6 +245,10 @@ a.accent:hover { filter: brightness(1.15); }
 .chatlog .ltime { color: #dee2e6; opacity: 0.8; }
 .chatlog .lwho { color: #f1f3f5; }
 .chatlog .lwho.link { cursor: pointer; }
+/* the ranks' messages: supporter golden, tiktoker a galaxy (purple to pink to violet, slowly moving) */
+.chatlog .rk-supporter .lwho, .chatlog .rk-supporter .ltxt { color: #ffd84a; text-shadow: 0 0 6px #ffb3004d; }
+.chatlog .rk-tiktoker .lwho, .chatlog .rk-tiktoker .ltxt { background: linear-gradient(90deg, #b99cff, #f08ae6, #8fb0ff, #c78bff, #b99cff) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: galaxy 8s linear infinite; }
+@keyframes galaxy { to { background-position: 300% 0; } }
 .chatlog .lwho.link:hover { text-decoration: underline; }
 .chatlog .sys { color: #dee2e6; font-style: italic; opacity: 0.85; }
 .chatlog .whisper, .chatlog .whisper .lwho { color: #ffa8d6; }

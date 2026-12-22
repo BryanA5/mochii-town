@@ -12,7 +12,7 @@
  "margin": 0,
  "spacing": 0,
  "objectalignment": "topleft",
- "tilecount": 181,
+ "tilecount": 193,
  "tilewidth": 317,
  "tileheight": 42,
  "tiles": [
@@ -199,8 +199,8 @@
   {
    "id": 30,
    "image": "arbolito-navidad-sombra.png",
-   "imagewidth": 35,
-   "imageheight": 10
+   "imagewidth": 38,
+   "imageheight": 11
   },
   {
    "id": 31,
@@ -289,8 +289,8 @@
   {
    "id": 45,
    "image": "barril-sombra.png",
-   "imagewidth": 26,
-   "imageheight": 8
+   "imagewidth": 29,
+   "imageheight": 9
   },
   {
    "id": 46,
@@ -355,8 +355,8 @@
   {
    "id": 56,
    "image": "cocina-hornillas-sombra.png",
-   "imagewidth": 57,
-   "imageheight": 15
+   "imagewidth": 59,
+   "imageheight": 16
   },
   {
    "id": 57,
@@ -589,7 +589,7 @@
   {
    "id": 95,
    "image": "lena-sombra.png",
-   "imagewidth": 35,
+   "imagewidth": 34,
    "imageheight": 10
   },
   {
@@ -625,7 +625,7 @@
   {
    "id": 101,
    "image": "mesa-redonda-mantel-sombra.png",
-   "imagewidth": 61,
+   "imagewidth": 62,
    "imageheight": 16
   },
   {
@@ -643,7 +643,7 @@
   {
    "id": 104,
    "image": "mostrador-sombra.png",
-   "imagewidth": 158,
+   "imagewidth": 160,
    "imageheight": 38
   },
   {
@@ -883,8 +883,8 @@
   {
    "id": 144,
    "image": "puf-verde-sombra.png",
-   "imagewidth": 27,
-   "imageheight": 9
+   "imagewidth": 33,
+   "imageheight": 10
   },
   {
    "id": 145,
@@ -949,13 +949,13 @@
   {
    "id": 155,
    "image": "reservado-der-sombra.png",
-   "imagewidth": 34,
+   "imagewidth": 35,
    "imageheight": 10
   },
   {
    "id": 156,
    "image": "reservado-izq-sombra.png",
-   "imagewidth": 34,
+   "imagewidth": 35,
    "imageheight": 10
   },
   {
@@ -1003,8 +1003,8 @@
   {
    "id": 164,
    "image": "saco-harina-sombra.png",
-   "imagewidth": 24,
-   "imageheight": 8
+   "imagewidth": 27,
+   "imageheight": 9
   },
   {
    "id": 165,
@@ -1069,7 +1069,7 @@
   {
    "id": 175,
    "image": "vitrina-pasteles-sombra.png",
-   "imagewidth": 96,
+   "imagewidth": 97,
    "imageheight": 24
   },
   {
@@ -1101,6 +1101,78 @@
    "image": "violin-sombra.png",
    "imagewidth": 25,
    "imageheight": 5
+  },
+  {
+   "id": 181,
+   "image": "caja-manzanas-sombra.png",
+   "imagewidth": 33,
+   "imageheight": 10
+  },
+  {
+   "id": 182,
+   "image": "chimenea-sombra.png",
+   "imagewidth": 75,
+   "imageheight": 19
+  },
+  {
+   "id": 183,
+   "image": "estanteria-libros-sombra.png",
+   "imagewidth": 50,
+   "imageheight": 14
+  },
+  {
+   "id": 184,
+   "image": "lampara-pie-sombra.png",
+   "imagewidth": 23,
+   "imageheight": 8
+  },
+  {
+   "id": 185,
+   "image": "letrero-pie-sombra.png",
+   "imagewidth": 28,
+   "imageheight": 9
+  },
+  {
+   "id": 186,
+   "image": "nevera-sombra.png",
+   "imagewidth": 35,
+   "imageheight": 10
+  },
+  {
+   "id": 187,
+   "image": "perchero-sombra.png",
+   "imagewidth": 23,
+   "imageheight": 8
+  },
+  {
+   "id": 188,
+   "image": "sacos-cafe-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 10
+  },
+  {
+   "id": 189,
+   "image": "taburete-barra-sombra.png",
+   "imagewidth": 20,
+   "imageheight": 8
+  },
+  {
+   "id": 190,
+   "image": "flauta-sombra.png",
+   "imagewidth": 33,
+   "imageheight": 10
+  },
+  {
+   "id": 191,
+   "image": "letrero-pista-sombra.png",
+   "imagewidth": 63,
+   "imageheight": 17
+  },
+  {
+   "id": 192,
+   "image": "piano-sombra.png",
+   "imagewidth": 37,
+   "imageheight": 11
   }
  ]
 }

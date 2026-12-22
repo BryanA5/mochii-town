@@ -1,20 +1,24 @@
-"""Notas de instrumentos grabados de verdad (no sintetizados): guitarra, trompeta y violin.
+"""Notas de instrumentos grabados de verdad (no sintetizados): guitarra, trompeta, violin, flauta y piano.
 
 Fuentes (todas CC0, dominio publico; se descargan aparte, no van en el repositorio):
   - Guitarra clasica (nylon): FreePats "Spanish Classical Guitar" SFZ+FLAC
     https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
   - Trompeta (Brass/Trumpet/sus, v3) y violin solista (Strings/Solo Violin/Arco Vib, _f): VSCO 2 Community Edition
     https://github.com/sgossner/VSCO-2-CE
+  - Flauta (Woodwinds/Flute/susvib, _1): VSCO 2 Community Edition (como la trompeta, nombrada una octava abajo)
+  - Piano de cola (Chordophones/Zithers/Grand Piano, Steinway B/Sus, _vl3_): VCSL
+    https://github.com/sgossner/VCSL
 
 Uso:
-  python tools/notas_reales.py <carpeta de fuentes> assets/efectos/sonidos
-La carpeta de fuentes tiene:  guitarra/<nota>.flac (C4.flac, A#3.flac...),  trompeta/*.wav,  violin/*.wav
+  python tools/notas_reales.py <carpeta de fuentes> assets/efectos/sonidos [instrumentos...]
+(sin instrumentos: todos). La carpeta de fuentes tiene:  guitarra/<nota>.flac (C4.flac, A#3.flac...),
+trompeta/*.wav,  violin/*.wav,  flauta/*.wav,  piano/*.wav
 (los nombres originales de cada libreria). Escribe <instrumento>/<nota><octava>.wav (do..si, octavas 3 a 5,
 mono 32 kHz) y, para trompeta y violin, <instrumento>/bucles.json: el tramo [inicio, fin] en segundos que se
 repite mientras se mantiene la nota (el final ya esta fundido con el inicio: se repite sin saltos).
 
-Cada nota sale de la grabacion de tono mas cercano, afinada al tono exacto (la trompeta no baja de fa3 ni el
-violin de sol3: las mas graves se bajan desde ahi y suenan algo mas oscuras).
+Cada nota sale de la grabacion de tono mas cercano, afinada al tono exacto (la trompeta no baja de fa3, el
+violin de sol3 ni la flauta de do4: las mas graves se bajan desde ahi y suenan algo mas oscuras).
 """
 import glob, json, os, re, sys, wave
 from fractions import Fraction
@@ -132,7 +136,7 @@ def fuentes(carpeta, patron, desplazamiento):
     return lista
 
 
-def hacer(nombre, lista, salida, sostenida):
+def hacer(nombre, lista, salida, sostenida, largo=2.6, fundido=0.35):
     os.makedirs(salida, exist_ok=True)
     bucles = {}
     for octava in (3, 4, 5):
@@ -152,8 +156,8 @@ def hacer(nombre, lista, salida, sostenida):
                 bucles[f'{nom}{octava}'] = [round(a / SR, 5), round(b / SR, 5)]
                 extra = f'bucle {a / SR:.2f}-{b / SR:.2f} s (parecido {q:.3f})'
             else:
-                y = y[:int(SR * 2.6)]
-                f = int(SR * 0.35)
+                y = y[:int(SR * largo)]
+                f = int(SR * fundido)
                 if len(y) > f: y[-f:] *= np.linspace(1, 0, f) ** 2
                 rms = np.sqrt(np.mean(y[:int(SR * 0.4)] ** 2))
                 y = y * (0.2 / (rms + 1e-9))
@@ -167,8 +171,12 @@ def hacer(nombre, lista, salida, sostenida):
 
 
 if __name__ == '__main__':
-    src, out = sys.argv[1], sys.argv[2]
-    hacer('guitarra', fuentes(os.path.join(src, 'guitarra'), '*.flac', 0), os.path.join(out, 'guitarra'), False)
-    # VSCO nombra la trompeta una octava abajo (su C3 suena como do4)
-    hacer('trompeta', fuentes(os.path.join(src, 'trompeta'), '*_v3_*.wav', 12), os.path.join(out, 'trompeta'), True)
-    hacer('violin', fuentes(os.path.join(src, 'violin'), '*_f.wav', 0), os.path.join(out, 'violin'), True)
+    src, out, quiero = sys.argv[1], sys.argv[2], set(sys.argv[3:])
+    hay = lambda n: not quiero or n in quiero
+    if hay('guitarra'): hacer('guitarra', fuentes(os.path.join(src, 'guitarra'), '*.flac', 0), os.path.join(out, 'guitarra'), False)
+    # VSCO nombra la trompeta y la flauta una octava abajo (su C3 suena como do4)
+    if hay('trompeta'): hacer('trompeta', fuentes(os.path.join(src, 'trompeta'), '*_v3_*.wav', 12), os.path.join(out, 'trompeta'), True)
+    if hay('violin'): hacer('violin', fuentes(os.path.join(src, 'violin'), '*_f.wav', 0), os.path.join(out, 'violin'), True)
+    if hay('flauta'): hacer('flauta', fuentes(os.path.join(src, 'flauta'), '*_1.wav', 12), os.path.join(out, 'flauta'), True)
+    # el piano suena largo: mientras se mantiene la tecla se apaga solo
+    if hay('piano'): hacer('piano', fuentes(os.path.join(src, 'piano'), '*_vl3_*.wav', 0), os.path.join(out, 'piano'), False, 4.5, 1.5)

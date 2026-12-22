@@ -189,6 +189,13 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
   - Mesas, mostrador, vitrina, encimeras y sofás tienen `orden_y`. Lo que pongas encima, con la base sobre la cubierta, se dibuja delante.
 - **Muebles redibujados:** los PNG de `objetos_referencia/cafeteria_referencia/` reemplazan a los generados. Así quedan: `sofa-rojo`, `sofa-rojo-lado`, `mesa-redonda`, `mesa-ovalada`, `puf-rojo`, `horno-piedra`, `fregadero`, `encimera`, `mesa-cocina`, `planta-maceta`, `flor-pascua`, `florero-rosas` y uno nuevo, `planta-corazon`. Qué archivo es cada uno y a qué tamaño queda está en `tools/mapa/cafeteria/referencias.py` (lista REFS).
 - **Scripts:** `python tools/mapa/cafeteria/hacer.py` rehace los muebles (los redibujados encima) y ajusta el tamaño de sus copias en los mapas. `--todo` también rehace el tileset del interior, la fachada e `interiores/cafeteria.tmj`, y pierde lo que cambiaste a mano en ese interior.
+- **Muebles version 2 (`furn4.py`, `furn5.py`, `furn6.py`, con `mueble.py` y `tools/mapa/arte3.py`):** redibujan con veta de madera, capitone, volumen por bandas y contorno de color los muebles que no venian de tus referencias (mesa con mantel, puf verde, reservados, banquito, alfombras, tapete, mostrador, vitrina, estante de frascos, pizarra, ventana redonda, cuadro, guirnalda, corona, arbolito, candelabro, cocina de hierro, alacena, utensilios, lena, saco de harina, barril, arco de piedra y las cosas de mesa). Muebles nuevos:
+  - Salon: `chimenea` (animada, con medias navidenas y luz), `estanteria-libros`, `lampara-pie`, `aplique-pared`, `reloj-pared`, `planta-colgante`, `muerdago`, `perchero`, `letrero-pie`, `taburete-barra`.
+  - Mostrador y mesas: `maquina-espresso`, `caja-registradora`, `frasco-galletas`, `velas` (animadas, con luz).
+  - Cocina: `nevera`, `estante-cocina`, `olla` (con vapor animado), `caja-manzanas`, `sacos-cafe`.
+  - `estanteria-libros` y `caja-registradora` quedaron en el tileset sin poner: ponlos donde quieras.
+- **Muros:** `tools/mapa/cafeteria/muros.py` redibuja las caras de muro de `interior.png` (papel tapiz con rombos, molduras, zocalo con paneles; en la cocina estuco, guarda de talavera y azulejos biselados). `hacer.py` lo corre siempre.
+- `hacer.py` tambien ajusta las sombras ya puestas en la capa `sombras` si la sombra de un mueble cambio de tamano (`sombras_ajustar.py`), y deja el tileset de sombras en el numero 1000 para que no choque con objetos nuevos.
 - `python tools/mapa/tiled_render.py assets/mapa salida.png --mapa interiores/cafeteria.tmj` dibuja el interior. `interiores/vista_previa_cafeteria.png` es esa vista.
 
 ## Choques y sombras en Tiled
@@ -205,14 +212,20 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
   - En un mapa con capa `sombras` la propiedad `sombra` de las casillas ya no se usa. Si pones un objeto nuevo, ponle su sombra a mano.
   - `python tools/mapa/sombras_a_capa.py <mapa.tmj>` pasa las sombras de un mapa que todavía no tenga la capa. Ya se hizo para `mapa.tmj` e `interiores/cafeteria.tmj`.
 
+## Letrero de la pista de patinaje
+- `letrero-pista`: letrero verde de carretera en angulo ("PISTA DE PATINAJE" y "sobre hielo ->" escrito a mano), con nieve arriba. Esta en (1336, 1004), entre los arboles junto a la cerca, para que se vea el camino al lago. Lo hace `python tools/mapa/letrero_pista.py <carpeta>`.
+
 ## Instrumentos (minijuego de música)
 - `guitarra`: la misma guitarra que sostiene el jugador, parada en el suelo (16x41). Está a la derecha de la cafetería, donde antes estaba el montón de instrumentos (base en 1580, 796).
 - Su casilla tiene la propiedad `instrumento` = `guitarra`: al hacerle clic (o tocarla) el jugador toma una guitarra y aparece el teclado de notas.
 - `instrumentos-apilados` sigue en el tileset, pero ya no está en el mapa. El dibujo original está en `objetos_referencia/`.
 - `trompeta` y `violin`: igual que la guitarra (propiedad `instrumento` = `trompeta` / `violin`). Están a los lados de la guitarra.
-- Sonidos de los instrumentos: `assets/efectos/sonidos/<guitarra|trompeta|violin>/<nota><octava>.wav`: do, re, mi, fa, sol, la, si en las octavas 3 (graves), 4 y 5 (agudas). Son grabaciones de instrumentos reales (licencia CC0, libres): guitarra clásica de FreePats (https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), trompeta y violín de VSCO-2 CE (https://github.com/sgossner/VSCO-2-CE). Los hace `python tools/notas_reales.py <carpeta con las grabaciones> assets/efectos/sonidos`: toma la grabación más cercana a cada nota, la afina y deja todas al mismo volumen.
-- La trompeta y el violín tienen además `bucles.json`: el tramo (en segundos) que se repite mientras se mantiene la nota. Si cambias un .wav a mano, cambia también su tramo (o vuelve a correr `notas_reales.py`).
+- Sonidos de los instrumentos: `assets/efectos/sonidos/<guitarra|trompeta|violin|flauta|piano>/<nota><octava>.wav`: do, re, mi, fa, sol, la, si en las octavas 3 (graves), 4 y 5 (agudas). Son grabaciones de instrumentos reales (licencia CC0, libres): guitarra clásica de FreePats (https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), trompeta, violín y flauta de VSCO-2 CE (https://github.com/sgossner/VSCO-2-CE), piano de cola (Steinway B) de VCSL (https://github.com/sgossner/VCSL). Los hace `python tools/notas_reales.py <carpeta con las grabaciones> assets/efectos/sonidos`: toma la grabación más cercana a cada nota, la afina y deja todas al mismo volumen. Para rehacer solo algunos: agrega sus nombres al final (`... assets/efectos/sonidos flauta piano`).
+- Las notas que el instrumento real no alcanza salen bajando de tono la más grave, y suenan algo más oscuras: la trompeta no baja de fa3, el violín de sol3 y la flauta de do4 (toda su octava 3 está bajada; do3, una octava entera).
+- Cómo suenan al tocar: guitarra y piano hacen acordes; mientras mantienes la nota suena hasta apagarse sola y al soltarla se apaga (en el piano, como el apagador). Trompeta, violín y flauta tocan una nota a la vez, con legato, y la sostienen mientras la mantienes.
+- La trompeta, el violín y la flauta tienen además `bucles.json`: el tramo (en segundos) que se repite mientras se mantiene la nota. Si cambias un .wav a mano, cambia también su tramo (o vuelve a correr `notas_reales.py`).
 - Cuidado: los scripts viejos `tools/notas_guitarra.py` y `tools/notas_viento_cuerda.py` hacen sonidos sintéticos y sobrescriben estos.
+- `flauta` (traversa, en el suelo) y `piano` (teclado chico sobre un soporte en X, el que lleva el jugador): igual que los otros (propiedad `instrumento` = `flauta` / `piano`). Están a la derecha de la trompeta. Los hace `python tools/mapa/instrumentos_mapa.py <carpeta>`; las poses del jugador, `python tools/comer/instrumentos.py assets/sprites flauta piano`.
 
 ## Guirnaldas de luces (capa `guirnaldas`)
 - Cada guirnalda es una **polilínea** de Tiled (herramienta "Insertar polilínea", tecla L) en la capa `guirnaldas`. El cable cuelga entre cada dos puntos y lleva focos que cambian de color, cada uno con su luz.

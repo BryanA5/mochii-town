@@ -40,7 +40,7 @@ export const SHOE_ART_DIR = new URL('ropa/calzado/', ASSETS);
 export const FACE_ART_DIR = new URL('ropa/cara/', ASSETS);
 export const GLASSES_ART_DIR = new URL('ropa/lentes/', ASSETS);
 /** Instruments held in both hands: one folder each, a PNG (80x80, fixed colors) per playing pose. */
-export const INSTRUMENT_DIRS: Record<string, URL> = { guitarra: new URL('guitarra/', ASSETS), trompeta: new URL('trompeta/', ASSETS), violin: new URL('violin/', ASSETS) };
+export const INSTRUMENT_DIRS: Record<string, URL> = { guitarra: new URL('guitarra/', ASSETS), trompeta: new URL('trompeta/', ASSETS), violin: new URL('violin/', ASSETS), flauta: new URL('flauta/', ASSETS), piano: new URL('piano/', ASSETS) };
 /** Pupil files, in the order the game uses them (gaze directions). */
 export const PUPIL_NAMES = ['centro', 'arriba', 'arriba-derecha', 'derecha', 'abajo-derecha', 'abajo', 'abajo-izquierda', 'izquierda', 'arriba-izquierda'];
 export const GEN_FILE = new URL('../shared/src/poses.gen.ts', import.meta.url);
@@ -71,6 +71,12 @@ export const FIXED_POSES: [file: string, pose: string, base?: string][] = [
   ['violin-1', 'violin1', 'stand'], ['violin-2', 'violin2', 'stand'],
   ['sentarse-violin-1', 'sitViolin1', 'sit'], ['sentarse-violin-2', 'sitViolin2', 'sit'],
   ['acostarse-violin-1', 'lieViolin1', 'lie'], ['acostarse-violin-2', 'lieViolin2', 'lie'],
+  ['flauta-1', 'flute1', 'stand'], ['flauta-2', 'flute2', 'stand'],
+  ['sentarse-flauta-1', 'sitFlute1', 'sit'], ['sentarse-flauta-2', 'sitFlute2', 'sit'],
+  ['acostarse-flauta-1', 'lieFlute1', 'lie'], ['acostarse-flauta-2', 'lieFlute2', 'lie'],
+  ['piano-1', 'piano1', 'stand'], ['piano-2', 'piano2', 'stand'],
+  ['sentarse-piano-1', 'sitPiano1', 'sit'], ['sentarse-piano-2', 'sitPiano2', 'sit'],
+  ['acostarse-piano-1', 'liePiano1', 'lie'], ['acostarse-piano-2', 'liePiano2', 'lie'],
 ];
 export const walkFile = (i: number) => `caminar-${i + 1}`;
 

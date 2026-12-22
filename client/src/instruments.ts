@@ -1,12 +1,12 @@
 /**
- * The instruments (guitarra, trompeta, violin): their sounds, the playing poses and the panel of notes.
+ * The instruments (guitarra, trompeta, violin, flauta, piano): their sounds, the playing poses and the panel of notes.
  *
  * - assets/sprites/<instrument>/<pose file>.png is drawn with the body (character.ts, FaceOverride.item).
  * - assets/efectos/sonidos/<instrument>/<nota><octava>.wav: do..si in octaves 3, 4 and 5, recorded from real
  *   instruments (tools/notas_reales.py). Each note is its own AudioBufferSourceNode.
  * - A note sounds while its key or circle is held: the trumpet and the violin hold it (bucles.json: the part
  *   that repeats), the guitar rings until it fades; letting go ends it softly.
- * - The guitar plays chords. The trumpet and the violin play one note at a time, like the real ones: a new note
+ * - The guitar and the piano play chords. The trumpet, the violin and the flute play one note at a time, like the real ones: a new note
  *   takes over from the one sounding without a new attack (legato), and letting it go goes back to a note still held.
  */
 import type { Anim, PoseName } from '../../shared/src/character.ts';
@@ -14,7 +14,7 @@ import { NOTE_DIST, NOTE_NAMES } from '../../shared/src/protocol.ts';
 import { h } from './dom.ts';
 import { instrumentVolume } from './volume.ts';
 
-export type Instrument = 'guitarra' | 'trompeta' | 'violin';
+export type Instrument = 'guitarra' | 'trompeta' | 'violin' | 'flauta' | 'piano';
 interface Def {
   /** One note at a time. */
   mono: boolean;
@@ -24,13 +24,18 @@ interface Def {
   skip: number; cross: number;
   /** How much goes to the room's echo. */
   reverb: number;
+  /** The hands on each note: strum (down, up if quick), press (2 for a moment) or swap (1 and 2 by turns, and stays). */
+  hands: 'strum' | 'press' | 'swap';
   /** The playing poses (1, 2) standing, sitting and lying. */
   poses: Partial<Record<Anim, [PoseName, PoseName]>>;
 }
 const DEFS: Record<Instrument, Def> = {
-  guitarra: { mono: false, release: 0.45, min: 0.5, skip: 0, cross: 0.03, reverb: 0.14, poses: { idle: ['play1', 'play2'], sit: ['sitPlay1', 'sitPlay2'], lie: ['liePlay1', 'liePlay2'] } },
-  trompeta: { mono: true, release: 0.09, min: 0.12, skip: 0.06, cross: 0.035, reverb: 0.2, poses: { idle: ['trumpet1', 'trumpet2'], sit: ['sitTrumpet1', 'sitTrumpet2'], lie: ['lieTrumpet1', 'lieTrumpet2'] } },
-  violin: { mono: true, release: 0.22, min: 0.18, skip: 0.09, cross: 0.07, reverb: 0.28, poses: { idle: ['violin1', 'violin2'], sit: ['sitViolin1', 'sitViolin2'], lie: ['lieViolin1', 'lieViolin2'] } },
+  guitarra: { mono: false, release: 0.45, min: 0.5, skip: 0, cross: 0.03, reverb: 0.14, hands: 'strum', poses: { idle: ['play1', 'play2'], sit: ['sitPlay1', 'sitPlay2'], lie: ['liePlay1', 'liePlay2'] } },
+  trompeta: { mono: true, release: 0.09, min: 0.12, skip: 0.06, cross: 0.035, reverb: 0.2, hands: 'press', poses: { idle: ['trumpet1', 'trumpet2'], sit: ['sitTrumpet1', 'sitTrumpet2'], lie: ['lieTrumpet1', 'lieTrumpet2'] } },
+  violin: { mono: true, release: 0.22, min: 0.18, skip: 0.09, cross: 0.07, reverb: 0.28, hands: 'swap', poses: { idle: ['violin1', 'violin2'], sit: ['sitViolin1', 'sitViolin2'], lie: ['lieViolin1', 'lieViolin2'] } },
+  flauta: { mono: true, release: 0.12, min: 0.12, skip: 0.07, cross: 0.05, reverb: 0.24, hands: 'press', poses: { idle: ['flute1', 'flute2'], sit: ['sitFlute1', 'sitFlute2'], lie: ['lieFlute1', 'lieFlute2'] } },
+  // the damper: letting go of a key stops the string in a moment
+  piano: { mono: false, release: 0.28, min: 0.25, skip: 0, cross: 0.03, reverb: 0.18, hands: 'swap', poses: { idle: ['piano1', 'piano2'], sit: ['sitPiano1', 'sitPiano2'], lie: ['liePiano1', 'liePiano2'] } },
 };
 const asInstrument = (held: string | null | undefined): Instrument | null => (held && held in DEFS ? (held as Instrument) : null);
 /** A note held longer than this ends by itself (a lost "let go" must not sound forever). */
@@ -228,17 +233,17 @@ const STRUM_MS = 110, CHORD_MS = 30;
  * strum. Trumpet: the valves go down for a moment. Violin: the bow changes direction, and stays.
  */
 export function strum(held: string | null | undefined, s: Strum | undefined, now: number): Strum {
-  const inst = asInstrument(held);
+  const hands = DEFS[asInstrument(held) ?? 'guitarra'].hands;
   if (s && now - s.at < CHORD_MS) return s;
-  if (inst === 'violin') return { at: now, step: s?.step === 1 ? 0 : 1 };
-  if (inst === 'trompeta') return { at: now, step: 1 };
+  if (hands === 'swap') return { at: now, step: s?.step === 1 ? 0 : 1 };
+  if (hands === 'press') return { at: now, step: 1 };
   return { at: now, step: s && now - s.at < STRUM_MS && s.step === 1 ? 0 : 1 };
 }
 /** The playing pose for a resting animation (null while walking or skating). */
 export function playPose(held: string | null | undefined, anim: Anim, s: Strum | undefined, now: number): PoseName | null {
   const inst = asInstrument(held), p = inst && DEFS[inst].poses[anim];
   if (!p) return null;
-  if (inst === 'violin') return p[s?.step ?? 0];
+  if (DEFS[inst].hands === 'swap') return p[s?.step ?? 0];
   return p[s && now - s.at < STRUM_MS ? s.step : 0];
 }
 
@@ -262,7 +267,7 @@ export function noteOfKey(e: KeyboardEvent): string | null {
   return e.code === 'Semicolon' ? 'si4' : null;
 }
 
-const INST_NAME: Record<string, string> = { guitarra: 'guitarra', trompeta: 'trompeta', violin: 'violín' };
+const INST_NAME: Record<string, string> = { guitarra: 'guitarra', trompeta: 'trompeta', violin: 'violín', flauta: 'flauta', piano: 'piano' };
 const PHONE = '(max-width: 700px), (max-height: 500px)';
 export function notePanel(onDown: (n: string) => void, onUp: (n: string) => void, onStore: () => void, onFold: () => void) {
   /** Hidden notes: only the two buttons show, and nothing plays. */
