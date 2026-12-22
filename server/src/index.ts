@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../shared/src/character.ts';
 import { MAIN_MAP, isMap, worldOf } from '../../shared/src/world.ts';
+import { atLift } from '../../shared/src/trineos.ts';
+import { Sleds } from './trineos.ts';
 import {
   CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIVE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN,
   isInstrument, isNote, NOTE_DIST, NOTE_MARGIN,
@@ -182,6 +184,28 @@ async function verifyToken(token: string | undefined): Promise<{ id: string; ema
   return error || !data.user ? null : { id: data.user.id, email: (data.user.email ?? '').toLowerCase() };
 }
 
+// ---------------- the mountain: the chairlift and the sled race
+/** Maps with places for the race: those there hear who waits. */
+const hasRaces = (mapa: string) => !!worldOf(mapa).map.carreras;
+const sleds = new Sleds({
+  here: (id) => { const p = byPlayer(id)?.p; return !!p && hasRaces(p.mapa); },
+  // blocked or hidden from each other: they don't see each other, so they don't race together either
+  together: (a, b) => { const ca = byPlayer(a), cb = byPlayer(b); return !!ca && !!cb && !ca.cut.has(b) && !cb.cut.has(a); },
+  send: (ids, m) => { for (const id of ids) { const c = byPlayer(id); if (c) send(c, m); } },
+  queues: (q, r) => { const data = JSON.stringify({ t: 'trineoCola', q, r } satisfies ServerMsg); for (const c of online()) if (hasRaces(c.p!.mapa) && c.ws.readyState === c.ws.OPEN) c.ws.send(data); },
+});
+setInterval(() => sleds.tick(), 100);
+/** Those already there: who waits at the places. */
+function sendQueues(c: Client) { if (hasRaces(c.p!.mapa)) send(c, { t: 'trineoCola', q: sleds.queues, r: sleds.racing }); }
+/** Sits on the chairlift's chair: everyone there sees the ride (then they go through its door as usual). */
+const lastChair = new WeakMap<Client, number>();
+function onChair(c: Client) {
+  const p = c.p, now = Date.now();
+  if (!p || now - (lastChair.get(c) ?? 0) < 3000) return; // once in a while: everyone on the map hears it
+  lastChair.set(c, now);
+  if (atLift(worldOf(p.mapa).map, p.x, p.y)) broadcast({ t: 'silla', id: p.id });
+}
+
 /** Everyone c sees, itself included. */
 const seenBy = (c: Client) => online().filter((x) => sameMap(c, x) && !c.cut.has(x.p!.id)).map((x) => x.p!);
 
@@ -218,6 +242,7 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   for (const o of online()) if (o !== c && apart(c, o)) { c.cut.add(o.p!.id); o.cut.add(c.p.id); }
   send(c, { t: 'welcome', id: c.p.id, players: seenBy(c), time: Date.now(), gone: goneOn(mapa) });
   broadcast({ t: 'add', p: c.p }, c);
+  sendQueues(c);
   if (c.userId) {
     social.touch(c.userId, c.p.name, c.p.appearance);
     social.setRank(c.userId, c.p.rank);
@@ -256,7 +281,10 @@ function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
   if (!p) return;
   // a little room: the position here may be one update behind
   const door = worldOf(p.mapa).doorAt(p.x, p.y, 16);
+  let lift = false;
   if (door && door.mapa === m.mapa) {
+    sleds.leave(p.id);
+    lift = atLift(worldOf(p.mapa).map, p.x, p.y);
     // offers of objects don't cross doors
     endOffer(c, 'failed');
     for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
@@ -267,6 +295,9 @@ function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
     broadcast({ t: 'add', p }, c);
   }
   send(c, { t: 'map', mapa: p.mapa, x: p.x, y: p.y, players: seenBy(c), gone: goneOn(p.mapa) });
+  sendQueues(c);
+  // came on the chairlift: they arrive on a chair
+  if (lift && worldOf(p.mapa).map.telesilla) broadcast({ t: 'silla', id: p.id, llega: 1 });
 }
 
 function onLook(c: Client, m: Extract<ClientMsg, { t: 'look' }>) {
@@ -550,6 +581,8 @@ wss.on('connection', (ws) => {
     else if (m.t === 'eaten') onEaten(c);
     else if (m.t === 'give') onGive(c, m);
     else if (m.t === 'giftAnswer') onGiftAnswer(c, m);
+    else if (m.t === 'silla') onChair(c);
+    else if (m.t === 'trineo') { if (c.p) sleds.on(c.p.id, m); }
   });
   ws.on('close', () => {
     clients.delete(c);
@@ -557,6 +590,7 @@ wss.on('connection', (ws) => {
     endOffer(c, 'failed');
     for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
     if (c.p) {
+      sleds.leave(c.p.id);
       broadcast({ t: 'remove', id: c.p.id });
       for (const o of clients) o.cut.delete(c.p.id);
       console.log(`- ${c.p.name}`);

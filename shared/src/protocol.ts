@@ -1,4 +1,5 @@
 import type { Anim, Appearance, Expression } from './character.ts';
+import type { LiftClientMsg, LiftServerMsg, RaceClientMsg, RaceServerMsg } from './trineos.ts';
 
 export const NET_ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie', 'skate'];
 
@@ -95,7 +96,9 @@ export type ClientMsg =
   /** Offers what the hand holds to another player (one offer at a time; it lapses after GIFT_MS). */
   | { t: 'give'; to: string }
   /** The answer to an offer from player `from`. */
-  | { t: 'giftAnswer'; from: string; ok: boolean };
+  | { t: 'giftAnswer'; from: string; ok: boolean }
+  /** The chairlift and the sled race (trineos.ts). */
+  | LiftClientMsg | RaceClientMsg;
 
 export type ServerMsg =
   /** time: the server's clock (ms since 1970), for day and night (see clock.ts). */
@@ -137,7 +140,9 @@ export type ServerMsg =
   /** That offer is over (answered, lapsed, or the giver left / no longer has it). */
   | { t: 'giftGone'; from: string }
   /** Your offer to `to` ended: accepted, declined, lapsed, or not possible. */
-  | { t: 'giftEnd'; to: string; name: string; result: 'accepted' | 'declined' | 'expired' | 'failed' };
+  | { t: 'giftEnd'; to: string; name: string; result: 'accepted' | 'declined' | 'expired' | 'failed' }
+  /** The chairlift and the sled race (trineos.ts). */
+  | LiftServerMsg | RaceServerMsg;
 
 /** World pixels per second: walking (Shift held) and running (the default). */
 export const WALK_SPEED = 92;

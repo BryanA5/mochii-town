@@ -12,6 +12,7 @@ import { Snow } from './snow.ts';
 import { Music } from './music.ts';
 import { gameVolume, instrumentVolume, playerVolume, setPlayerVolume, INSTRUMENT_DEFAULT, VOLUME_DEFAULT, type VolumeControl } from './volume.ts';
 import { Fireflies } from './fireflies.ts';
+import { Mountain } from './cima.ts';
 import { SmokeFx } from './smoke.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
 import { MAPS, type MapObject } from '../../shared/src/map.gen.ts';
@@ -167,6 +168,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     world = worldOf(name);
     map = null; snow = null;
     lighting.night = world.map.night;
+    mountain.setMap(world);
     try {
       const m = await loadMap(name);
       if (world.name !== name) return;
@@ -252,8 +254,16 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let lastPos: [number, number] | undefined, lastMap = MAIN_MAP;
   try { const v = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); if (Array.isArray(v) && v.length >= 2) { lastPos = [Number(v[0]), Number(v[1])]; if (isMap(v[2])) lastMap = v[2]; } } catch { /* none saved */ }
   const savePos = () => localStorage.setItem(POS_KEY, JSON.stringify([Math.round(self.x), Math.round(self.y), world.name]));
-  void useMap(me.appearance.respawn ? MAIN_MAP : lastMap);
   const others = new Map<string, Remote>();
+  /** The chairlift, and the sled race at the top of the mountain. */
+  const mountain = new Mountain({
+    root, send: (m) => send(m),
+    me: () => ({ id: myId, name: me.name, appearance: me.appearance, x: self.x, y: self.y }),
+    player: (id) => others.get(id),
+    goThrough: () => { const d = world.doorAt(self.x, self.y); if (d) goThrough(d); },
+    ambient: () => lighting.ambient(skyAt(timeOverride ?? phaseAt(Date.now() + clockOffset))),
+  });
+  void useMap(me.appearance.respawn ? MAIN_MAP : lastMap);
   const social = socialUI({
     send: (m) => send(m),
     player: (id) => others.get(id),
@@ -676,7 +686,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
   ));
 
-  function openChat() { chatbar.classList.remove('hidden'); input.focus(); updateTyping(); }
+  function openChat() {
+    if (mountain.racing) return; // the race covers the chat: typing there would take the lane keys
+    chatbar.classList.remove('hidden'); input.focus(); updateTyping();
+  }
   function closeChat() { input.blur(); chatbar.classList.add('hidden'); updateTyping(); }
   /** Whisper mode: the bar turns pink and shows "Para [name]:"; clicking the name goes back to Local. */
   function setWhisper(w: { id: string; name: string } | null) {
@@ -807,6 +820,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data) as ServerMsg;
+    if (mountain.onMessage(m)) return;
     if (m.t === 'welcome') {
       myId = m.id;
       clockOffset = m.time - Date.now();
@@ -1216,7 +1230,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // running is the default; holding Shift walks (same frames, slower); the joystick walks near its center
     const joy = joyPush();
     if (joy) { vx = joy.x; vy = joy.y; }
-    if (travel) vx = vy = 0;
+    if (travel || mountain.busy) vx = vy = 0;
     if (vx || vy) doorLook = null;
     const walking = joy ? joy.walk : keys.has('shift');
     let resting = self.anim === 'sit' || self.anim === 'lie';
@@ -1279,8 +1293,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (myId && !travel) {
       const door = world.doorAt(self.x, self.y);
       if (!door) doorReady = true;
-      else if (doorReady) goThrough(door);
+      else if (doorReady) { if (mountain.door(now)) doorReady = false; else goThrough(door); }
     }
+    mountain.update(now);
     // the snowball button follows the ground under you
     const snowNow = !resting && world.onSnow(self.x, self.y);
     if (snowNow !== snowHere) { snowHere = snowNow; renderActions(); }
@@ -1340,7 +1355,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       p.animator.set(p.anim, now);
     }
 
+    // racing: the race covers everything
+    if (mountain.racing) { raf = requestAnimationFrame(frame); return; }
     // ---- render: integer device pixels per world pixel => crisp, no shimmer
+    const eye = mountain.placeOf(myId, now) ?? self;
     // the world: an integer number of canvas px (scale) per world px, the canvas stretched by CSS to
     // c CSS px per world px (c from the zoom). On a phone the canvas stays small: much less to draw.
     const cssW = window.innerWidth, cssH = window.innerHeight, rdpr = window.devicePixelRatio || 1;
@@ -1364,8 +1382,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (!myId) { ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, W, H); raf = requestAnimationFrame(frame); return; }
     // the camera follows the player; at the map's edges it stops and the player walks on to the edge
     cam = {
-      x: vw >= WORLD_W ? Math.floor((WORLD_W - vw) / 2) : Math.max(0, Math.min(WORLD_W - vw, Math.round(self.x) - Math.floor(vw / 2))),
-      y: vh >= WORLD_H ? Math.floor((WORLD_H - vh) / 2) : Math.max(0, Math.min(WORLD_H - vh, Math.round(self.y) - 30 - Math.floor(vh / 2))),
+      x: vw >= WORLD_W ? Math.floor((WORLD_W - vw) / 2) : Math.max(0, Math.min(WORLD_W - vw, Math.round(eye.x) - Math.floor(vw / 2))),
+      y: vh >= WORLD_H ? Math.floor((WORLD_H - vh) / 2) : Math.max(0, Math.min(WORLD_H - vh, Math.round(eye.y) - 30 - Math.floor(vh / 2))),
     };
     view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh };
     ctx.imageSmoothingEnabled = false;
@@ -1447,7 +1465,19 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       return { y, ord, box, front: stx?.front(box, y, ord), draw };
     };
     const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: boolean }[] = [];
+    // the chairlift and the sleds waiting (with whoever is on them)
+    for (const it of mountain.items(now)) {
+      if (it.box[0] > cam.x + vw || it.box[0] + it.box[2] < cam.x || it.box[1] > cam.y + vh || it.box[1] + it.box[3] < cam.y) continue;
+      const ord = ordP++;
+      if (stx) for (const bl of stx.bulbsOver(it.box, it.y, ord)) listed.add(bl);
+      list.push({ y: it.y, ord, box: it.box, front: stx?.front(it.box, it.y, ord), draw: () => it.draw(ctx, toScreen, scale) });
+    }
     for (const p of others.values()) {
+      if (mountain.hides(p.id, now)) {
+        const at = mountain.placeOf(p.id, now);
+        if (at && inView(at.x, at.y)) people.push({ id: p.id, x: at.x, y: at.y, name: p.name, bubbles: p.bubbles, typing: p.typing, pose: 'sit', st: p.st, ui: !!p.ui });
+        continue;
+      }
       if (!inView(p.rx, p.ry)) continue;
       const [sx, sy] = toScreen(p.rx, p.ry);
       const eat = eatTick(p, false, p.anim, p.rx, p.ry, p.animator.face, now);
@@ -1471,7 +1501,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       }));
       people.push({ id: p.id, x: p.rx, y: p.ry, name: p.name, bubbles: p.bubbles, typing: p.typing, pose, st: p.st, ui: !!p.ui });
     }
-    {
+    if (mountain.hides(myId, now)) people.push({ id: 'me', x: eye.x, y: eye.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose: 'sit', st: myStatus, ui: inMenu });
+    else {
       const [sx, sy] = toScreen(self.x, self.y);
       const pose = myPose;
       const g = self.g, look = faceNow(blink.face(me.appearance, self.ex, now), self.sleep, myEat?.mouth);
@@ -1617,6 +1648,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     clearTimeout(travelTimer);
     cancelAnimationFrame(raf);
     ws.close();
+    mountain.stop();
     music.stop();
     settingsBg?.remove();
     social.stop();

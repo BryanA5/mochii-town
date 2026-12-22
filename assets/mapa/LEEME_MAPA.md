@@ -243,3 +243,15 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 - `farol-redondo-colgado-<color>`: cuelga de un árbol. Su punto de apoyo va en el suelo, delante del tronco y un poco al costado; el farol queda arriba, en el aire.
 - `arbol-nevado-2` (y `-espejo`). `arbusto-redondo` y `matorral` ahora son tus dibujos `arbusto1` y `arbusto2`.
 - Luciérnagas: solo de noche, en grupos que aparecen en lugares al azar (`client/src/fireflies.ts`).
+
+## Teleférico, cima y carrera de trineos
+- **Estación de abajo:** en `mapa.tmj`, a la izquierda, donde termina el camino. Son `telesilla` (columna, motor y rueda; su `puerta` lleva a `cima`), `telesilla-plataforma` (suelo), `telesilla-poste` y `letrero-cima`. Para hacerle sitio se quitaron un árbol, un farol de color, un farol (ahora a la izquierda de la estación), una roca y unas plantitas, con sus sombras y las dos guirnaldas del árbol.
+- **Capa `telesilla`** (en los dos mapas): una polilínea con el recorrido del cable: el centro de la rueda, la punta de cada poste y por dónde sale del mapa. `altos` = a cuántos px del suelo está cada punto, separados por comas. Los cables, las sillas y la rueda que gira los dibuja el juego (`client/src/telesilla.ts`). Si mueves la estación o un poste, mueve también su punto.
+- **Cima:** `interiores/cima.tmj` (48x30). No lleva `fondo`, así que tiene nieve, día y noche como el mapa de afuera.
+  - `cima-fondo` (suelo): el cielo, los cerros, el valle con el pueblo (sus ventanas se prenden de noche), el acantilado y las laderas. Es transparente donde se camina.
+  - Capa `choques`: el borde de la explanada. Capa `marcas`: `spawn` y `salida` (delante de la silla, vuelve a la `telesilla` del mapa).
+  - Capa `carreras`: un rectángulo por puesto. `cupo` = jugadores; `lugares` = `x,y;x,y…`, dónde espera cada trineo (el juego los dibuja). Al pisar el rectángulo aparece la pregunta.
+  - `cartel-carrera-1..4`, `poste-salida`, `caseta-trineos`, `trineos-apilados`, `letrero-pueblo`.
+- **Arte de la carrera:** `assets/trineos/` (trineos de 4 colores en dos capas, rocas, tronco, rampa, montículos, hielo, salida, meta, pista, fondo). Todo sigue una diagonal 2:1.
+- **Scripts** (`tools/trineos/`): `trineo.py`, `pista.py <carpeta> client/src/trineos.gen.ts` y `fondo_carrera.py` hacen `assets/trineos/`; `telesilla.py <carpeta>` hace la estación, la silla y los carteles; `poner.py <carpeta> assets/mapa` los agrega al tileset; `sonidos.py` los sonidos.
+  - `cima.py assets/mapa` repinta el paisaje. Con `--mapa` también rehace `cima.tmj` y se pierde lo que movieras en Tiled.

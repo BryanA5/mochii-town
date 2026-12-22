@@ -1,0 +1,23 @@
+// Generado por tools/trineos/pista.py: el pixel de cada dibujo que va en su punto de la pista.
+export const PIECES: Record<string, [x: number, y: number]> = {
+  'roca-1': [19, 29],
+  'roca-2': [20, 35],
+  'roca-3': [17, 36],
+  'tronco': [92, 58],
+  'rampa': [61, 31],
+  'bandera-rojo': [6, 32],
+  'bandera-azul': [6, 32],
+  'monticulo-1': [22, 17],
+  'hielo-1': [47, 24],
+  'monticulo-2': [22, 17],
+  'hielo-2': [47, 24],
+  'salida-atras': [-79, 143],
+  'salida-frente': [97, 131],
+  'meta-atras': [-79, 143],
+  'meta-frente': [97, 131],
+  'poste-salida': [20, 17],
+  'banderines': [6, 25],
+  'linea-salida': [76, 38],
+  'linea-meta': [76, 38],
+  'sombra-trineo': [39, 20],
+};

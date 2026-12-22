@@ -12,7 +12,7 @@
  "margin": 0,
  "spacing": 0,
  "objectalignment": "topleft",
- "tilecount": 193,
+ "tilecount": 204,
  "tilewidth": 317,
  "tileheight": 42,
  "tiles": [
@@ -1173,6 +1173,72 @@
    "image": "piano-sombra.png",
    "imagewidth": 37,
    "imageheight": 11
+  },
+  {
+   "id": 193,
+   "image": "telesilla-sombra.png",
+   "imagewidth": 96,
+   "imageheight": 18
+  },
+  {
+   "id": 194,
+   "image": "telesilla-cima-sombra.png",
+   "imagewidth": 96,
+   "imageheight": 18
+  },
+  {
+   "id": 195,
+   "image": "telesilla-poste-sombra.png",
+   "imagewidth": 64,
+   "imageheight": 13
+  },
+  {
+   "id": 196,
+   "image": "letrero-cima-sombra.png",
+   "imagewidth": 72,
+   "imageheight": 9
+  },
+  {
+   "id": 197,
+   "image": "letrero-pueblo-sombra.png",
+   "imagewidth": 80,
+   "imageheight": 9
+  },
+  {
+   "id": 198,
+   "image": "caseta-trineos-sombra.png",
+   "imagewidth": 112,
+   "imageheight": 22
+  },
+  {
+   "id": 199,
+   "image": "trineos-apilados-sombra.png",
+   "imagewidth": 104,
+   "imageheight": 20
+  },
+  {
+   "id": 200,
+   "image": "cartel-carrera-1-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 8
+  },
+  {
+   "id": 201,
+   "image": "cartel-carrera-2-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 8
+  },
+  {
+   "id": 202,
+   "image": "cartel-carrera-3-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 8
+  },
+  {
+   "id": 203,
+   "image": "cartel-carrera-4-sombra.png",
+   "imagewidth": 32,
+   "imageheight": 8
   }
  ]
 }

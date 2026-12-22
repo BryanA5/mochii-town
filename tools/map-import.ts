@@ -125,6 +125,10 @@ interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; f
 const FRONT = 4;
 const objects: ObjOut[] = [];
 let spawn: [number, number] | null = null;
+/** Layer "telesilla": the chairlift's cable (polyline: the wheel, the posts' heads, where it leaves the map; "altos": px of each point over the ground). */
+let telesilla: { pts: [number, number][]; altos: number[] } | undefined;
+/** Layer "carreras": the sled race's places (rectangles with "cupo" = riders and "lugares" = "x,y;x,y", where each sled waits). */
+const carreras: { cupo: number; rect: [number, number, number, number]; lugares: [number, number][] }[] = [];
 const exits: { rect: [number, number, number, number]; destino: string; puerta: string }[] = [];
 /**
  * Light garlands: polylines (any layer, usually "guirnaldas"). The wire hangs between its points.
@@ -148,6 +152,24 @@ for (const L of tmj.layers as TmjLayer[]) {
     for (const o of L.objects ?? []) {
       if (o.gid || o.polyline || o.point || o.visible === false || !o.width || !o.height) continue;
       blocks.push([Math.round(o.x), Math.round(o.y), Math.round(o.width), Math.round(o.height)]);
+    }
+    continue;
+  }
+  if (L.name === 'telesilla') {
+    const o = (L.objects ?? []).find((k) => k.polyline && k.polyline.length > 1 && k.visible !== false);
+    if (o) {
+      const pts = o.polyline!.map((p) => [Math.round(o.x + p.x), Math.round(o.y + p.y)] as [number, number]), altos = String(props(o.properties).altos ?? '').split(',').map(Number).filter((v) => v > 0);
+      if (altos.length !== pts.length) warn(`telesilla: "altos" debe tener ${pts.length} números (uno por punto).`);
+      telesilla = { pts, altos: pts.map((_, i) => altos[i] ?? altos[altos.length - 1] ?? 100) };
+    }
+    continue;
+  }
+  if (L.name === 'carreras') {
+    for (const o of L.objects ?? []) {
+      const op = props(o.properties), lugares = String(op.lugares ?? '').split(';').filter(Boolean).map((p) => p.split(',').map(Number) as [number, number]);
+      if (!o.width || !o.height || o.visible === false) continue;
+      if (lugares.length !== Number(op.cupo)) { warn(`carrera de ${op.cupo}: "lugares" debe tener ${op.cupo} puntos "x,y" separados por ";".`); continue; }
+      carreras.push({ cupo: Number(op.cupo), rect: [Math.round(o.x), Math.round(o.y), Math.round(o.width), Math.round(o.height)], lugares });
     }
     continue;
   }
@@ -260,7 +282,7 @@ const fondo = mp.fondo ? color(mp.fondo, '') : undefined;
 const night = { color: color(mp.noche_color, '#2d3a5f'), darkness: Number(mp.noche_oscuridad ?? 1) };
 
 console.log(`${mapName}: ${MW}x${MH} casillas de ${TW} px, ${objects.length} objetos (${objects.filter((o) => o.flat).length} en el suelo), ${blocks.length} zonas de choque, ${shadows.length} sombras sueltas, spawn ${spawn.join(',')}`);
-return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, blocks, ice, exits, garlands, shadows, objects };
+return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, blocks, ice, exits, garlands, shadows, telesilla, carreras: carreras.length ? carreras : undefined, objects };
 }
 
 const dir = join(ROOT, 'interiores');
@@ -326,6 +348,10 @@ const lines = [
   '  garlands: { pts: [number, number][]; alto: number; orden?: number; curva?: number }[];',
   '  /** Shadows placed one by one in Tiled (layer "sombras"): image, top-left corner and size (world px). Draw them like the objects\' shadows (same color and opacity). */',
   '  shadows: [file: string, x: number, y: number, w: number, h: number][];',
+  '  /** The chairlift (layer "telesilla"): the cable\'s points (first the wheel) and how high each one is over the ground. */',
+  '  telesilla?: { pts: [number, number][]; altos: number[] };',
+  '  /** The sled race\'s places (layer "carreras"): riders, the rectangle where it asks, and where each sled waits. */',
+  '  carreras?: { cupo: number; rect: [number, number, number, number]; lugares: [number, number][] }[];',
   '  /** In the map\'s order (the reference sorts by y keeping this order on ties). */',
   '  objects: MapObject[];',
   '}',

@@ -82,6 +82,8 @@ export const FIXED_POSES: [file: string, pose: string, base?: string][] = [
   ['piano-1', 'piano1', 'stand'], ['piano-2', 'piano2', 'stand'],
   ['sentarse-piano-1', 'sitPiano1', 'sit'], ['sentarse-piano-2', 'sitPiano2', 'sit'],
   ['acostarse-piano-1', 'liePiano1', 'lie'], ['acostarse-piano-2', 'liePiano2', 'lie'],
+  // en el trineo de la carrera (tools/trineos/pose.py): acostarse-2 con las piernas en la diagonal de la pista
+  ['acostarse-trineo', 'lieSled', 'lie'],
 ];
 export const walkFile = (i: number) => `caminar-${i + 1}`;
 

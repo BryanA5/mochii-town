@@ -800,8 +800,8 @@ const hipOf = (p: Out): [number, number] => {
   return [Math.round((Math.min(...xs) + Math.max(...xs)) / 2), y];
 };
 // the arms cover part of the torso when they move (eating, throwing, playing): those poses have the hips of
-// the pose they are drawn from. Walking, only the bob (up and down) moves them, never sideways.
-const HIP_BASE = new Map(FIXED_POSES.filter(([, , base]) => base).map(([, pose, base]) => [pose, base!]));
+// the pose they are drawn from (not the sled one: it sits higher in the frame). Walking, only the bob (up and down) moves them, never sideways.
+const HIP_BASE = new Map(FIXED_POSES.filter(([, pose, base]) => base && pose !== 'lieSled').map(([, pose, base]) => [pose, base!]));
 const HIPS = Object.fromEntries(poses.map((p) => [p.name, hipOf(poses.find((q) => q.name === HIP_BASE.get(p.name)) ?? p)]));
 for (const n in HIPS) if (/^walk\d+$/.test(n)) HIPS[n][0] = HIPS.stand[0];
 /** One PNG per accessory, aligned with parado.png, as a stamp relative to (ax, ay). */
