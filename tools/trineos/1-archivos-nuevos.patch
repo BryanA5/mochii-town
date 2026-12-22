@@ -1,0 +1,1302 @@
+diff --git a/client/src/cima.ts b/client/src/cima.ts
+new file mode 100644
+index 0000000..5562a91
+--- /dev/null
++++ b/client/src/cima.ts
+@@ -0,0 +1,160 @@
++/**
++ * The mountain in the game: riding the chairlift (both maps), and the sled race's places at the top: the question, the
++ * wait on the sled, the race. game.ts only tells it what happens and asks it what to draw.
++ */
++import { Lift, warmRider, type LiftItem } from './telesilla.ts';
++import { drawSled, loadSleds, LoopSound, SledPrompt, SledRace, SledWaiting } from './trineos.ts';
++import { atLift, type LiftServerMsg, type Queues, type RaceServerMsg } from '../../shared/src/trineos.ts';
++import type { Appearance } from '../../shared/src/character.ts';
++import type { World } from '../../shared/src/world.ts';
++import type { ClientMsg } from '../../shared/src/protocol.ts';
++
++interface Who { id: string; name: string; appearance: Appearance }
++export interface MountainHost {
++  /** Where the questions and lists go (the game's root). */
++  root: HTMLElement;
++  send: (m: ClientMsg) => void;
++  me: () => Who & { x: number; y: number };
++  player: (id: string) => Who | undefined;
++  /** Goes through the door under you (the fade, 'enter', the other map). */
++  goThrough: () => void;
++  /** The light now, 0..1 each color (day: 1, 1, 1). */
++  ambient: () => [number, number, number];
++}
++/** The fade starts this long before the chair stops. */
++const FADE_BEFORE = 900;
++
++export class Mountain {
++  private readonly o: MountainHost;
++  private world: World | null = null;
++  private lift: Lift | null = null;
++  private readonly motor = new LoopSound('telesilla');
++  private readonly prompt: SledPrompt;
++  private readonly waiting: SledWaiting;
++  private race: SledRace | null = null;
++  private q: Queues = {};
++  private racers = new Set<string>();
++  /** You: on the chair until this time (going: then through the door). */
++  private ride: { until: number; going: boolean } | null = null;
++  /** Those who just left on a chair: not seen standing at the station until they are gone. */
++  private readonly left = new Map<string, number>();
++  /** The place you said no to (it asks again when you come back). */
++  private declined = 0;
++
++  constructor(o: MountainHost) {
++    this.o = o;
++    this.prompt = new SledPrompt(o.root);
++    this.waiting = new SledWaiting(o.root, () => o.send({ t: 'trineo', op: 'salir' }));
++  }
++
++  /** You are on this map now (call it as soon as the world changes). */
++  setMap(w: World) {
++    this.world = w;
++    this.lift = w.map.telesilla ? new Lift(w.map.telesilla) : null;
++    this.q = {}; this.racers.clear(); this.left.clear(); this.ride = null; this.declined = 0;
++    this.prompt.close(); this.waiting.close(); this.motor.stop();
++    if (w.map.telesilla || w.map.carreras) void loadSleds().catch(() => {});
++  }
++  stop() { this.race?.close(); this.race = null; this.prompt.close(); this.waiting.close(); this.motor.stop(); }
++
++  /** You can't walk: on the chair, waiting on a sled or racing. */
++  get busy() { return !!this.ride || this.myPlace() > 0 || !!this.race; }
++  /** The race covers the screen: the world does not need drawing. */
++  get racing() { return !!this.race; }
++  private myPlace() { const id = this.o.me().id; return Number(Object.keys(this.q).find((n) => this.q[Number(n)].includes(id)) ?? 0); }
++
++  /** A door under your feet: true if it is the lift's (you sit on the chair first; goThrough comes later). */
++  door(now: number): boolean {
++    const me = this.o.me();
++    if (!this.lift || !this.world || !atLift(this.world.map, me.x, me.y)) return false;
++    if (!this.ride) { warmRider(me.appearance); this.o.send({ t: 'silla' }); this.ride = { until: now + 8000, going: true }; }
++    return true;
++  }
++
++  /** true: the message was for the mountain. */
++  onMessage(m: { t: string }): boolean {
++    const now = performance.now(), me = this.o.me();
++    if (m.t === 'silla') {
++      const { id, llega } = m as LiftServerMsg;
++      if (!this.lift) return true;
++      this.lift.ride(id, now + (llega ? 350 : 0), !!llega);
++      if (id === me.id) this.ride = { until: this.lift.endOf(id), going: !llega };
++      else if (!llega) this.left.set(id, this.lift.endOf(id) + 4000);
++      return true;
++    }
++    if (!m.t.startsWith('trineo')) return false;
++    const r = m as RaceServerMsg;
++    if (r.t === 'trineoCola') { this.q = r.q; this.racers = new Set(r.r); this.showWaiting(); }
++    else if (r.t === 'trineoInicio') {
++      this.race?.close(); this.prompt.close(); this.waiting.close();
++      const who = (id: string): Who => (id === me.id ? me : this.o.player(id)) ?? { id, name: '…', appearance: me.appearance };
++      this.race = new SledRace({
++        root: this.o.root, me: me.id, seed: r.seed, ms: r.ms, players: r.ids.map((id) => { const p = who(id); return { id, name: p.name, app: p.appearance }; }),
++        onLane: (k, c) => this.o.send({ t: 'trineo', op: 'carril', k, c }),
++        onExit: () => { this.o.send({ t: 'trineo', op: 'salir' }); this.endRace(); },
++        ambient: this.o.ambient,
++      });
++    } else if (r.t === 'trineoCarril') this.race?.change(r.id, r.k, r.c);
++    else if (r.t === 'trineoMeta') this.race?.arrive(r.id, r.ms, r.pos);
++    else if (r.t === 'trineoSale') this.race?.leave(r.id);
++    else if (r.t === 'trineoFin') this.endRace();
++    return true;
++  }
++  private endRace() { this.race?.close(); this.race = null; this.declined = this.placeHere(); }
++  private showWaiting() {
++    const n = this.myPlace(), me = this.o.me();
++    if (!n) { this.waiting.close(); return; }
++    this.prompt.close();
++    this.waiting.update(n, this.q[n].map((id) => { const p = id === me.id ? me : this.o.player(id); return { name: p?.name ?? '…', app: p?.appearance ?? me.appearance }; }));
++  }
++
++  /** The place whose rectangle you are in (0 = none). */
++  private placeHere(): number {
++    const { x, y } = this.o.me();
++    return this.world?.map.carreras?.find(({ rect: [rx, ry, w, hh] }) => x >= rx && x <= rx + w && y >= ry && y <= ry + hh)?.cupo ?? 0;
++  }
++
++  /** Every frame, before drawing. */
++  update(now: number) {
++    if (this.lift) this.motor.set(this.race ? 0 : this.lift.moving(now) ? 0.5 * this.near() : 0);
++    if (this.ride) {
++      if (this.ride.going && now > this.ride.until - FADE_BEFORE) { this.ride.going = false; this.ride.until = now + 6000; this.o.goThrough(); }
++      else if (now > this.ride.until) this.ride = null;
++    }
++    if (!this.world?.map.carreras || this.busy) return;
++    const n = this.placeHere();
++    if (!n) { this.declined = 0; if (this.prompt.n) this.prompt.close(); return; }
++    const waiting = this.q[n]?.length ?? 0;
++    if (n !== this.declined && (this.prompt.n !== n || this.prompt.waiting !== waiting))
++      this.prompt.show(n, waiting, () => { this.declined = n; this.o.send({ t: 'trineo', op: 'unir', n }); }, () => { this.declined = n; });
++  }
++  /** How loud the lift is from where you are, 0..1. */
++  private near() { const { x, y } = this.o.me(), s = this.lift!.seat; return Math.max(0, 1 - Math.hypot(x - s.x, y - s.y) / 420); }
++
++  /** Is this player drawn by the mountain (on a chair or a sled, or away racing) and not standing where they are? */
++  hides(id: string, now = performance.now()): boolean {
++    if (this.lift?.hides(id, now) || this.racers.has(id)) return true;
++    if ((this.left.get(id) ?? 0) > now && !this.lift?.riderAt(id, now) && this.lift?.progress(id, now) === null) return true;
++    if (id === this.o.me().id && this.ride && !this.ride.going && this.lift?.progress(id, now) === null && this.ride.until > now) return true;
++    return Object.values(this.q).some((l) => l.includes(id));
++  }
++  /** Where the feet of someone it draws are (for the camera, the name and the bubbles); null = where they always are. */
++  placeOf(id: string, now = performance.now()): { x: number; y: number } | null {
++    const r = this.lift?.riderAt(id, now);
++    if (r) return r;
++    for (const c of this.world?.map.carreras ?? []) { const i = this.q[c.cupo]?.indexOf(id) ?? -1; if (i >= 0) return { x: c.lugares[i][0] - 14, y: c.lugares[i][1] + 2 }; }
++    return null;
++  }
++
++  /** What it draws, to sort by y with the characters. */
++  items(now: number): LiftItem[] {
++    const me = this.o.me(), app = (id: string) => (id === me.id ? me.appearance : this.o.player(id)?.appearance ?? null);
++    const out = this.lift?.items(now, app) ?? [];
++    // the places' sleds: with whoever waits, or empty
++    for (const c of this.world?.map.carreras ?? []) c.lugares.forEach(([x, y], i) => {
++      const id = this.q[c.cupo]?.[i], a = id ? app(id) : null;
++      out.push({ y, box: [x - 80, y - 104, 170, 136], draw: (ctx, to, s) => { const [sx, sy] = to(x, y); drawSled(ctx, i, a, sx, sy, s); } });
++    });
++    return out;
++  }
++}
+diff --git a/client/src/telesilla.ts b/client/src/telesilla.ts
+new file mode 100644
+index 0000000..2183bec
+--- /dev/null
++++ b/client/src/telesilla.ts
+@@ -0,0 +1,146 @@
++/**
++ * The chairlift (layer "telesilla" of a map: a polyline of the wheel's middle, the posts' heads and where the cable
++ * leaves the map; "altos" = how high each point is over the ground). Two cables, the big wheel and the chairs hanging
++ * from them. It stands still with a chair waiting in front of the station; whoever sits makes it move one chair
++ * forward, so the next one arrives as they go. It is the same on every screen: only "who sat down" is sent.
++ */
++import { drawCharacter, getFrame } from './sprites.ts';
++import type { Appearance } from '../../shared/src/character.ts';
++
++const PNG = import.meta.glob('../../assets/trineos/{silla-atras,silla-frente,rueda-1,rueda-2,rueda-3,rueda-4}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
++const img = (n: string) => { const im = new Image(); im.src = PNG[`../../assets/trineos/${n}.png`] ?? ''; return im; };
++const BACK = img('silla-atras'), FRONT = img('silla-frente'), WHEEL = [1, 2, 3, 4].map((k) => img(`rueda-${k}`));
++
++/** The wheel's half width and height, how far each cable hangs from a post's middle, and the chair picture's marks. */
++const RX = 30, RY = 11, SIDE = 24, CABLE = '#33324e', CABLE_LIGHT = '#6f7596';
++const CHAIR_X = 36, CHAIR_Y = 4, FEET = 93;
++/** Between chairs along the cable (px): also how far each ride goes. */
++export const CHAIR_GAP = 236;
++/** A ride's time (ms): the chair leaves with you, or brings you. */
++export const RIDE_MS = 4300;
++/** Someone who sits while it is moving waits for the next chair this long after it stops. */
++const PAUSE_MS = 250;
++
++export interface LiftRoute { pts: [number, number][]; altos: number[] }
++type P = [x: number, y: number, ground: number];
++/** Something to draw, sorted by y (the ground under it) with the characters; box: where it draws (world px). */
++export interface LiftItem { y: number; box: [number, number, number, number]; draw: (ctx: CanvasRenderingContext2D, toScreen: (x: number, y: number) => number[], scale: number) => void }
++interface RideOn { id: string; t0: number; arriving: boolean }
++
++/** Slow, steady, slow. */
++const ease = (t: number) => { const a = 0.22; return t <= 0 ? 0 : t >= 1 ? 1 : t < a ? (t * t) / (2 * a * (1 - a)) : t > 1 - a ? 1 - ((1 - t) * (1 - t)) / (2 * a * (1 - a)) : (t - a / 2) / (1 - a); };
++
++export class Lift {
++  /** Where the feet are when you sit on the waiting chair (world px). */
++  readonly seat: { x: number; y: number };
++  private readonly out: P[]; private readonly back: P[];
++  private readonly outS: number[]; private readonly backS: number[];
++  private readonly wires: { pts: P[] }[];
++  private readonly wheel: [number, number]; private readonly base: number;
++  private rides: RideOn[] = [];
++  /** Rides done before those in the list: how far the chairs are. */
++  private turned = 0;
++
++  constructor(route: LiftRoute) {
++    const [cx, cy] = route.pts[0], alto = route.altos[0] ?? 100;
++    this.wheel = [cx, cy]; this.base = cy + alto;
++    // where the cables leave the wheel: its points with the cable's direction
++    const dx = route.pts[1][0] - cx, dy = route.pts[1][1] - cy, t = Math.atan2(-RY * dx, RX * dy);
++    const rim = (a: number): P => [cx + RX * Math.cos(a), cy + RY * Math.sin(a) + 3, this.base + RY * Math.sin(a)];
++    const side = [t, t + Math.PI].map((a) => ({ a, x: Math.cos(a) }));
++    // the chairs go round from the front towards the side the cable goes to
++    const goRight = dx > 0, out = side.reduce((a, b) => ((goRight ? b.x > a.x : b.x < a.x) ? b : a)), back = side.find((s) => s !== out)!;
++    const line = (from: { a: number; x: number }): P[] => {
++      const s = Math.sign(from.x) || 1, p: P[] = [rim(from.a)];
++      for (let i = 1; i < route.pts.length; i++) {
++        const [x, y] = route.pts[i], a = route.altos[i] ?? alto, q: P = [x + s * SIDE, y, y + a], o = p[p.length - 1], n = Math.max(2, Math.ceil(Math.hypot(q[0] - o[0], q[1] - o[1]) / 16)), sag = Math.min(9, n * 0.7);
++        for (let k = 1; k <= n; k++) { const f = k / n; p.push([o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f + sag * 4 * f * (1 - f), o[2] + (q[2] - o[2]) * f]); }
++      }
++      return p;
++    };
++    const wOut = line(out), wBack = line(back);
++    const arc = (to: number): P[] => { let d = to - Math.PI / 2; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return Array.from({ length: 13 }, (_, k) => rim(Math.PI / 2 + (d * k) / 12)); };
++    this.out = [...arc(out.a), ...wOut.slice(1)]; this.back = [...arc(back.a), ...wBack.slice(1)];
++    const lens = (p: P[]) => { const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return s; };
++    this.outS = lens(this.out); this.backS = lens(this.back);
++    this.wires = [{ pts: wOut }, { pts: wBack }];
++    const f = this.at(0)!;
++    this.seat = { x: Math.round(f[0]), y: Math.round(f[1] - CHAIR_Y + FEET + 4) };
++  }
++
++  /** The cable's point at s px from the waiting chair (> 0: going away, < 0: still coming); null = out of the map. */
++  private at(s: number): P | null {
++    const p = s >= 0 ? this.out : this.back, l = s >= 0 ? this.outS : this.backS, d = Math.abs(s);
++    if (d > l[l.length - 1]) return null;
++    let i = 1; while (i < l.length - 1 && l[i] < d) i++;
++    const f = (d - l[i - 1]) / Math.max(1e-6, l[i] - l[i - 1]), a = p[i - 1], b = p[i];
++    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
++  }
++
++  /** Someone sits on the waiting chair and goes (or arrives on the next one). Their ride starts now, or when the one before ends. */
++  ride(id: string, now: number, arriving = false) {
++    this.tidy(now);
++    if (this.rides.some((r) => r.id === id)) return;
++    const last = this.rides[this.rides.length - 1];
++    this.rides.push({ id, arriving, t0: Math.max(now, last ? last.t0 + RIDE_MS + PAUSE_MS : 0) });
++  }
++  /** They left the game or the map. */
++  drop(id: string) { for (const r of this.rides) if (r.id === id) r.id = ''; }
++  /** Their ride: waiting for the chair, on it (0..1), or null when they have none (or it ended). */
++  progress(id: string, now: number): number | null {
++    const r = this.rides.find((k) => k.id === id);
++    if (!r) return null;
++    const t = (now - r.t0) / RIDE_MS;
++    return t >= 1 ? null : Math.max(0, t);
++  }
++  /** When their ride ends (0 = none). */
++  endOf(id: string) { const r = this.rides.find((k) => k.id === id); return r ? r.t0 + RIDE_MS : 0; }
++  /** Where a rider's feet are now (for the camera and their name); null = not riding. */
++  riderAt(id: string, now: number): { x: number; y: number } | null {
++    const r = this.rides.find((k) => k.id === id), t = r ? (now - r.t0) / RIDE_MS : 2;
++    if (!r || t >= 1 || t < 0) return null;
++    const p = this.at((ease(t) - (r.arriving ? 1 : 0)) * CHAIR_GAP);
++    return p ? { x: p[0], y: p[1] - CHAIR_Y + FEET + 4 } : null;
++  }
++  /** Not standing where they are: on a chair, or about to appear on one. */
++  hides(id: string, now: number) { const r = this.rides.find((k) => k.id === id); return !!r && (r.arriving || now >= r.t0) && now < r.t0 + RIDE_MS; }
++  /** Is it moving? (its sound) */
++  moving(now: number) { return this.rides.some((r) => now >= r.t0 && now < r.t0 + RIDE_MS); }
++  private tidy(now: number) { while (this.rides.length && now >= this.rides[0].t0 + RIDE_MS) { this.rides.shift(); this.turned++; } }
++
++  /** What to draw now. app: a rider's looks by id (null: not here any more). */
++  items(now: number, app: (id: string) => Appearance | null): LiftItem[] {
++    this.tidy(now);
++    const cur = this.rides[0], t = cur ? ease((now - cur.t0) / RIDE_MS) : 0, off = t * CHAIR_GAP, out: LiftItem[] = [];
++    // the cables, in short stretches (each one sorted by the ground under it)
++    for (const w of this.wires) for (let i = 1; i < w.pts.length; i++) {
++      const a = w.pts[i - 1], b = w.pts[i], x0 = Math.min(a[0], b[0]) - 1, y0 = Math.min(a[1], b[1]) - 1;
++      out.push({ y: Math.min(a[2], b[2]), box: [Math.floor(x0), Math.floor(y0), Math.ceil(Math.abs(a[0] - b[0])) + 3, Math.ceil(Math.abs(a[1] - b[1])) + 4], draw: (ctx, to, s) => {
++        const n = Math.max(1, Math.round(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))));
++        for (let k = 0; k < n; k++) { const [x, y] = to(Math.round(a[0] + ((b[0] - a[0]) * k) / n), Math.round(a[1] + ((b[1] - a[1]) * k) / n)); ctx.fillStyle = CABLE_LIGHT; ctx.fillRect(x, y - s, s, s); ctx.fillStyle = CABLE; ctx.fillRect(x, y, s, s); }
++      } });
++    }
++    // the wheel turns over the station's own (still) one
++    const w = WHEEL[Math.floor((this.turned * CHAIR_GAP + off) / 4) % 4], [cx, cy] = this.wheel;
++    out.push({ y: this.base + 0.25, box: [cx - 35, cy - 16, 70, 40], draw: (ctx, to, s) => { const [x, y] = to(cx - 35, cy - 16); if (w.complete && w.width) ctx.drawImage(w, x, y, w.width * s, w.height * s); } });
++    // the chairs; the rider goes on the one that was waiting, or comes on the one before
++    const n0 = Math.ceil((-this.backS[this.backS.length - 1] - off) / CHAIR_GAP), n1 = Math.floor((this.outS[this.outS.length - 1] - off) / CHAIR_GAP);
++    for (let n = n0; n <= n1; n++) {
++      const p = this.at(n * CHAIR_GAP + off);
++      if (!p) continue;
++      const who = cur && now >= cur.t0 && n === (cur.arriving ? -1 : 0) ? app(cur.id) : null;
++      // the still chairs sway a little in the wind; the waiting one does not
++      const sway = n === 0 && !cur ? 0 : Math.round(Math.sin(now / 900 + n * 1.9) * 0.8), x0 = Math.round(p[0]) - CHAIR_X + sway, y0 = Math.round(p[1]) - CHAIR_Y;
++      out.push({ y: p[2] + 1, box: [x0 - 30, y0 - 20, 132, 130], draw: (ctx, to, s) => {
++        const [x, y] = to(x0, y0);
++        if (!BACK.complete || !BACK.width) return;
++        ctx.drawImage(BACK, x, y, BACK.width * s, BACK.height * s);
++        if (who) drawCharacter(ctx, who, 'sit', x + (CHAIR_X + 2) * s, y + (FEET + 1) * s, s, 1, false, 0, { noShadow: true });
++        ctx.drawImage(FRONT, x, y, FRONT.width * s, FRONT.height * s);
++      } });
++    }
++    return out;
++  }
++}
++/** Ready before the first ride (its frame is made once). */
++export const warmRider = (app: Appearance) => void getFrame(app, 'sit', false, 0, { noShadow: true }, true);
+diff --git a/client/src/trineos.css b/client/src/trineos.css
+new file mode 100644
+index 0000000..e4c3a13
+--- /dev/null
++++ b/client/src/trineos.css
+@@ -0,0 +1,30 @@
++/* the sled race (trineos.ts) */
++.sled-race { position: fixed; inset: 0; z-index: 40; background: #dde6f6; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
++.sled-race > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
++.sled-x { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; background: #1c2440cc; color: #fff; font-size: 16px; cursor: pointer; }
++.sled-x:hover { background: #d9534f; }
++.sled-btn { position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); width: 84px; height: 84px; border-radius: 50%; border: 3px solid #ffffffcc; background: #1c244088; color: #fff; font-size: 30px; touch-action: none; }
++.sled-btn:active { background: #60a0eacc; }
++.sled-btn.l { left: 20px; }
++.sled-btn.r { right: 20px; }
++.sled-hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: max-content; max-width: 86vw; text-align: center; background: #1c2440cc; color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 15px; transition: opacity 0.4s; pointer-events: none; }
++.sled-hint.off { opacity: 0; }
++@media (pointer: coarse) { .sled-hint { bottom: 122px; font-size: 14px; } }
++.sled-end { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(400px, 92vw); max-height: 84vh; overflow: auto; background: #232323f2; color: var(--text, #e8e8e8); border-radius: 10px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
++.sled-end.hidden { display: none; }
++/* watching the others: small, at the bottom */
++.sled-end.fold { top: auto; bottom: 48px; transform: translateX(-50%); padding: 10px 14px; gap: 8px; width: min(300px, 80vw); }
++.sled-end.fold h2, .sled-end.fold .btn.ghost { display: none; }
++.sled-end h2 { margin: 0; text-align: center; font-size: 24px; }
++.sled-rows { display: flex; flex-direction: column; gap: 6px; }
++.sled-row { display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 6px; background: #ffffff10; border-radius: 6px; min-height: 44px; }
++.sled-row.me { background: #60a0ea40; }
++.sled-row b { width: 30px; text-align: right; }
++.sled-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.sled-row i { font-style: normal; color: var(--muted, #a0a0a0); }
++.sled-row canvas { border-radius: 6px; flex: none; }
++.sled-row.empty { color: var(--muted, #a0a0a0); }
++.sled-row.empty i { width: 38px; height: 36px; border: 2px dashed; border-radius: 6px; flex: none; }
++.sled-ask, .sled-wait { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 20; width: min(340px, 92vw); background: #232323f2; color: var(--text, #e8e8e8); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
++.sled-ask b, .sled-wait b { font-size: 17px; }
++.sled-wait { left: 12px; bottom: 84px; transform: none; width: min(250px, 70vw); }
+diff --git a/client/src/trineos.gen.ts b/client/src/trineos.gen.ts
+new file mode 100644
+index 0000000..d0a2f03
+--- /dev/null
++++ b/client/src/trineos.gen.ts
+@@ -0,0 +1,23 @@
++// Generado por tools/trineos/pista.py: el pixel de cada dibujo que va en su punto de la pista.
++export const PIECES: Record<string, [x: number, y: number]> = {
++  'roca-1': [19, 29],
++  'roca-2': [20, 35],
++  'roca-3': [17, 36],
++  'tronco': [92, 58],
++  'rampa': [61, 31],
++  'bandera-rojo': [6, 32],
++  'bandera-azul': [6, 32],
++  'monticulo-1': [22, 17],
++  'hielo-1': [47, 24],
++  'monticulo-2': [22, 17],
++  'hielo-2': [47, 24],
++  'salida-atras': [-79, 143],
++  'salida-frente': [97, 131],
++  'meta-atras': [-79, 143],
++  'meta-frente': [97, 131],
++  'poste-salida': [20, 17],
++  'banderines': [6, 25],
++  'linea-salida': [76, 38],
++  'linea-meta': [76, 38],
++  'sombra-trineo': [39, 20],
++};
+diff --git a/client/src/trineos.ts b/client/src/trineos.ts
+new file mode 100644
+index 0000000..b325f92
+--- /dev/null
++++ b/client/src/trineos.ts
+@@ -0,0 +1,551 @@
++/**
++ * The sled race on screen: the slope, the riders, the bar with everyone's face, the end panel; and the sleds waiting at
++ * the top of the mountain. The race itself (track, ride, times) is in shared/src/trineos.ts: this only draws it.
++ * Art: assets/trineos/ (tools/trineos/), the slope goes down to the right, 2 px across for each px down.
++ */
++import './trineos.css';
++import { ask, h } from './dom.ts';
++import { drawCharacter, getFrame } from './sprites.ts';
++import { gameVolume } from './volume.ts';
++import { PIECES } from './trineos.gen.ts';
++import { PAD_X, PAD_TOP, ANCHOR_X, ANCHOR_Y, poseHead, type Appearance } from '../../shared/src/character.ts';
++import { buildTrack, laneOf, seeded, standings, Ride, FALL_S, LANES, NOSE, SPEED, TICKS, TRACK_LEN, RUNOUT, type Piece, type Rider } from '../../shared/src/trineos.ts';
++
++const ART = import.meta.glob('../../assets/trineos/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
++/** From the map: trees and bushes beside the track. */
++const DECOR = import.meta.glob(['../../assets/mapa/objetos/{pino-chico,pino-mediano,pino-nevado-chico,arbolito-joven,arbusto-nevado-chico,arbusto-nevado,roca-nevada-chica,matorral,tocon}.png'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
++const SND = import.meta.glob('../../assets/efectos/sonidos/{trineo-*,telesilla}.wav', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
++
++const IMG = new Map<string, HTMLImageElement>();
++let loading: Promise<void> | null = null;
++/** Loads the race's pictures (once). */
++export function loadSleds(): Promise<void> {
++  return (loading ??= Promise.all(Object.entries({ ...ART, ...DECOR }).map(([path, url]) => new Promise<void>((ok, bad) => {
++    const im = new Image();
++    im.onload = () => { IMG.set(path.slice(path.lastIndexOf('/') + 1, -4), im); ok(); };
++    im.onerror = () => bad(new Error(`Falta ${path}`));
++    im.src = url;
++  }))).then(() => undefined, (e) => { loading = null; throw e; }));
++}
++
++// ---------------- sounds
++export type SledSound = 'carril' | 'choque' | 'hielo' | 'salto' | 'nieve' | 'cuenta' | 'ya' | 'meta';
++const soundUrl = (n: string) => SND[`../../assets/efectos/sonidos/${n}.wav`];
++export function sledSound(name: SledSound, vol = 1) {
++  const v = Math.max(0, Math.min(1, vol * gameVolume.volume)), url = soundUrl(`trineo-${name}`);
++  if (v < 0.02 || !url) return;
++  const a = new Audio(url);
++  a.volume = v;
++  void a.play().catch(() => {});
++}
++/** A sound that goes on (sliding, the chairlift's motor): set(0..1) every frame; 0 stops it. */
++export class LoopSound {
++  private a: HTMLAudioElement | null = null;
++  private v = 0;
++  private readonly name: string;
++  constructor(name: 'trineo-deslizar' | 'telesilla') { this.name = name; }
++  set(vol: number) {
++    const to = Math.max(0, Math.min(1, vol * gameVolume.volume));
++    this.v += (to - this.v) * 0.18;
++    if (this.v < 0.01 && to === 0) { this.v = 0; if (this.a && !this.a.paused) this.a.pause(); return; }
++    const url = soundUrl(this.name);
++    if (!url) return;
++    this.a ??= Object.assign(new Audio(url), { loop: true });
++    this.a.volume = this.v;
++    if (this.a.paused) void this.a.play().catch(() => {});
++  }
++  stop() { this.v = 0; this.a?.pause(); }
++}
++
++// ---------------- a rider on their sled
++/** The sleds' colors, by lane (or by place at the top). */
++export const SLED_COLORS = ['rojo', 'azul', 'verde', 'amarillo'] as const;
++export const SLED_HEX = ['#e85c54', '#60a0ea', '#6cc476', '#fad25c'];
++/** The sled's middle on the ground, in the character's 80x80 frame: that point goes at (x, y). */
++const MID_X = 51, MID_Y = 70;
++
++/**
++ * A sled with its middle at (x, y) (px of ctx), and the rider if there is one. For the places at the top of the
++ * mountain too: draw it sorted by y with the characters. shake: 1 px bumps while it slides.
++ */
++export function drawSled(ctx: CanvasRenderingContext2D, color: number, app: Appearance | null, x: number, y: number, scale: number, o: { face?: Parameters<typeof drawCharacter>[9]; shadow?: boolean; z?: number } = {}) {
++  const name = SLED_COLORS[color % SLED_COLORS.length], back = IMG.get(`trineo-${name}-atras`), front = IMG.get(`trineo-${name}-frente`), sh = IMG.get('sombra-trineo');
++  if (!back || !front) return;
++  if (o.shadow !== false && sh) {
++    const [ax, ay] = PIECES['sombra-trineo'];
++    ctx.globalAlpha = 0.24;
++    ctx.drawImage(sh, x - ax * scale, y - ay * scale, sh.width * scale, sh.height * scale);
++    ctx.globalAlpha = 1;
++  }
++  const fy = y - (o.z ?? 0) * scale, x0 = x - (MID_X + PAD_X) * scale, y0 = fy - (MID_Y + PAD_TOP) * scale;
++  ctx.drawImage(back, x0, y0, back.width * scale, back.height * scale);
++  if (app) drawCharacter(ctx, app, 'lieSled', x + (ANCHOR_X - MID_X) * scale, fy + (ANCHOR_Y - MID_Y) * scale, scale, 1, false, 0, { ...o.face, noShadow: true });
++  ctx.drawImage(front, x0, y0, front.width * scale, front.height * scale);
++}
++/** How high the top of the rider's head is over the sled's middle (for names). */
++export const SLED_HEAD = 62;
++
++// ---------------- the race
++export interface RacePlayer { id: string; name: string; app: Appearance }
++export interface RaceOptions {
++  /** Where the race goes (it covers it). */
++  root: HTMLElement;
++  /** By lane, as in 'trineoInicio'. */
++  players: RacePlayer[];
++  /** Your id. */
++  me: string;
++  seed: number;
++  /** ms to the start (from 'trineoInicio'). */
++  ms: number;
++  /** A lane change of yours: send it ({ t: 'trineo', op: 'carril', k, c }). */
++  onLane: (k: number, c: number) => void;
++  /** You want to leave (the end panel, or the X): send { t: 'trineo', op: 'salir' } and close(). */
++  onExit: () => void;
++  /** The light now, 0..1 each: [1, 1, 1] by day (Lighting's ambient color), so it gets dark here too. */
++  ambient?: () => [number, number, number];
++}
++
++const LANE = 36, EDGE = 78;
++/** The standing head's corner in the frame (for the faces). */
++const [HX, HY] = poseHead('stand');
++const laneV = (l: number) => (l - (LANES - 1) / 2) * LANE;
++const TILE = 256, TILE_TOP = 120;
++const SNOW_OUT = '#dde6f6';
++interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; c: string; s: number }
++interface Runner { p: RacePlayer; i: number; ride: Ride; r: Rider; tick: number; seen: number; pos: number | null; ms: number | null; gone: boolean; /** Moved aside (px) when someone else is on the same spot. */ side: number }
++const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${Math.floor((ms % 1000) / 100)}`;
++
++export class SledRace {
++  private readonly o: RaceOptions;
++  private readonly track: Piece[];
++  private readonly runners: Runner[];
++  private readonly mine: Runner;
++  private readonly start: number;
++  private readonly el: HTMLElement;
++  private readonly cv = h('canvas.pixel', {}) as HTMLCanvasElement;
++  private readonly panel = h('div.sled-end.hidden', {});
++  private readonly hint = h('div.sled-hint', {});
++  private readonly slide = new LoopSound('trineo-deslizar');
++  private readonly decor: { u: number; v: number; im: string; flip: boolean }[] = [];
++  private bits: Bit[] = [];
++  private raf = 0;
++  private last = 0;
++  private count = 99;
++  private cam = 0;
++  private zoomOut = 0;
++  /** Who the camera follows (you, until you arrive and choose to watch). */
++  private watch: Runner;
++  private down: number | null = null;
++  private closed = false;
++  private readonly off: (() => void)[] = [];
++
++  constructor(o: RaceOptions) {
++    this.o = o;
++    this.track = buildTrack(o.seed);
++    this.start = performance.now() + o.ms;
++    this.runners = o.players.map((p, i) => { const ride = new Ride(this.track, laneOf(i, o.players.length)); return { p, i, ride, r: ride.r, tick: 0, seen: -1, pos: null, ms: null, gone: false, side: 0 }; });
++    this.mine = this.runners.find((r) => r.p.id === o.me) ?? this.runners[0];
++    this.watch = this.mine;
++    this.makeDecor(o.seed);
++
++    const touch = matchMedia('(pointer: coarse)').matches;
++    const btn = (d: number, s: string, t: string) => h('button.sled-btn' + (d < 0 ? '.l' : '.r'), { title: t, onpointerdown: (e: PointerEvent) => { e.preventDefault(); e.stopPropagation(); this.move(d); } }, s);
++    this.hint.textContent = touch ? 'Toca ◀ ▶ (o cada lado de la pantalla) para cambiar de carril' : 'Usa ← → (o A y D) para cambiar de carril';
++    this.el = h('div.sled-race', {}, this.cv, this.hint,
++      touch ? btn(-1, '◀', 'Carril de abajo') : null, touch ? btn(1, '▶', 'Carril de arriba') : null,
++      h('button.sled-x', { title: 'Salir de la carrera', onclick: () => ask('¿Salir de la carrera?', () => this.o.onExit()) }, '✕'), this.panel);
++    o.root.append(this.el);
++    const on = <K extends keyof WindowEventMap>(k: K, f: (e: WindowEventMap[K]) => void) => { window.addEventListener(k, f as EventListener, true); this.off.push(() => window.removeEventListener(k, f as EventListener, true)); };
++    on('keydown', (e) => {
++      if ((e.target as HTMLElement)?.closest?.('input, textarea')) return;
++      const k = e.key.toLowerCase();
++      const d = k === 'arrowright' || k === 'arrowup' || k === 'd' || k === 'w' ? 1 : k === 'arrowleft' || k === 'arrowdown' || k === 'a' || k === 's' ? -1 : 0;
++      if (!d) return;
++      e.preventDefault(); e.stopPropagation();
++      if (!e.repeat) this.move(d);
++    });
++    // a tap on a side of the screen, or a swipe
++    this.cv.onpointerdown = (e) => { this.down = e.clientX; };
++    this.cv.onpointerup = (e) => {
++      if (this.down === null) return;
++      const dx = e.clientX - this.down; this.down = null;
++      this.move(Math.abs(dx) > 24 ? Math.sign(dx) : e.clientX < window.innerWidth / 2 ? -1 : 1);
++    };
++    void loadSleds().then(() => { if (!this.closed) this.raf = requestAnimationFrame(this.frame); });
++  }
++
++  // ---------------- messages
++  /** 'trineoCarril' (yours comes back only if the server had to move it). */
++  change(id: string, k: number, c: number) {
++    const w = this.runners.find((r) => r.p.id === id);
++    if (!w) return;
++    if (w === this.mine) { let i = w.ride.changes.length - 1; while (i >= 0 && !(w.ride.changes[i].c === c && w.ride.changes[i].k <= k)) i--; if (i >= 0) w.ride.changes.splice(i, 1); }
++    w.ride.change(k, c);
++    w.r = w.ride.r;
++  }
++  /** 'trineoMeta' */
++  arrive(id: string, ms: number, pos: number) {
++    const w = this.runners.find((r) => r.p.id === id);
++    if (!w) return;
++    w.ms = ms; w.pos = pos;
++    this.showEnd();
++  }
++  /** 'trineoSale' */
++  leave(id: string) {
++    const w = this.runners.find((r) => r.p.id === id);
++    if (w) { w.gone = true; if (this.watch === w) this.watch = this.mine; this.showEnd(); }
++  }
++  close() {
++    this.closed = true;
++    cancelAnimationFrame(this.raf);
++    this.slide.stop();
++    for (const f of this.off) f();
++    this.el.remove();
++  }
++
++  // ---------------- your lane
++  private move(d: number) {
++    const w = this.mine, tick = this.tickNow(), r = w.ride.goTo(Math.max(0, tick));
++    if (tick < 0 || r.fall > 0 || r.done !== null) return;
++    const to = Math.max(0, Math.min(LANES - 1, r.lane + d));
++    if (to === r.lane) return;
++    w.ride.change(tick, to);
++    this.o.onLane(tick, to);
++    sledSound('carril', 0.6);
++    this.hint.classList.add('off');
++  }
++  private tickNow() { return Math.floor(((performance.now() - this.start) * TICKS) / 1000); }
++
++  // ---------------- end panel
++  private folded = false;
++  private showEnd() {
++    const m = this.mine;
++    if (m.pos === null) return;
++    const live = this.runners.filter((w) => !w.gone), racing = live.filter((w) => w.pos === null);
++    const solo = this.runners.length === 1;
++    const rows = [...live.filter((w) => w.pos !== null).sort((a, b) => a.pos! - b.pos!), ...racing];
++    const face = (w: Runner) => { const c = h('canvas.pixel', { width: 34, height: 34 }) as HTMLCanvasElement; this.head(c.getContext('2d')!, w, 17, 17, 1); return c; };
++    this.panel.replaceChildren(
++      h('h2', {}, solo ? '¡Llegaste a la meta!' : m.pos === 1 ? '¡Ganaste la carrera!' : `Llegaste en ${m.pos}.º lugar`),
++      h('div.sled-rows', {}, ...rows.map((w) => h('div.sled-row' + (w === m ? '.me' : ''), {},
++        h('b', {}, w.pos === null ? '–' : `${w.pos}.º`), face(w), h('span', {}, w.p.name), h('i', {}, w.ms === null ? 'bajando…' : fmt(w.ms))))),
++      h('div.askbtns', {},
++        racing.length ? h('button.btn.ghost', { onclick: () => { this.folded = true; this.watch = racing.sort((a, b) => b.r.u - a.r.u)[0]; this.panel.classList.add('fold'); } }, 'Ver a los demás') : null,
++        h('button.btn.green', { onclick: () => this.o.onExit() }, 'Volver a la cima')));
++    if (!racing.length && this.folded) { this.folded = false; this.panel.classList.remove('fold'); }
++    if (this.panel.classList.contains('hidden')) setTimeout(() => this.panel.classList.remove('hidden'), 1100);
++  }
++
++  // ---------------- things beside the track
++  private makeDecor(seed: number) {
++    const rnd = seeded(seed ^ 0x5a17), pick = <T,>(l: T[]) => l[Math.floor(rnd() * l.length)];
++    for (let u = -420; u < TRACK_LEN + 1100; u += 34 + rnd() * 60) {
++      if (rnd() < 0.5) this.decor.push({ u, v: EDGE + 15 + rnd() * 5, im: pick(['pino-chico', 'arbolito-joven', 'pino-chico', 'matorral']), flip: rnd() < 0.5 });
++      // below: nothing tall near the track, it would cover the riders
++      const v = -EDGE - 34 - rnd() * 250;
++      this.decor.push({ u: u + rnd() * 30, v, im: v < -EDGE - 185 ? pick(['pino-nevado-chico', 'pino-mediano', 'pino-chico']) : v < -EDGE - 74 ? pick(['pino-chico', 'arbolito-joven', 'arbusto-nevado', 'roca-nevada-chica']) : pick(['matorral', 'arbusto-nevado-chico', 'roca-nevada-chica', 'tocon']), flip: rnd() < 0.5 });
++    }
++  }
++
++  // ---------------- drawing
++  private frame = (now: number) => {
++    if (this.closed) return;
++    this.raf = requestAnimationFrame(this.frame);
++    const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
++    const secs = (performance.now() - this.start) / 1000, tick = Math.max(0, Math.floor(secs * TICKS));
++    for (const w of this.runners) if (!w.gone) w.r = w.ride.goTo(tick);
++    // 3, 2, 1
++    const c = secs < 0 ? Math.min(3, Math.ceil(-secs)) : 0;
++    if (c < this.count) { if (this.count !== 99 || c === 3) sledSound(c ? 'cuenta' : 'ya'); this.count = c; }
++    for (const w of this.runners) {
++      this.events(w);
++      // two on the same spot: a bit to each side, so both can be seen
++      const near = this.runners.filter((o) => o !== w && !o.gone && Math.abs(o.r.at - w.r.at) < 0.5 && Math.abs(o.r.u - w.r.u) < 60);
++      const to = Math.max(-13, Math.min(13, near.reduce((t, o) => t + (o.i < w.i ? 9 : -9), 0)));
++      w.side += (to - w.side) * Math.min(1, dt * 7);
++    }
++
++    // the screen: an integer number of device px per art px
++    const cv = this.cv, dpr = window.devicePixelRatio || 1, W = Math.round(window.innerWidth * dpr), H = Math.round(window.innerHeight * dpr);
++    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
++    const scale = Math.max(1, Math.floor(W > H ? Math.min(W / 520, H / 280) : Math.min(W / 270, H / 330)));
++    const vw = Math.ceil(W / scale), vh = Math.ceil(H / scale), ctx = cv.getContext('2d')!;
++    ctx.imageSmoothingEnabled = false;
++    ctx.setTransform(1, 0, 0, 1, 0, 0);
++
++    // the camera goes with the rider (even u: whole pixels) and falls behind a bit when they speed up
++    const w0 = this.watch.r, sub = secs > 0 ? (secs * TICKS - tick) / TICKS : 0, uNow = w0.u + w0.speed * sub;
++    const lead = Math.max(-26, Math.min(40, (w0.speed - SPEED) * 0.22));
++    this.zoomOut += (lead - this.zoomOut) * Math.min(1, dt * 3);
++    const target = uNow - this.zoomOut;
++    this.cam = Math.abs(target - this.cam) > 700 ? target : this.cam + (target - this.cam) * Math.min(1, dt * 14);
++    const cam = Math.round(this.cam / 2) * 2;
++    const cx = Math.round(vw * (W > H ? 0.3 : 0.34)), cy = Math.round(vh * (W > H ? 0.47 : 0.4));
++    const X = (u: number, v: number) => Math.round(cx + u - cam + v), Y = (u: number, v: number, z = 0) => Math.round(cy + (u - cam - v) / 2 - z);
++    const put = (im: HTMLImageElement | undefined, x: number, y: number, flip = false) => {
++      if (!im || x > vw || y > vh || x + im.width < 0 || y + im.height < 0) return;
++      if (!flip) { ctx.drawImage(im, x * scale, y * scale, im.width * scale, im.height * scale); return; }
++      ctx.save(); ctx.translate((x + im.width) * scale, y * scale); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, im.width * scale, im.height * scale); ctx.restore();
++    };
++    const piece = (n: string, u: number, v: number, z = 0) => { const a = PIECES[n]; put(IMG.get(n), X(u, v) - a[0], Y(u, v, z) - a[1]); };
++
++    // far away: the sky and the valley move slowly
++    const far = IMG.get('fondo')!, fy = Math.min(0, cy - 176), k = Math.max(0, Math.min(1, cam / (TRACK_LEN + RUNOUT)));
++    ctx.fillStyle = '#5fa8e4'; ctx.fillRect(0, 0, W, H);
++    const fx = -Math.round(k * Math.max(0, far.width - vw));
++    for (let x = fx; x < vw; x += far.width) put(far, x, Math.max(fy, cy - 176));
++    // the slope
++    const strip = IMG.get('pista')!, n0 = Math.floor((cam - cx - 40) / TILE), n1 = Math.ceil((cam + vw - cx) / TILE);
++    ctx.fillStyle = SNOW_OUT;
++    for (let n = n0 - 1; n <= n1; n++) {
++      const x = cx + n * TILE - cam, y = cy + (n * TILE - cam) / 2 - TILE_TOP, yb = y + TILE / 2 + 200;
++      if (yb < vh) ctx.fillRect(x * scale, yb * scale, TILE * scale, (vh - yb) * scale);
++      put(strip, x, y);
++    }
++    const u0 = cam - cx - 120, u1 = cam + vw - cx + 260, seen = (u: number) => u > u0 && u < u1;
++    // flat things: the lines, the ice, the tracks
++    if (seen(NOSE)) piece('linea-salida', NOSE + 4, 0);
++    if (seen(TRACK_LEN)) piece('linea-meta', TRACK_LEN + 10, 0);
++    for (const p of this.track) if (p.kind === 'hielo' && seen(p.u)) for (const l of p.lanes) piece(`hielo-${1 + (p.v % 2)}`, p.u + 16, laneV(l));
++
++    // the rest, from back to front: further down the slope and lower lanes are nearer
++    const list: [key: number, draw: () => void][] = [];
++    const at = (u: number, v: number, draw: () => void) => list.push([u - v, draw]);
++    for (let u = Math.floor(u0 / 64) * 64; u < u1; u += 64) at(u, EDGE + 12, () => piece('banderines', u, EDGE + 12));
++    for (const d of this.decor) if (seen(d.u)) { const im = IMG.get(d.im); if (im) at(d.u, d.v, () => put(im, X(d.u, d.v) - (im.width >> 1), Y(d.u, d.v) - im.height + 2, d.flip)); }
++    if (seen(0)) for (let l = 0; l <= LANES; l++) at(-14, laneV(l) - LANE / 2, () => piece('poste-salida', -6, laneV(l) - LANE / 2));
++    for (const p of this.track) {
++      if (!seen(p.u) || p.kind === 'hielo') continue;
++      if (p.kind === 'tronco') {
++        // in one piece per lane, so a rider goes behind or in front of the right part
++        const im = IMG.get('tronco')!, [ax, ay] = PIECES.tronco, x = X(p.u, 0) - ax, y = Y(p.u, 0) - ay;
++        for (let l = 0; l < LANES; l++) {
++          const a = l ? ax + laneV(l) - LANE / 2 : 0, b = l < LANES - 1 ? ax + laneV(l) + LANE / 2 : im.width;
++          // the sleds go over the ramps: those lanes are drawn earlier
++          at(p.u - (p.lanes.includes(l) ? 81 : 0), laneV(l), () => { if (x + a < vw && x + b > 0) ctx.drawImage(im, a, 0, b - a, im.height, (x + a) * scale, y * scale, (b - a) * scale, im.height * scale); });
++        }
++        for (const l of p.lanes) {
++          at(p.u - 80, laneV(l), () => piece('rampa', p.u, laneV(l)));
++          at(p.u - 20, laneV(l) + 17, () => piece('bandera-azul', p.u - 8, laneV(l) + 19));
++          at(p.u - 6, laneV(l) - 19, () => piece('bandera-azul', p.u - 8, laneV(l) - 19));
++        }
++      } else for (const l of p.lanes) at(p.kind === 'roca' ? p.u : p.u - 60, laneV(l), () => piece(p.kind === 'roca' ? `roca-${1 + ((p.v + l) % 3)}` : `monticulo-${1 + ((p.v + l) % 2)}`, p.u, laneV(l)));
++    }
++    if (seen(TRACK_LEN)) at(TRACK_LEN, EDGE + 10, () => piece('meta-atras', TRACK_LEN, 0));
++    if (seen(40)) at(40, EDGE + 10, () => piece('salida-atras', 40, 0));
++    const names: [string, number, number, boolean][] = [];
++    for (const w of this.runners) {
++      if (w.gone) continue;
++      const r = w.r, u = Math.round(secs > 0 ? r.u + r.speed * sub : r.u), v = laneV(r.at) + Math.round(w.side);
++      if (!seen(u)) continue;
++      const z = this.height(u, r);
++      if (r.fall <= 0 && r.done === null && r.speed > 40) this.spray(u, v, z, r, dt);
++      // sharing your spot, the others stay behind you
++      const on = w === this.mine && this.runners.some((o) => o !== w && !o.gone && Math.abs(o.r.at - r.at) < 0.6 && Math.abs(o.r.u - r.u) < 60);
++      at(u + (on ? 34 : 4), v, () => this.rider(ctx, w, X(u, v), Y(u, v), z, scale, now));
++      names.push([w.p.name, X(u, v) - 14, Y(u, v, z) - SLED_HEAD, w === this.mine]);
++    }
++    list.sort((a, b) => a[0] - b[0]);
++    for (const [, d] of list) d();
++    if (seen(TRACK_LEN)) piece('meta-frente', TRACK_LEN, 0);
++    if (seen(40)) piece('salida-frente', 40, 0);
++    this.drawBits(ctx, dt, X, Y, scale);
++
++    // the night
++    const amb = this.o.ambient?.();
++    if (amb && amb.some((c) => c < 0.999)) {
++      ctx.globalCompositeOperation = 'multiply';
++      // a bit lighter than outside: you have to see what is coming
++      ctx.fillStyle = `rgb(${amb.map((c) => Math.round((0.28 + 0.72 * c) * 255)).join(',')})`;
++      ctx.fillRect(0, 0, W, H);
++      ctx.globalCompositeOperation = 'source-over';
++    }
++    this.hud(ctx, W, H, scale, dpr, secs, names);
++    const s = this.mine.r;
++    this.slide.set(secs < 0 || s.fall > 0 || s.jump > 0 ? 0 : 0.55 * Math.min(1.2, s.speed / SPEED));
++  };
++
++  /** How high the sled goes at u: over a trunk's ramp (and the flight after it), and over soft snow. */
++  private height(u: number, r: Rider): number {
++    if (r.fall > 0) return 0;
++    const lane = Math.round(r.at);
++    for (let i = Math.max(0, r.next - 3); i < Math.min(this.track.length, r.next + 2); i++) {
++      const p = this.track[i], d = u - p.u;
++      if (p.kind === 'tronco' && p.lanes.includes(lane) && d > -64 && d < 130) return d < 0 ? 19 * ((d + 64) / 64) ** 1.6 : 19 * (1 - (d / 130) ** 2) + 17 * Math.sin((Math.PI * d) / 130);
++      if (p.kind === 'monticulo' && p.lanes.includes(lane) && Math.abs(d) < 18) return 9 * Math.cos((d / 18) * (Math.PI / 2));
++    }
++    return 0;
++  }
++
++  private rider(ctx: CanvasRenderingContext2D, w: Runner, x: number, y: number, z: number, s: number, now: number) {
++    const { app } = w.p, r = w.r;
++    if (r.fall <= 0) {
++      const bump = r.speed > 150 && z === 0 && Math.floor(now / 90 + w.i * 3) % 4 === 0 ? 1 : 0;
++      drawSled(ctx, w.i, app, x * s, y * s, s, { z: z + bump, face: z > 10 ? { mouth: 2 } : undefined });
++      return;
++    }
++    // the fall: rolls through the air, sits in the snow seeing stars, and gets back on the sled
++    const t = FALL_S - r.fall, spin = 0.66, back = 1.55;
++    if (t >= back) { drawSled(ctx, w.i, app, x * s, y * s, s, { z: t < back + 0.16 ? 6 * Math.sin((Math.PI * (t - back)) / 0.16) : 0 }); return; }
++    const f = Math.min(1, t / spin), name = SLED_COLORS[w.i % 4], sh = IMG.get('sombra-trineo')!, [ax, ay] = PIECES['sombra-trineo'];
++    // the empty sled turns over once and lands ahead
++    const sz = 20 * Math.sin(Math.PI * Math.min(1, t / 0.5)), q = t < 0.5 ? Math.floor((t / 0.5) * 4) % 4 : 0;
++    ctx.globalAlpha = 0.24; ctx.drawImage(sh, (x + 6 - ax) * s, (y + 3 - ay) * s, sh.width * s, sh.height * s); ctx.globalAlpha = 1;
++    const turned = (im: CanvasImageSource, iw: number, ih: number, mx: number, my: number, px: number, py: number, turns: number) => {
++      ctx.save(); ctx.translate(Math.round(px * s), Math.round(py * s)); ctx.rotate((turns * Math.PI) / 2); ctx.drawImage(im, -mx * s, -my * s, iw * s, ih * s); ctx.restore();
++    };
++    for (const part of ['atras', 'frente']) { const im = IMG.get(`trineo-${name}-${part}`)!; turned(im, im.width, im.height, MID_X + PAD_X, MID_Y + PAD_TOP - 8, x + 6, y + 3 - sz - 8, q); }
++    if (t < spin) {
++      const cv = getFrame(app, 'sit', false, 0, { eyes: undefined, noShadow: true }, true), jz = 34 * Math.sin(Math.PI * f) + 22;
++      turned(cv, cv.width, cv.height, PAD_X + 39, PAD_TOP + 50, x - 26 * f, y - jz + 12 * f, 1 + (Math.floor(f * 6) % 4));
++      return;
++    }
++    const px = x - 30, py = y + 6;
++    drawCharacter(ctx, app, t > back - 0.14 ? 'sitB' : 'sit', px * s, py * s, s, 1);
++    const star = IMG.get('estrella')!;
++    for (let i = 0; i < 3; i++) {
++      const a = now / 230 + (i * Math.PI * 2) / 3, sx = px + 2 + Math.cos(a) * 17, sy = py - 52 + Math.sin(a) * 5;
++      ctx.drawImage(star, Math.round(sx - 3) * s, Math.round(sy - 3) * s, star.width * s, star.height * s);
++    }
++  }
++
++  // ---------------- snow and sparks
++  private bit(b: Bit) { if (this.bits.length < 260) this.bits.push(b); }
++  private spray(u: number, v: number, z: number, r: Rider, dt: number) {
++    if (z > 3) return;
++    const turning = r.at !== r.lane, n = (turning ? 90 : r.ice > 0 ? 60 : 26) * dt;
++    for (let i = 0; i < Math.floor(n + Math.random()); i++) {
++      const side = Math.random() < 0.5 ? -9 : 9, ice = r.ice > 0 && Math.random() < 0.5;
++      this.bit({ x: u - 24 + Math.random() * 10, y: v + side, z: 1, vx: r.speed * 0.35, vy: (side > 0 ? 1 : -1) * (10 + Math.random() * 26), vz: 24 + Math.random() * 42, life: 0.4 + Math.random() * 0.3, c: ice ? '#bfe9fb' : Math.random() < 0.5 ? '#ffffff' : '#c3d1ed', s: Math.random() < 0.35 ? 2 : 1 });
++    }
++  }
++  private burst(u: number, v: number, n: number, colors: string[], power = 1) {
++    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, p = (20 + Math.random() * 80) * power; this.bit({ x: u, y: v, z: 4 + Math.random() * 8, vx: Math.cos(a) * p + 50, vy: Math.sin(a) * p, vz: (50 + Math.random() * 90) * power, life: 0.5 + Math.random() * 0.5, c: colors[i % colors.length], s: 1 + (i % 3) }); }
++  }
++  private drawBits(ctx: CanvasRenderingContext2D, dt: number, X: (u: number, v: number) => number, Y: (u: number, v: number, z?: number) => number, s: number) {
++    this.bits = this.bits.filter((b) => {
++      b.life -= dt; b.vz -= 260 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
++      if (b.life <= 0 || b.z < 0) return false;
++      ctx.fillStyle = b.c; ctx.fillRect(X(b.x, b.y) * s, Y(b.x, b.y, b.z) * s, b.s * s, b.s * s);
++      return true;
++    });
++  }
++  /** What just happened to a rider: its sound (loud for you, soft for those near) and its snow. */
++  private events(w: Runner) {
++    const e = w.r.ev;
++    if (!e || e.k <= w.seen) return;
++    const old = w.seen < 0 && w.r.k - e.k > 30;
++    w.seen = e.k;
++    if (old || w.gone) return;
++    const v = laneV(w.r.at), vol = w === this.mine ? 1 : Math.max(0, 0.45 - Math.abs(w.r.u - this.watch.r.u) / 900);
++    if (e.kind === 'roca' || e.kind === 'tronco') { sledSound('choque', vol); this.burst(w.r.u + 12, v, 46, ['#ffffff', '#e4edfa', '#c3d1ed']); }
++    else if (e.kind === 'hielo') { sledSound('hielo', 0.8 * vol); this.burst(w.r.u, v, 14, ['#d4f3fc', '#8cc8ea'], 0.7); }
++    else if (e.kind === 'monticulo') { sledSound('nieve', 0.9 * vol); this.burst(w.r.u + 12, v, 24, ['#ffffff', '#dbe5f6'], 0.7); }
++    else if (e.kind === 'salto') sledSound('salto', 0.7 * vol);
++    else { sledSound('meta', vol); this.burst(w.r.u + 20, v, 70, ['#e85c54', '#fad25c', '#60a0ea', '#6cc476', '#ffffff'], 1.3); }
++  }
++
++  // ---------------- on top: names, the bar, the time
++  /** A rider's face in a circle of their sled's color. */
++  private head(ctx: CanvasRenderingContext2D, w: Runner, x: number, y: number, s: number) {
++    const f = getFrame(w.p.app, 'stand', false, 0, {}, true), R = 16;
++    const disc = (r: number, c: string) => { ctx.fillStyle = c; for (let dy = -r; dy < r; dy++) { const hw = Math.floor(Math.sqrt(r * r - (dy + 0.5) ** 2) + 0.3); ctx.fillRect((x - hw) * s, (y + dy) * s, hw * 2 * s, s); } };
++    disc(R, w === this.mine ? '#ffffff' : '#2b2a3a'); disc(R - 1, SLED_HEX[w.i % 4]); disc(R - 3, '#f3f7ff');
++    ctx.save();
++    ctx.beginPath(); ctx.arc(x * s, y * s, (R - 2) * s, 0, Math.PI); ctx.lineTo((x - R + 2) * s, (y - R - 9) * s); ctx.lineTo((x + R - 2) * s, (y - R - 9) * s); ctx.closePath(); ctx.clip();
++    ctx.imageSmoothingEnabled = false;
++    ctx.drawImage(f, HX + PAD_X - 6, HY + PAD_TOP - 12, 38, 36, (x - 19) * s, (y - 23) * s, 38 * s, 36 * s);
++    ctx.restore();
++  }
++
++  private hud(ctx: CanvasRenderingContext2D, W: number, H: number, scale: number, dpr: number, secs: number, names: [string, number, number, boolean][]) {
++    const text = (t: string, x: number, y: number, size: number, color = '#fff', align: CanvasTextAlign = 'center', line = '#1c2440') => {
++      ctx.font = `800 ${Math.round(size)}px "Segoe UI", system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
++      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = line; ctx.fillStyle = color;
++      ctx.strokeText(t, x, y); ctx.fillText(t, x, y);
++    };
++    if (this.runners.length > 1) for (const [n, x, y, mine] of names.sort((p, q) => +p[3] - +q[3])) {
++      if (!mine) { text(n, x * scale, y * scale, Math.max(12 * dpr, scale * 5.5)); continue; }
++      // you: an arrow of your sled's color, bobbing
++      const b = Math.round(Math.sin(performance.now() / 220) * 1.5), py = y - 6 + b;
++      for (const [grow, c] of [[1, '#1c2440'], [0, SLED_HEX[this.mine.i % 4]]] as const)
++        for (let r = -grow; r < 6 + grow; r++) { const hw = Math.max(0, 6 - Math.max(0, r) + (grow ? 1 : 0)); ctx.fillStyle = c; ctx.fillRect((x - hw) * scale, (py + r) * scale, hw * 2 * scale, scale); }
++    }
++
++    // the bar: from the start to the finish, with everyone's face
++    const s = Math.max(1, Math.round(scale * 0.5)), len = Math.min(W * (W > H ? 0.5 : 0.62), 620 * dpr), x0 = Math.round((W - len) / 2), y0 = Math.round(26 * s + 4 * dpr), hh = 3 * s;
++    ctx.fillStyle = '#1c2440'; ctx.fillRect(x0 - s, y0 - s, len + 2 * s, hh + 2 * s);
++    ctx.fillStyle = '#f3f7ff'; ctx.fillRect(x0, y0, len, hh);
++    ctx.fillStyle = SLED_HEX[this.mine.i % 4]; ctx.fillRect(x0, y0, len * Math.min(1, this.mine.r.u / TRACK_LEN), hh);
++    const a = IMG.get('icono-salida')!, b = IMG.get('icono-meta')!;
++    ctx.drawImage(a, x0 - 3 * s, y0 + hh - a.height * 2 * s, a.width * 2 * s, a.height * 2 * s);
++    ctx.drawImage(b, x0 + len - 2 * s, y0 + hh - b.height * 2 * s, b.width * 2 * s, b.height * 2 * s);
++    const order = this.runners.filter((w) => !w.gone).sort((p, q) => (p === this.mine ? 1 : q === this.mine ? -1 : p.r.u - q.r.u));
++    for (const w of order) this.head(ctx, w, Math.round((x0 + len * Math.min(1, Math.max(0, w.r.u / TRACK_LEN))) / s), Math.round((y0 + hh / 2) / s), s);
++
++    // place and time
++    const big = Math.max(20 * dpr, Math.min(34 * dpr, W / 16)), m = this.mine, y1 = W > H ? 30 * dpr : y0 + 44 * s;
++    if (this.runners.length > 1 && secs > 0) {
++      const pos = m.pos ?? standings(this.runners.filter((w) => !w.gone).map((w) => [w.p.id, w.r] as const)).indexOf(m.p.id) + 1;
++      text(`${pos}.º`, 16 * dpr, y1, big, pos === 1 ? '#ffd75a' : '#fff', 'left');
++    }
++    const t = m.ms ?? m.r.done ?? Math.max(0, secs * 1000);
++    text(fmt(t), 16 * dpr, this.runners.length > 1 ? y1 + big * 0.95 : y1, big * 0.6, '#e4edfa', 'left');
++
++    // 3, 2, 1, ¡Ya!
++    if (secs < 0.9 && -secs * 1000 < this.o.ms - 300) {
++      const f = secs < 0 ? 1 - (-secs % 1) : secs, n = secs < 0 ? String(Math.min(3, Math.ceil(-secs))) : '¡Ya!';
++      ctx.globalAlpha = secs < 0 ? 1 : Math.max(0, 1 - secs / 0.9);
++      text(n, W / 2, H * 0.44, Math.min(W, H) * (0.3 - 0.07 * Math.min(1, f * 3)), secs < 0 ? '#fff' : '#ffd75a');
++      ctx.globalAlpha = 1;
++    }
++    if (m.pos !== null && this.folded) text(`Mirando a ${this.watch.p.name}`, W / 2, H - 28 * dpr, 15 * dpr);
++  }
++}
++
++// ---------------- at the top of the mountain: joining and waiting
++/** The question on getting near a place: "¿Unirte a la carrera de N?". Shown until you answer or walk away (close()). */
++export class SledPrompt {
++  private el: HTMLElement | null = null;
++  /** The place shown (0 = none), and how many it says are waiting. */
++  n = 0; waiting = 0;
++  private readonly root: HTMLElement;
++  constructor(root: HTMLElement) { this.root = root; }
++  /** waiting: how many are already there. */
++  show(n: number, waiting: number, yes: () => void, no: () => void) {
++    this.close();
++    this.n = n; this.waiting = waiting;
++    const btn = (cls: string, t: string, f: () => void) => h('button.btn' + cls, { onclick: () => { this.close(); f(); } }, t);
++    this.el = h('div.sled-ask', {},
++      h('b', {}, 'Carrera de trineos'),
++      h('span', {}, n === 1 ? '¿Quieres bajar tú solo contra el reloj?' : `¿Quieres unirte a la carrera de ${n}? ${waiting ? `Hay ${waiting} esperando.` : 'Aún no hay nadie.'}`),
++      h('div.askbtns', {}, btn('.ghost', 'No', no), btn('.green', n === 1 ? 'Empezar' : 'Unirme', yes)));
++    this.root.append(this.el);
++  }
++  close() { this.el?.remove(); this.el = null; this.n = 0; }
++}
++
++/** The list of who waits, while you sit on your sled: update() whenever the place changes. */
++export class SledWaiting {
++  private el: HTMLElement | null = null;
++  private readonly root: HTMLElement;
++  private readonly leave: () => void;
++  constructor(root: HTMLElement, leave: () => void) { this.root = root; this.leave = leave; }
++  update(n: number, players: { name: string; app: Appearance }[]) {
++    const face = (app: Appearance, i: number) => {
++      const c = h('canvas.pixel', { width: 38, height: 36 }) as HTMLCanvasElement;
++      c.style.background = SLED_HEX[i % 4];
++      c.getContext('2d')!.drawImage(getFrame(app, 'stand', false, 0, {}, true), HX + PAD_X - 6, HY + PAD_TOP - 12, 38, 36, 0, 0, 38, 36);
++      return c;
++    };
++    const el = h('div.sled-wait', {},
++      h('b', {}, `Carrera de ${n}`), h('span', {}, `Esperando jugadores… ${players.length}/${n}`),
++      h('div.sled-rows', {}, ...Array.from({ length: n }, (_, i) => players[i]
++        ? h('div.sled-row', {}, face(players[i].app, i), h('span', {}, players[i].name))
++        : h('div.sled-row.empty', {}, h('i', { style: `border-color:${SLED_HEX[i % 4]}` }), h('span', {}, 'Lugar libre')))),
++      h('button.btn.ghost', { onclick: () => this.leave() }, 'Bajarme del trineo'));
++    this.el ? this.el.replaceWith(el) : this.root.append(el);
++    this.el = el;
++  }
++  close() { this.el?.remove(); this.el = null; }
++}
+diff --git a/server/src/trineos.ts b/server/src/trineos.ts
+new file mode 100644
+index 0000000..a9216cc
+--- /dev/null
++++ b/server/src/trineos.ts
+@@ -0,0 +1,109 @@
++/**
++ * The sled race's rooms: the four places at the top of the mountain (1 to 4 riders) and the races running.
++ * It knows nothing about sockets: `send` delivers a message to some players and `queues` says the places changed.
++ *
++ *   const sleds = new Sleds({ send: (ids, m) => …, queues: (q, racing) => …, here: (id) => … });
++ *   on 'trineo': sleds.on(playerId, m)          on closing, changing map or being blocked out: sleds.leave(playerId)
++ *   every 100 ms or so: sleds.tick()
++ */
++import { buildTrack, laneOf, Ride, LANES, SIZES, TICKS, COUNTDOWN_MS, RACE_MAX_MS, type Queues, type RaceClientMsg, type RaceServerMsg } from '../../shared/src/trineos.ts';
++
++interface Race { ids: string[]; rides: Map<string, Ride>; start: number; arrived: string[]; gone: Set<string> }
++export interface SledHooks {
++  send: (ids: string[], m: RaceServerMsg) => void;
++  /** The places changed: tell everyone at the top of the mountain. */
++  queues: (q: Queues, racing: string[]) => void;
++  /** Can this player join (connected, at the top of the mountain)? */
++  here: (id: string) => boolean;
++  now?: () => number;
++  seed?: () => number;
++}
++/** A change may come this late (its sender's connection is slow) or this early (its clock runs ahead), in ticks. */
++const LATE = TICKS * 1.5, EARLY = TICKS * 0.5;
++
++export class Sleds {
++  private places = new Map<number, string[]>(SIZES.map((n) => [n, []]));
++  private races = new Set<Race>();
++  private raceOf = new Map<string, Race>();
++  private readonly hooks: SledHooks;
++  constructor(hooks: SledHooks) { this.hooks = hooks; }
++  private now() { return this.hooks.now?.() ?? Date.now(); }
++
++  /** Who waits at each place. */
++  get queues(): Queues { return Object.fromEntries([...this.places].map(([n, l]) => [n, [...l]])); }
++  /** Everyone racing now. */
++  get racing(): string[] { return [...this.raceOf.keys()]; }
++  private tell() { this.hooks.queues(this.queues, this.racing); }
++  isRacing(id: string) { return this.raceOf.has(id); }
++  isWaiting(id: string) { return [...this.places.values()].some((l) => l.includes(id)); }
++
++  on(id: string, m: RaceClientMsg): void {
++    if (m.op === 'unir') this.join(id, m.n);
++    else if (m.op === 'salir') this.leave(id);
++    else if (m.op === 'carril') this.lane(id, m.k, m.c);
++  }
++
++  private join(id: string, n: number): void {
++    const place = this.places.get(n);
++    if (!place || this.raceOf.has(id) || place.includes(id) || !this.hooks.here(id)) return;
++    this.unqueue(id);
++    place.push(id);
++    if (place.length >= n) this.begin(place.splice(0, n));
++    this.tell();
++  }
++
++  private unqueue(id: string): boolean {
++    for (const l of this.places.values()) { const i = l.indexOf(id); if (i >= 0) { l.splice(i, 1); return true; } }
++    return false;
++  }
++
++  private begin(ids: string[]): void {
++    const seed = this.hooks.seed?.() ?? Math.floor(Math.random() * 2 ** 31), track = buildTrack(seed);
++    const race: Race = { ids, rides: new Map(ids.map((id, i) => [id, new Ride(track, laneOf(i, ids.length))])), start: this.now() + COUNTDOWN_MS, arrived: [], gone: new Set() };
++    this.races.add(race);
++    for (const id of ids) this.raceOf.set(id, race);
++    this.hooks.send(ids, { t: 'trineoInicio', seed, ids, ms: COUNTDOWN_MS });
++  }
++
++  private lane(id: string, k: number, c: number): void {
++    const race = this.raceOf.get(id), ride = race?.rides.get(id);
++    if (!race || !ride || !Number.isInteger(k) || !Number.isInteger(c) || c < 0 || c >= LANES) return;
++    const tick = ((this.now() - race.start) * TICKS) / 1000;
++    if (k < 0 || k > tick + EARLY || race.arrived.includes(id)) return;
++    // too late: it counts from where the race is now, on every screen (the sender's too: it gets the same message)
++    const at = Math.max(k, Math.floor(tick - LATE), ride.changes.at(-1)?.k ?? 0);
++    ride.change(at, c);
++    this.hooks.send(race.ids.filter((o) => !race.gone.has(o) && (o !== id || at !== k)), { t: 'trineoCarril', id, k: at, c });
++  }
++
++  /** Out of the place or the race (left, disconnected, went to another map). */
++  leave(id: string): void {
++    if (this.unqueue(id)) this.tell();
++    const race = this.raceOf.get(id);
++    if (!race) return;
++    this.raceOf.delete(id); race.gone.add(id);
++    this.hooks.send([id], { t: 'trineoFin' });
++    this.hooks.send(race.ids.filter((o) => !race.gone.has(o)), { t: 'trineoSale', id });
++    if (race.gone.size === race.ids.length) this.races.delete(race);
++    this.tell();
++  }
++
++  /** Brings the races up to now and announces who arrives. A bit behind, so late lane changes still count. */
++  tick(): void {
++    const now = this.now();
++    for (const race of this.races) {
++      const over = now - race.start > RACE_MAX_MS, tick = Math.floor(((now - race.start) * TICKS) / 1000 - LATE / 3);
++      if (tick > 0) {
++        const fresh: string[] = [];
++        for (const [id, ride] of race.rides) if (!race.gone.has(id) && !race.arrived.includes(id) && ride.goTo(tick).done !== null) fresh.push(id);
++        fresh.sort((a, b) => race.rides.get(a)!.r.done! - race.rides.get(b)!.r.done!);
++        for (const id of fresh) {
++          race.arrived.push(id);
++          this.hooks.send(race.ids.filter((o) => !race.gone.has(o)), { t: 'trineoMeta', id, ms: race.rides.get(id)!.r.done!, pos: race.arrived.length });
++        }
++      }
++      if (over) for (const id of race.ids) if (!race.gone.has(id)) this.leave(id);
++    }
++  }
++}
++
+diff --git a/shared/src/trineos.ts b/shared/src/trineos.ts
+new file mode 100644
+index 0000000..d7953cb
+--- /dev/null
++++ b/shared/src/trineos.ts
+@@ -0,0 +1,241 @@
++/**
++ * The sled race (minigame at the top of the mountain): the track, the ride and the messages. Shared by the
++ * client (draws it) and the server (starts it, relays the lane changes and decides the places).
++ *
++ * Everything is decided by the seed and each rider's lane changes: the same seed gives the same track, and the same
++ * changes give the same ride on every screen, tick by tick. So the network only carries lane changes, never positions,
++ * and nobody can finish faster than their own lane changes allow.
++ *
++ * Track axes: u = px down the track, lanes 0 (the lower one on screen) to 3 (the upper one).
++ */
++export const LANES = 4;
++/** Ticks per second of the ride (independent of the frame rate). */
++export const TICKS = 60;
++/** From 'carreraInicio' to the start (3, 2, 1). */
++export const COUNTDOWN_MS = 3600;
++/** A race that lasts this long is over for whoever has not arrived. */
++export const RACE_MAX_MS = 150_000;
++
++/** px per second: the usual speed, on the ice's push, and through soft snow. */
++export const SPEED = 215, SPEED_ICE = 345, SPEED_SNOW = 105;
++/** Seconds: a fall (down, then up again), the ice's push, the soft snow, the jump over a trunk, a lane change. */
++export const FALL_S = 2, ICE_S = 1.35, SNOW_S = 0.55, JUMP_S = 0.72, LANE_S = 0.17;
++/** How far the finish line is, and how far one slides on after it. */
++export const TRACK_LEN = 9600, RUNOUT = 330;
++/** The sled's front, ahead of its middle: what touches the things. */
++export const NOSE = 22;
++
++export type PieceKind = 'roca' | 'tronco' | 'monticulo' | 'hielo';
++/** lanes: where it is; a trunk crosses them all, and lanes are its snow ramps (where you can pass). */
++export interface Piece { u: number; kind: PieceKind; lanes: number[]; v: number }
++
++/** mulberry32: a small seeded generator (the same numbers everywhere). */
++export function seeded(seed: number): () => number {
++  let a = seed >>> 0;
++  return () => {
++    a = (a + 0x6d2b79f5) >>> 0;
++    let t = a;
++    t = Math.imul(t ^ (t >>> 15), t | 1);
++    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
++    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
++  };
++}
++
++/** The track of a seed: rows of things, closer together towards the end; every row leaves a way through. */
++export function buildTrack(seed: number): Piece[] {
++  const rnd = seeded(seed), out: Piece[] = [];
++  const int = (n: number) => Math.floor(rnd() * n);
++  const some = (n: number, from = [0, 1, 2, 3]) => { const l = [...from], r: number[] = []; while (r.length < n && l.length) r.push(l.splice(int(l.length), 1)[0]); return r.sort(); };
++  const put = (u: number, kind: PieceKind, lanes: number[]) => { if (lanes.length) out.push({ u: Math.round(u), kind, lanes, v: int(6) }); };
++  let u = 620, last = '';
++  while (u < TRACK_LEN - 420) {
++    const hard = u / TRACK_LEN;                                  // 0 at the start, 1 at the end
++    let r = rnd();
++    if (last === 'tronco' && r < 0.3) r = 0.3 + rnd() * 0.7;     // never two trunks in a row
++    if (r < 0.3) {
++      // a trunk with one ramp (two at the beginning)
++      put(u, 'tronco', some(rnd() < 0.55 - hard * 0.5 ? 2 : 1));
++      last = 'tronco'; u += 60;
++    } else if (r < 0.62) {
++      // rocks: one or two lanes, three towards the end; sometimes ice in a free lane
++      const n = 1 + (rnd() < 0.35 + hard * 0.45 ? 1 : 0) + (rnd() < hard * 0.38 ? 1 : 0), rocks = some(n);
++      put(u, 'roca', rocks);
++      const free = [0, 1, 2, 3].filter((l) => !rocks.includes(l));
++      if (rnd() < 0.34) put(u + 40, 'hielo', some(1, free));
++      last = 'roca';
++    } else if (r < 0.8) {
++      // soft snow in one to three lanes, often with a rock beside it
++      const soft = some(1 + int(3)), free = [0, 1, 2, 3].filter((l) => !soft.includes(l));
++      put(u, 'monticulo', soft);
++      if (free.length > 1 && rnd() < 0.5) put(u + 6, 'roca', some(1, free));
++      last = 'monticulo';
++    } else {
++      // ice, sometimes two in different lanes one after the other
++      const a = some(1);
++      put(u, 'hielo', a);
++      if (rnd() < 0.4) { u += 150; put(u, 'hielo', some(1, [0, 1, 2, 3].filter((l) => Math.abs(l - a[0]) === 1))); }
++      last = 'hielo';
++    }
++    u += 330 - 85 * hard + rnd() * 70;
++  }
++  return out.sort((a, b) => a.u - b.u);
++}
++
++export interface Rider {
++  /** Ticks since the start. */
++  k: number;
++  u: number; speed: number;
++  /** Lane asked for, and where the sled is between lanes (0..3). */
++  lane: number; at: number;
++  /** Seconds left of each thing (0 = not happening). */
++  fall: number; ice: number; snow: number; jump: number;
++  /** Next piece to meet. */
++  next: number;
++  /** Milliseconds it took to reach the finish line; null = still racing. */
++  done: number | null;
++  /** How many falls (for the end panel). */
++  falls: number;
++  /** The last thing that happened, for sounds and effects: its kind and tick. */
++  ev: { kind: PieceKind | 'meta' | 'salto'; k: number } | null;
++}
++/** A rider at the start line. */
++export const newRider = (lane: number): Rider => ({ k: 0, u: 0, speed: 0, lane, at: lane, fall: 0, ice: 0, snow: 0, jump: 0, next: 0, done: null, falls: 0, ev: null });
++
++const DT = 1 / TICKS;
++const less = (v: number) => Math.max(0, v - DT);
++
++/** One tick of the ride. */
++export function stepRider(r: Rider, track: readonly Piece[]): void {
++  r.k++;
++  if (r.fall > 0) {
++    // tumbles past what it hit, then sits in the snow until the time is over
++    const t = FALL_S - r.fall;
++    r.speed = t < 0.6 ? 125 * (1 - t / 0.6) : 0;
++    r.u += r.speed * DT;
++    r.fall = less(r.fall);
++    if (r.fall < 1e-9) { r.fall = 0; r.speed = 60; }
++    while (r.next < track.length && track[r.next].u - NOSE <= r.u) r.next++;
++    return;
++  }
++  // between lanes (not in the air)
++  if (r.jump <= 0) {
++    const d = r.lane - r.at, s = DT / LANE_S;
++    r.at = Math.abs(d) <= s ? r.lane : r.at + Math.sign(d) * s;
++  }
++  const want = r.done !== null ? 0 : r.ice > 0 ? SPEED_ICE : r.snow > 0 ? SPEED_SNOW : SPEED;
++  const acc = r.done !== null ? 175 : want > r.speed ? (r.ice > 0 ? 900 : 190) : r.snow > 0 ? 1400 : 240;
++  r.speed = want > r.speed ? Math.min(want, r.speed + acc * DT) : Math.max(want, r.speed - acc * DT);
++  const before = r.u;
++  r.u += r.speed * DT;
++  r.ice = less(r.ice); r.snow = less(r.snow); r.jump = less(r.jump);
++  if (r.done === null && r.u >= TRACK_LEN) {
++    r.done = Math.round(((r.k - 1 + (TRACK_LEN - before) / Math.max(1e-6, r.u - before)) * 1000) / TICKS);
++    r.ev = { kind: 'meta', k: r.k };
++    return;
++  }
++  const lane = Math.round(r.at);
++  while (r.next < track.length && track[r.next].u - NOSE <= r.u) {
++    const p = track[r.next++];
++    if (r.done !== null) continue;
++    const here = p.lanes.includes(lane);
++    if (p.kind === 'tronco' && here) { r.jump = JUMP_S; r.speed = Math.max(r.speed, SPEED * 1.18); r.ev = { kind: 'salto', k: r.k }; continue; }
++    if (p.kind === 'tronco' ? !here : p.kind === 'roca' && here) {
++      r.fall = FALL_S; r.falls++; r.ice = r.snow = r.jump = 0; r.at = lane; r.lane = lane;
++      r.ev = { kind: p.kind, k: r.k };
++      return;
++    }
++    if (!here) continue;
++    if (p.kind === 'monticulo') { r.snow = SNOW_S; r.ice = 0; }
++    else r.ice = ICE_S;
++    r.ev = { kind: p.kind, k: r.k };
++  }
++}
++
++/** The lane where rider i of n starts: 1 and 2 riders in the middle, 3 in the first three, 4 in all. */
++export const laneOf = (i: number, n: number) => (n <= 2 ? i + 1 : i);
++
++/** A lane change: at tick k, towards lane c. */
++export interface LaneChange { k: number; c: number }
++
++/**
++ * A rider with their lane changes: goTo(tick) brings the ride there. A change that arrives late (from the network)
++ * rides again from the last saved point before it.
++ */
++export class Ride {
++  r: Rider;
++  readonly changes: LaneChange[] = [];
++  private i = 0;
++  private saved: { r: Rider; i: number }[] = [];
++  readonly track: readonly Piece[];
++  constructor(track: readonly Piece[], lane: number) { this.track = track; this.r = newRider(lane); this.saved.push({ r: { ...this.r }, i: 0 }); }
++
++  /** A lane change at tick k (it counts from the next tick). */
++  change(k: number, c: number): void {
++    if (!Number.isInteger(k) || !Number.isInteger(c) || c < 0 || c >= LANES) return;
++    const list = this.changes;
++    let at = list.length;
++    while (at && list[at - 1].k > k) at--;
++    list.splice(at, 0, { k, c });
++    if (k >= this.r.k) return;
++    const now = this.r.k;
++    while (this.saved.length > 1 && this.saved[this.saved.length - 1].r.k > k) this.saved.pop();
++    const s = this.saved[this.saved.length - 1];
++    this.r = { ...s.r }; this.i = s.i;
++    this.goTo(now);
++  }
++
++  goTo(k: number): Rider {
++    while (this.r.k < k) {
++      // while falling, what is pressed is not kept: it is asked for again on getting up
++      while (this.i < this.changes.length && this.changes[this.i].k <= this.r.k) { const c = this.changes[this.i++].c; if (this.r.fall <= 0 && this.r.done === null) this.r.lane = c; }
++      stepRider(this.r, this.track);
++      if (this.r.k % 60 === 0) this.saved.push({ r: { ...this.r }, i: this.i });
++    }
++    return this.r;
++  }
++}
++
++/** Order of the riders: those who arrived by time, then the rest by how far they are. Ids, first to last. */
++export function standings(riders: Iterable<readonly [id: string, r: Rider]>): string[] {
++  return [...riders].sort(([, a], [, b]) =>
++    a.done !== null && b.done !== null ? a.done - b.done : a.done !== null ? -1 : b.done !== null ? 1 : b.u - a.u).map(([id]) => id);
++}
++
++// ---------------- messages (added to ClientMsg / ServerMsg in protocol.ts)
++
++/** The start places at the top of the mountain: one for each number of riders. */
++export const SIZES = [1, 2, 3, 4] as const;
++/** Who waits at each place, in order (the first gets lane 0…). A race already running is not here: nobody can join it. */
++export type Queues = Record<number, string[]>;
++
++export type RaceClientMsg =
++  /** Joins the place for `n` riders (for 1, the race starts right away). */
++  | { t: 'trineo'; op: 'unir'; n: number }
++  /** Leaves the place, or the race. */
++  | { t: 'trineo'; op: 'salir' }
++  /** A lane change at tick k of the ride. */
++  | { t: 'trineo'; op: 'carril'; k: number; c: number };
++
++export type RaceServerMsg =
++  /** Who waits at each place, and who is racing now (to everyone at the top of the mountain, whenever it changes and on arriving there). */
++  | { t: 'trineoCola'; q: Queues; r: string[] }
++  /** Your race starts in `ms`: the riders by lane (0…). */
++  | { t: 'trineoInicio'; seed: number; ids: string[]; ms: number }
++  | { t: 'trineoCarril'; id: string; k: number; c: number }
++  /** A rider reached the finish line (by the server's ride): time and place. */
++  | { t: 'trineoMeta'; id: string; ms: number; pos: number }
++  /** A rider left the race. */
++  | { t: 'trineoSale'; id: string }
++  /** You are out of the race (it ended, or you left): back at the top of the mountain. */
++  | { t: 'trineoFin' };
++
++// ---------------- the chairlift
++export type LiftClientMsg =
++  /** Sits on the waiting chair (at its door): everyone on the map sees the ride; 'enter' comes when it ends. */
++  { t: 'silla' };
++export type LiftServerMsg =
++  /** A player sat on the chair, or arrives on one (just after their 'map' / 'add'). */
++  { t: 'silla'; id: string; llega?: 1 };
++/** Is (x, y) at the station of this map's chairlift? (its door is the lift's, not a plain one) */
++export const atLift = (m: { telesilla?: { pts: [number, number][]; altos: number[] } }, x: number, y: number) =>
++  !!m.telesilla && Math.hypot(x - m.telesilla.pts[0][0], y - (m.telesilla.pts[0][1] + (m.telesilla.altos[0] ?? 0))) < 72;

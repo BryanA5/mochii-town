@@ -54,21 +54,22 @@
     Todo lo que esté entre  <!- -  y  - ->  (sin los espacios) no se muestra,
     como este bloque. Sirve para dejarte notas o esconder algo sin borrarlo.
 -->
-version: 0.1.0-beta
-titulo: ¡Bienvenido a la v0.1.0-beta!
+version: 0.1.2-beta
+titulo: ¡Bienvenido a la v0.1.2-beta!
 
-![La cafetería de Mochii Town](cafeteria.png)
+![Carrera de nieve en Mochii Town](carreranieve.png)
 
-**¡Llegan la flauta, el piano y un montón de accesorios nuevos!**
+**¡Explora la montaña mas alta, y participa en el minijuego de carrera de trineos!**
 
-La cafetería abrió sus puertas: la chimenea, las velas y la olla ya se mueven, y las lámparas iluminan de noche. ¡Pasa por un chocolate! ☕
-(los diseños aun estan en proceso de mejora)
+Copmite solo, o contra 2, 3 y hasta contra 4 jugadores en una carrera bajando la montaña! 
+Se cuidadoso y no caigas en los obstaculos, reta a tus amigos, y se el rey o reina de la montaña 🏔️. 
 
 ---
 
-## Novedades de la v0.1.0-beta
+## Novedades de la v0.1.2-beta
 
 - 🎶 Nuevos instrumentos: **flauta**, **piano**,  **guitarra**, **violin** y **trompeta**, con sonidos reales
+- ☕ Cafeteria aun en remodelacion de diseños
 - 🎀 Peinados nuevos y **coletas** que puedes combinar a cada lado
 - 🦊 **Colas** de animal con su propio color
 - 🎧 **Audífonos**, boina, orejas de gato esponjosas y cuernos largos
