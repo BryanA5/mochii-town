@@ -1,6 +1,6 @@
 // Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.
 export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[] } = {
-  "id": "2026-12-22T09:03:16.681Z",
+  "id": "2026-12-22T09:08:31.534Z",
   "version": "0.1.2-beta",
   "titulo": "¡Bienvenido a la v0.1.2-beta!",
   "bloques": [
@@ -8,6 +8,11 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
       "t": "img",
       "file": "carreranieve.jpg",
       "alt": "Carrera de nieve en Mochii Town"
+    },
+    {
+      "t": "video",
+      "file": "trineo.mp4",
+      "alt": "Carrera de trineos"
     },
     {
       "t": "p",

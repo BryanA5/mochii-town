@@ -59,6 +59,8 @@ titulo: ¡Bienvenido a la v0.1.2-beta!
 
 ![Carrera de nieve en Mochii Town](carreranieve.jpg)
 
+![Carrera de trineos](trineo.mp4)
+
 **¡Explora la montaña más alta y participa en el minijuego de carrera de trineos!**
 
 ¡Compite solo o contra 2, 3 y hasta 4 jugadores en una carrera bajando la montaña!
