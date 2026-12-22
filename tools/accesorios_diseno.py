@@ -154,7 +154,8 @@ def save(g, path):
 
 def main():
     sprites = sys.argv[1]
-    for folder, items in (('cuello', CUELLO), ('cara', CARA), ('lentes', LENTES)):
+    # los lentes ahora salen de tools/accesorios/lentes.py (rediseñados); aquí ya no se escriben
+    for folder, items in (('cuello', CUELLO), ('cara', CARA)):
         d = os.path.join(sprites, 'ropa', folder)
         os.makedirs(d, exist_ok=True)
         for name, g in items.items():

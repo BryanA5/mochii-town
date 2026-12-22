@@ -22,6 +22,9 @@ interface Hooks {
   inGame?: boolean;
 }
 
+/** Pigtail slots: they follow the hairstyle's color. */
+const PIGTAIL_SLOTS: readonly ItemSlot[] = ['pigtailL', 'pigtailR'];
+
 /** Item cards already drawn (by slot, item and colors), so the panel redraws fast. */
 const cardCache = new Map<string, HTMLCanvasElement>();
 
@@ -36,7 +39,8 @@ function itemCard(slot: ItemSlot, item: Appearance[ItemSlot], outlines: boolean)
   if (hit) return copyCanvas(hit);
   const bare = { ...structuredClone(newCharacter().appearance), skin: '#ff00ff', outlines };
   const withItem = { ...structuredClone(bare), [slot]: structuredClone(item) };
-  const hair = slot === 'hairFront' || slot === 'hairBack';
+  // hair, pigtails and tails without the body: the part behind it shows too
+  const hair = slot === 'hairFront' || slot === 'hairBack' || slot === 'pigtailL' || slot === 'pigtailR' || slot === 'tail';
   const fr = renderCharacter(withItem, 'stand', false, 0, {}, hair);
   // without the body the face is still drawn: comparing with the bare frame (no body) takes it out
   const base = renderCharacter(bare, 'stand', false, 0, {}, hair);
@@ -422,7 +426,10 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       itemGrid(slot, (a, id) => {
         // the colors and custom outlines stay when switching between styles of the same section
         const p = a[slot].p;
-        a[slot] = { id, c: itemColors(slot, { id, c: a[slot].c, p }), ...(a[slot].o ? { o: a[slot].o } : {}), ...(p ? { p } : {}) };
+        // pigtails show the hair's color; a first tail starts in it too
+        const hairC = a.hairFront.id ? a.hairFront.c[0] : null;
+        const c0 = hairC && (PIGTAIL_SLOTS.includes(slot) || (slot === 'tail' && !a.tail.id)) ? [hairC] : a[slot].c;
+        a[slot] = { id, c: itemColors(slot, { id, c: c0, p }), ...(a[slot].o ? { o: a[slot].o } : {}), ...(p ? { p } : {}) };
       }),
     ];
     // hair: the color patterns (one color for all, or several by regions), as cards of the hairstyle itself
@@ -438,7 +445,9 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
           }) }, itemCard(slot, item, c.appearance.outlines));
         })));
     }
-    if (it.id) {
+    // pigtails take the hairstyle's color (their own only without a hairstyle)
+    if (it.id && PIGTAIL_SLOTS.includes(slot) && c.appearance.hairFront.id) out.push(h('div.muted', {}, 'Usa el color del peinado.'));
+    else if (it.id) {
       const def = styles[it.id];
       itemColors(slot, it).forEach((_, i) => {
         if (slot === 'hairBack' && i === 0 && matchHair && c.appearance.hairFront.id) return;
@@ -474,7 +483,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
    */
   function faceCard(a: Appearance, drop: { mouth?: boolean; brows?: boolean; eyes?: boolean } = {}): Appearance {
     const none = { id: 0, c: [] };
-    const f: Appearance = { ...a, hairFront: none, hairBack: none, head: none, horns: none, face: none };
+    const f: Appearance = { ...a, hairFront: none, hairBack: none, head: none, horns: none, face: none, pigtailL: none, pigtailR: none, phones: none };
     if (drop.mouth) f.mouth = { id: 0 };
     if (drop.brows) f.brows = { ...a.brows, id: 0 };
     if (drop.eyes) f.eyes = structuredClone(newCharacter().appearance.eyes);
@@ -678,6 +687,8 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       if (A.outlines) rows.push(h('div.muted', {}, 'Junto a cada color aparece el de su contorno. Ábrelo con el candado para elegir cualquier color; ciérralo para volver al automático. Los ojos no llevan contorno propio.'));
     } else if (tab === 'cabello') {
       rows.push(...itemSection('Peinado (adelante)', 'hairFront'));
+      rows.push(...itemSection('Coleta izquierda', 'pigtailL'));
+      rows.push(...itemSection('Coleta derecha', 'pigtailR'));
       // back hair styles come later: the section appears once the catalog has some
       if (CATALOG.hairBack.length > 1) {
         const chk = h('input', { type: 'checkbox', checked: matchHair }) as HTMLInputElement;
@@ -695,7 +706,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       if (s === 'calzado') rows.push(...itemSection('Calzado', 'shoes'));
       if (s === 'medias') rows.push(...itemSection('Medias', 'socks'));
     } else if (tab === 'accesorios') {
-      rows.push(subTabs('accesorios', ['cabeza', 'cuernos', 'orejas', 'cara', 'lentes', 'cuello']));
+      rows.push(subTabs('accesorios', ['cabeza', 'cuernos', 'orejas', 'audífonos', 'cara', 'lentes', 'cuello', 'colas']));
       const s = sub.accesorios;
       if (s === 'cabeza') rows.push(...itemSection('Accesorios de cabeza', 'head'));
       if (s === 'cuernos') rows.push(...itemSection('Cuernos y orejas de animal', 'horns'));
@@ -703,6 +714,8 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       if (s === 'cara') rows.push(...itemSection('Accesorios de cara', 'face'));
       if (s === 'lentes') rows.push(...itemSection('Lentes', 'glasses'));
       if (s === 'cuello') rows.push(...itemSection('Accesorios de cuello', 'neck'));
+      if (s === 'audífonos') rows.push(...itemSection('Audífonos', 'phones'));
+      if (s === 'colas') rows.push(...itemSection('Colas', 'tail'));
     }
     panel.replaceChildren(...rows.filter((r): r is HTMLElement => !!r));
   }

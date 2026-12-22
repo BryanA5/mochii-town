@@ -1,0 +1,92 @@
+// npm run anuncio: toma assets/novedades/anuncio.md y lo deja listo para la próxima subida (npm run publicar).
+// Escribe client/src/anuncio.gen.ts. Cada jugador lo ve una sola vez; si el anuncio cambia y vuelves a correr
+// este comando, todos lo ven de nuevo con lo nuevo. Si no cambió nada, no se vuelve a mostrar.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
+const DIR = path.join(ROOT, 'assets', 'novedades');
+const SRC = path.join(DIR, 'anuncio.md');
+const OUT = path.join(ROOT, 'client', 'src', 'anuncio.gen.ts');
+const MEDIA = /\.(png|gif|jpe?g|webp|mp4|webm)$/i;
+
+const fail = (msg) => { console.log(`\n✗ ${msg}`); process.exit(1); };
+if (!fs.existsSync(SRC)) fail('No existe assets/novedades/anuncio.md');
+
+// quita los comentarios <!-- ... --> (pueden ocupar varias líneas)
+const text = fs.readFileSync(SRC, 'utf8').replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '');
+const lines = text.split(/\r?\n/);
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** **negrita**, *cursiva*, ~~tachado~~, [texto](enlace) y {color}texto{/} */
+const COLORS = { verde: '#69db7c', rojo: '#ff8787', azul: '#74c0fc', amarillo: '#ffd43b', morado: '#b197fc', rosado: '#f783ac', naranja: '#ffa94d', gris: '#adb5bd' };
+const problems = [];
+function inline(s) {
+  let out = esc(s);
+  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => /^https?:\/\//.test(u) ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : (problems.push(`El enlace "${u}" debe empezar con https://`), t));
+  out = out.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  out = out.replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<i>$2</i>');
+  out = out.replace(/~~(.+?)~~/g, '<s>$1</s>');
+  out = out.replace(/\{(\w+)\}(.+?)\{\/\}/g, (_, c, t) => COLORS[c] ? `<span style="color:${COLORS[c]}">${t}</span>` : (problems.push(`El color {${c}} no existe (usa: ${Object.keys(COLORS).join(', ')})`), t));
+  return out;
+}
+function youtube(u) {
+  const m = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+  return m ? `https://www.youtube.com/embed/${m[1]}` : null;
+}
+
+let version = '', titulo = '';
+const bloques = [];
+let para = null, list = null;
+const flush = () => { para = null; list = null; };
+for (const raw of lines) {
+  const line = raw.trim();
+  let m;
+  if (!bloques.length && !para && (m = line.match(/^version:\s*(.+)$/i))) { version = m[1].trim(); continue; }
+  if (!bloques.length && !para && (m = line.match(/^titulo:\s*(.+)$/i))) { titulo = m[1].trim(); continue; }
+  if (!line) { flush(); continue; }
+  if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { flush(); bloques.push({ t: 'hr' }); continue; }
+  if ((m = line.match(/^(#{1,3})\s+(.+)$/))) { flush(); bloques.push({ t: 'h' + m[1].length, html: inline(m[2]) }); continue; }
+  if ((m = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/))) {
+    flush();
+    const [, alt, src] = m;
+    const yt = /^https?:\/\//.test(src) ? youtube(src) : null;
+    if (yt) bloques.push({ t: 'youtube', src: yt });
+    else if (/^https?:\/\//.test(src)) bloques.push({ t: /\.(mp4|webm)$/i.test(src) ? 'video' : 'img', src, alt });
+    else if (!MEDIA.test(src)) problems.push(`"${src}": usa .png, .gif, .jpg, .webp, .mp4 o .webm`);
+    else if (!fs.existsSync(path.join(DIR, src))) problems.push(`No encuentro assets/novedades/${src}`);
+    else bloques.push({ t: /\.(mp4|webm)$/i.test(src) ? 'video' : 'img', file: src, alt });
+    continue;
+  }
+  if ((m = line.match(/^[-*•]\s+(.+)$/))) {
+    para = null;
+    if (!list) { list = { t: 'ul', items: [] }; bloques.push(list); }
+    list.items.push(inline(m[1]));
+    continue;
+  }
+  list = null;
+  // un salto de línea dentro de un párrafo se respeta; una línea en blanco empieza otro párrafo
+  if (para) para.html += '<br>' + inline(line);
+  else { para = { t: 'p', html: inline(line) }; bloques.push(para); }
+}
+
+if (problems.length) fail('Hay que arreglar el anuncio (no se cambió nada):\n  - ' + problems.join('\n  - '));
+if (!version) fail('Falta la línea "version: ..." al principio del anuncio.');
+if (!bloques.length) fail('El anuncio está vacío.');
+if (!titulo) titulo = `¡Bienvenido a la v${version}!`;
+
+// el mismo anuncio que ya está publicado conserva su id: nadie lo vuelve a ver
+let prev = null;
+try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8').match(/= (\{[\s\S]*\});/)[1]); } catch { /* primera vez */ }
+const same = prev && prev.id && JSON.stringify([prev.version, prev.titulo, prev.bloques]) === JSON.stringify([version, titulo, bloques]);
+const id = same ? prev.id : new Date().toISOString();
+const data = { id, version, titulo, bloques };
+fs.writeFileSync(OUT,
+  '// Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.\n' +
+  `export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[] } = ${JSON.stringify(data, null, 2)};\n`);
+
+const imgs = bloques.filter((b) => b.t === 'img' || b.t === 'video' || b.t === 'youtube').length;
+console.log(`\n${same ? '= El anuncio no cambió: quien ya lo vio no lo verá de nuevo.' : '✓ Anuncio listo.'}`);
+console.log(`  ${titulo}  (versión ${version}, ${bloques.length} bloques${imgs ? `, ${imgs} imagen/video` : ''})`);
+console.log('  Para verlo en tu computadora: npm run dev');
+console.log('  Para que lo vean los jugadores: npm run publicar');

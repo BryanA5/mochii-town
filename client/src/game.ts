@@ -23,7 +23,7 @@ import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expres
 import type { Character } from './store.ts';
 
 /** A message over the head. w: a whisper (pink). until: when it is gone (it fades just before). */
-/** rank: the speaker's (supporter: gold, tiktoker: galaxy); whispers keep the plain dark box. */
+/** rank: the speaker's (supporter: green, tiktoker: galaxy); whispers keep the plain dark box. */
 interface Bubble { text: string; w: boolean; until: number; rank?: Rank }
 /** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
 /** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
@@ -1600,19 +1600,19 @@ function bubbleTail(ctx: CanvasRenderingContext2D, cx: number, x0: number, w: nu
  * A message over the head (bottom: the box's lower edge; u: one bubble pixel on screen), in the
  * chat's pixel font. Whispers: pink letters and the dashed tail.
  */
-/** The ranks' boxes. Gold: light at the top, deep below, a shine line. Galaxy: deep purple to violet, a pink glow and a few stars. */
+/** The ranks' boxes. Green: light at the top, deep below, a shine line. Galaxy: deep purple to violet, a pink glow and a few stars. */
 function rankFill(ctx: CanvasRenderingContext2D, rank: Rank, x0: number, y0: number, w: number, hgt: number, u: number, seed: number, now: number) {
   if (rank === 'supporter') {
     const g = ctx.createLinearGradient(0, y0, 0, y0 + hgt);
-    g.addColorStop(0, 'rgba(255,233,150,0.95)'); g.addColorStop(0.45, 'rgba(242,190,48,0.95)'); g.addColorStop(1, 'rgba(184,124,16,0.95)');
+    g.addColorStop(0, 'rgba(168,240,170,0.95)'); g.addColorStop(0.45, 'rgba(64,192,96,0.95)'); g.addColorStop(1, 'rgba(22,128,62,0.95)');
     ctx.fillStyle = g;
     pixelBox(ctx, x0, y0, w, hgt, u);
-    ctx.fillStyle = 'rgba(255,250,220,0.55)';
+    ctx.fillStyle = 'rgba(230,255,230,0.55)';
     ctx.fillRect(x0 + 2 * u, y0 + u, w - 4 * u, u);
     // a glint that crosses now and then
     const k = ((now / 2600 + seed % 7 / 7) % 1) * 1.6 - 0.3;
-    if (k > 0 && k < 1) { ctx.fillStyle = 'rgba(255,255,240,0.5)'; const gx = x0 + Math.round(k * (w - 4 * u) / u) * u; ctx.fillRect(gx, y0 + u, 2 * u, hgt - 2 * u); }
-    return '#3a2500';
+    if (k > 0 && k < 1) { ctx.fillStyle = 'rgba(240,255,240,0.5)'; const gx = x0 + Math.round(k * (w - 4 * u) / u) * u; ctx.fillRect(gx, y0 + u, 2 * u, hgt - 2 * u); }
+    return '#06331a';
   }
   const g = ctx.createLinearGradient(x0, y0, x0 + w, y0 + hgt);
   g.addColorStop(0, 'rgba(28,14,70,0.94)'); g.addColorStop(0.4, 'rgba(78,30,128,0.94)'); g.addColorStop(0.7, 'rgba(140,60,196,0.94)'); g.addColorStop(1, 'rgba(52,32,140,0.94)');
@@ -1649,7 +1649,7 @@ function drawBubble(ctx: CanvasRenderingContext2D, text: string, x: number, bott
     for (const ch of text) seed = (seed * 31 + ch.charCodeAt(0)) & 0xffff;
     ink = rankFill(ctx, rank, x0, y0, w, hgt, u, seed, now);
     // the tail in the box's lower color
-    ctx.fillStyle = rank === 'supporter' ? 'rgba(184,124,16,0.95)' : 'rgba(100,44,170,0.94)';
+    ctx.fillStyle = rank === 'supporter' ? 'rgba(22,128,62,0.95)' : 'rgba(100,44,170,0.94)';
   } else {
     ctx.fillStyle = BUBBLE_BG;
     pixelBox(ctx, x0, y0, w, hgt, u);

@@ -39,6 +39,11 @@ export const SHOE_ART_DIR = new URL('ropa/calzado/', ASSETS);
 /** Face accessories (masks, marks...) and glasses: one PNG on parado each, head-local like ropa/cabeza. */
 export const FACE_ART_DIR = new URL('ropa/cara/', ASSETS);
 export const GLASSES_ART_DIR = new URL('ropa/lentes/', ASSETS);
+/** Pigtails (in the hair palette: they take the hair color), aligned with parado: image-left, image-right and loose ponytails. */
+export const PIGTAIL_DIRS = { izquierda: new URL('coletas/izquierda/', ASSETS), derecha: new URL('coletas/derecha/', ASSETS), atras: new URL('coletas/atras/', ASSETS) };
+/** Animal tails (and wings): gray, tinted; they follow the hips. Headphones: gray, head-local like ropa/cuernos. */
+export const TAIL_ART_DIR = new URL('ropa/colas/', ASSETS);
+export const PHONE_ART_DIR = new URL('ropa/audifonos/', ASSETS);
 /** Instruments held in both hands: one folder each, a PNG (80x80, fixed colors) per playing pose. */
 export const INSTRUMENT_DIRS: Record<string, URL> = { guitarra: new URL('guitarra/', ASSETS), trompeta: new URL('trompeta/', ASSETS), violin: new URL('violin/', ASSETS), flauta: new URL('flauta/', ASSETS), piano: new URL('piano/', ASSETS) };
 /** Pupil files, in the order the game uses them (gaze directions). */

@@ -12,6 +12,7 @@
     "build": "npm run build -w client",
     "start": "npm run start -w server",
     "publicar": "node tools/publicar.mjs",
+    "anuncio": "node tools/anuncio.mjs",
     "typecheck": "tsc -p client --noEmit && tsc -p server --noEmit",
     "sprites": "node tools/preview-sprites.ts 6",
     "sprites:import": "node tools/sprites-import.ts",

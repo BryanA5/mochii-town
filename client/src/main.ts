@@ -8,6 +8,7 @@ import {
   initAuth, loadCharacters, newCharacter, saveCharacter, session, supabase, getSelectedId, setSelectedId, MAX_CHARACTERS, type Character,
 } from './store.ts';
 import { openEditor } from './editor.ts';
+import { maybeShowAnuncio, versionFoot } from './anuncio.ts';
 import { startGame } from './game.ts';
 
 const app = document.getElementById('app')!;
@@ -17,11 +18,11 @@ let stopScreen: (() => void) | null = null;
 /** Set while a screen has something to lose (the editor's unsaved changes): asked before leaving it. */
 let leaveGuard: (() => Promise<boolean>) | null = null;
 
-function mount(...els: HTMLElement[]) {
+function mount(...els: (HTMLElement | null)[]) {
   stopScreen?.();
   stopScreen = null;
   leaveGuard = null;
-  app.replaceChildren(...els);
+  app.replaceChildren(...els.filter((e): e is HTMLElement => !!e));
 }
 /** Goes to another screen, unless the current one has unsaved changes the player wants to keep. */
 async function go(to: () => void) {
@@ -166,7 +167,9 @@ function showWelcome() {
       h('a.guest', { href: '#', onclick: (e: Event) => { e.preventDefault(); localStorage.setItem('ht.guest', '1'); showHome(); } }, 'o jugar como invitado'),
       discordLink(),
     ),
+    versionFoot(),
   );
+  maybeShowAnuncio();
 }
 
 /** The account's name: from Google (or the email before the @). */
@@ -246,8 +249,10 @@ export function showHome() {
       ),
       discordLink(),
     ),
+    versionFoot(),
   );
   stopScreen = pv.stop;
+  maybeShowAnuncio();
 }
 
 function editCharacter(c: Character, isNew: boolean) {

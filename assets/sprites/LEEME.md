@@ -45,7 +45,10 @@ abierto con `npm run dev`, se actualiza solo.
 | `ropa/orejas/1-nombre.png` | Orejas (de elfo...): un solo PNG alineado con `parado.png`, pintado con los **colores de la piel** del cuerpo (`#ffe6df` piel, `#ecd2cf` sombra, `#64435d` contorno), así que toman el tono de piel del jugador igual que el cuerpo. Tapan la oreja normal de la cabeza (que queda debajo, sin borrarse). Siguen a la cabeza y van **detrás del pelo de adelante**, como la oreja normal. La opción 0 es la oreja normal. |
 | `ropa/medias/1-nombre/<pose>.png` y `ropa/calzado/1-nombre/<pose>.png` | Medias y calzado: un PNG por pose, como `ropa/piernas/`, en grises (se tiñen). Basta con dibujar `parado.png`: `python tools/ropa_pies.py assets/sprites/ropa/calzado/1-nombre` dibuja las otras 24 poses siguiendo la pierna (cada píxel queda a la misma distancia de la planta del pie que en parado, así el zapato o la media mide lo mismo caminando, sentado o acostado). Con `--todo` las rehace. Una media que sobresale de la pierna lleva `prenda.json` con `{"suelta": true}`. Las medias van bajo el pantalón y el calzado encima. Los que vienen con el juego salen de `python tools/pies_diseno.py assets/sprites`. |
 | `ropa/cara/1-nombre.png` | Accesorios de cara (mascarilla, marcas, curita...): un solo PNG alineado con `parado.png`, en grises. Siguen a la cabeza como `ropa/cabeza/`, van encima de los ojos y la boca y debajo del pelo de adelante. |
-| `ropa/lentes/1-nombre.png` | Lentes: igual que `ropa/cara/` (encima de la cara, debajo del pelo de adelante). El vidrio de los lentes claros va vacío para que se vean los ojos. Los de `ropa/cara/`, `ropa/lentes/` y `ropa/cuello/` que vienen con el juego salen de `python tools/accesorios_diseno.py assets/sprites`. |
+| `ropa/lentes/1-nombre.png` | Lentes: igual que `ropa/cara/` (encima de la cara, debajo del pelo de adelante). El vidrio de los lentes claros va vacío para que se vean los ojos. Los de `ropa/cara/` y `ropa/cuello/` que vienen con el juego salen de `python tools/accesorios_diseno.py assets/sprites`; los 9 lentes (rectangulares, redondos, de sol, pixel, grandes, deportivos, media montura, ovalados, monóculo), de `python tools/accesorios/lentes.py assets/sprites/ropa/lentes`. |
+| `coletas/izquierda/N-nombre.png`, `coletas/derecha/N-nombre.png`, `coletas/atras/N-nombre.png` | Coletas (en la paleta de pelo de 6 tonos: toman el color de pelo). Izquierda y derecha son de la izquierda/derecha de la imagen (se pueden combinar para dos coletas); `atras/` son colas de caballo sueltas. Van **detrás de todo**: del cuerpo, de la ropa y del pelo de atrás. Siguen a la cabeza igual que el peinado (en cada pose solo se mueven, no cambian de dibujo; con la cabeza girada se reflejan con ella). |
+| `ropa/colas/N-nombre.png` | Colas de animal (y alas), en grises (se tiñen con su propio color). Van detrás del cuerpo y del pelo de atrás (y delante de las coletas). En cada pose se mueven con la cadera (el centro del borde de abajo del torso rojo en `cuerpo/partes/`), sin cambiar de dibujo, y nunca bajan del suelo (fila 73). |
+| `ropa/audifonos/N-nombre.png` | Audífonos: un solo PNG alineado con `parado.png`, en grises (se tiñen). Siguen a la cabeza como `ropa/cuernos/`. Van **encima del pelo de adelante y de los cuernos/orejas de animal**, y debajo de los gorros de `ropa/cabeza/`. |
 | `ropa/cuello/1-nombre.png` | Accesorios de cuello (bufandas, collares...): un solo PNG alineado con `parado.png`, en grises. Siguen al cuello: en cada pose se mueven igual que el cuello (el borde de arriba del torso en `cuerpo/partes/`). |
 | `cejas/1-nombre.png`... | Cejas. Solo las cejas, sobre un lienzo transparente de 80×80 alineado con `parado.png` (dibújalas en otra capa encima de `parado.png` y exporta solo esa capa). El número es el orden en el editor. |
 | `bocas/1-nombre.png`... | Bocas. Igual que las cejas. |
@@ -89,8 +92,8 @@ mal, se dibuja a mano ese PNG y manda sobre el automático.
 
 ## Orden de capas
 
-De atrás hacia adelante: pelo de atrás, cuerpo (con el short), prendas de piernas, brazos, ropa de
-torso, manos, accesorios de cuello, cabeza, pelo de adelante (con sus mechones) y accesorios de cabeza.
+De atrás hacia adelante: coletas, colas, pelo de atrás, cuerpo (con el short), prendas de piernas, brazos, ropa de
+torso, manos, accesorios de cuello, cabeza, pelo de adelante (con sus mechones), cuernos/orejas de animal, audífonos y accesorios de cabeza.
 Los brazos van delante de las prendas de piernas, como al estar de pie con los brazos a los lados.
 Al sentarse o acostarse, las piernas y la prenda de piernas pasan delante de la ropa de torso.
 
@@ -145,3 +148,7 @@ colores de ojos (en cejas y bocas esos colores quedan fijos, por ejemplo unos di
 ## Empezar de nuevo desde lo que tiene el juego
 
 `npm run sprites:export` reescribe estos PNG con lo que el juego usa ahora (borra tus cambios sin importar). No toca `cuerpo/partes/` y no escribe las poses de ropa que se dibujaron solas.
+
+## Referencias de pelo, colas y accesorios (`tools/accesorios/`)
+
+`python tools/accesorios/referencias.py` pasa las capturas de `Imagenes_referencia/` (modelo pelado sobre fondo verde, a escala 5) al juego: los peinados 11 a 18, las coletas, las colas, los audífonos, las orejas de gato esponjosas y los cuernos largos (`orejas_cuernos-referencia/`) y la boina (`accesorio_cabeza_referencia/boina.png`). Alinea cada captura con `parado.png`, se queda con lo que no es cuerpo ni fondo y pasa el pelo a la paleta de pelo. Los cuernos largos se acortan 5 filas para que entren en el cuadro. Si retocas a mano uno de esos PNG, no vuelvas a correr el script.
