@@ -57,19 +57,19 @@
 version: 0.1.2-beta
 titulo: ¡Bienvenido a la v0.1.2-beta!
 
-![Carrera de nieve en Mochii Town](carreranieve.jpe)
+![Carrera de nieve en Mochii Town](carreranieve.jpg)
 
-**¡Explora la montaña mas alta, y participa en el minijuego de carrera de trineos!**
+**¡Explora la montaña más alta y participa en el minijuego de carrera de trineos!**
 
-Copmite solo, o contra 2, 3 y hasta contra 4 jugadores en una carrera bajando la montaña! 
-Se cuidadoso y no caigas en los obstaculos, reta a tus amigos, y se el rey o reina de la montaña 🏔️. 
+¡Compite solo o contra 2, 3 y hasta 4 jugadores en una carrera bajando la montaña!
+Sé cuidadoso y no caigas en los obstáculos, reta a tus amigos y sé el rey o reina de la montaña 🏔️. 
 
 ---
 
 ## Novedades de la v0.1.2-beta
 
-- 🎶 Nuevos instrumentos: **flauta**, **piano**,  **guitarra**, **violin** y **trompeta**, con sonidos reales
-- ☕ Cafeteria aun en remodelacion de diseños
+- 🎶 Nuevos instrumentos: **flauta**, **piano**,  **guitarra**, **violín** y **trompeta**, con sonidos reales
+- ☕ Cafetería aún en remodelación de diseños
 - 🎀 Peinados nuevos y **coletas** que puedes combinar a cada lado
 - 🦊 **Colas** de animal con su propio color
 - 🎧 **Audífonos**, boina, orejas de gato esponjosas y cuernos largos

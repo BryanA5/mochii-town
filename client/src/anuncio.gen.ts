@@ -1,33 +1,34 @@
 // Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.
 export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[] } = {
-  "id": "2026-12-22T08:12:19.080Z",
-  "version": "0.1.0-beta",
-  "titulo": "¡Bienvenido a la v0.1.0-beta!",
+  "id": "2026-12-22T09:03:16.681Z",
+  "version": "0.1.2-beta",
+  "titulo": "¡Bienvenido a la v0.1.2-beta!",
   "bloques": [
     {
       "t": "img",
-      "file": "cafeteria.png",
-      "alt": "La cafetería de Mochii Town"
+      "file": "carreranieve.jpg",
+      "alt": "Carrera de nieve en Mochii Town"
     },
     {
       "t": "p",
-      "html": "<b>¡Llegan la flauta, el piano y un montón de accesorios nuevos!</b>"
+      "html": "<b>¡Explora la montaña más alta y participa en el minijuego de carrera de trineos!</b>"
     },
     {
       "t": "p",
-      "html": "La cafetería abrió sus puertas: la chimenea, las velas y la olla ya se mueven, y las lámparas iluminan de noche. ¡Pasa por un chocolate! ☕<br>(los diseños aun estan en proceso de mejora)"
+      "html": "¡Compite solo o contra 2, 3 y hasta 4 jugadores en una carrera bajando la montaña!<br>Sé cuidadoso y no caigas en los obstáculos, reta a tus amigos y sé el rey o reina de la montaña 🏔️."
     },
     {
       "t": "hr"
     },
     {
       "t": "h2",
-      "html": "Novedades de la v0.1.0-beta"
+      "html": "Novedades de la v0.1.2-beta"
     },
     {
       "t": "ul",
       "items": [
-        "🎶 Nuevos instrumentos: <b>flauta</b>, <b>piano</b>,  <b>guitarra</b>, <b>violin</b> y <b>trompeta</b>, con sonidos reales",
+        "🎶 Nuevos instrumentos: <b>flauta</b>, <b>piano</b>,  <b>guitarra</b>, <b>violín</b> y <b>trompeta</b>, con sonidos reales",
+        "☕ Cafetería aún en remodelación de diseños",
         "🎀 Peinados nuevos y <b>coletas</b> que puedes combinar a cada lado",
         "🦊 <b>Colas</b> de animal con su propio color",
         "🎧 <b>Audífonos</b>, boina, orejas de gato esponjosas y cuernos largos"
