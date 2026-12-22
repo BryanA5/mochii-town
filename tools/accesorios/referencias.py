@@ -1,5 +1,6 @@
 """Pasa las referencias de Imagenes_referencia/ (capturas a escala 5 del modelo pelado sobre fondo verde) al juego:
-peinados nuevos (paleta de pelo), coletas (paleta de pelo), colas (grises), audifonos, orejas/cuernos y la boina.
+peinados 11 a 18 (paleta de pelo), audifonos, orejas/cuernos y la boina. Las coletas y las colas ya no salen de
+aqui: son dibujos propios (coletas.py y colas.py). Despues de correrlo, corre relleno_peinados.py.
 python tools/accesorios/referencias.py            (escribe en assets/sprites/)"""
 import sys, glob, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,23 +15,6 @@ def hairs():
     os.makedirs(os.path.join(SP, 'peinados'),exist_ok=True)
     for f,n in zip(fs,names):
         fr,info=extract(f); to_hair(clean(fr)).save(os.path.join(SP, 'peinados', n + '.png'))
-def coletas():
-    C=R+'Cabellos_referencia/'
-    sets=[('izquierda',sorted(glob.glob(C+'Coletas_izquierda/*.png')),['1-espiral','2-puntas','3-ondulada-mono','4-larga-lisa','5-corta-broche']),
-          ('derecha',sorted(glob.glob(C+'Coletas_derecha/*.png')),['1-espiral','2-puntas','3-ondulada-mono','4-larga-lisa','5-corta-broche']),
-          ('atras',sorted(glob.glob(C+'Coletas_individuales/*.png')),['1-colita-corta','2-cola-ondulada','3-cola-muy-larga'])]
-    for d,fs,ns in sets:
-        os.makedirs(os.path.join(SP, 'coletas', d),exist_ok=True)
-        for f,n in zip(fs,ns):
-            fr,info=extract(f); to_hair(clean(fr),crown=False).save(os.path.join(SP, 'coletas', d, n + '.png'))
-def colas():
-    fs=[f for f in sorted(glob.glob(R+'Cola_referencia/*.png')) if 'vista' not in f]
-    names=['1-ardilla','2-zorro','3-diablo','4-gato-esponjada','5-nueve-colas','6-dragon','7-gato','8-zorro-blanca','9-alas','10-sirena','11-foca','12-lagarto','13-pez']
-    os.makedirs(os.path.join(SP, 'ropa', 'colas'),exist_ok=True)
-    for f,n in zip(fs,names):
-        fr,info=extract(f); a=clean(fr)
-        al=a[:,:,3]>0; v=a[:,:,0].astype(int); a[al&(v<40),:3]=50
-        Image.fromarray(a).save(os.path.join(SP, 'ropa', 'colas', n + '.png'))
 def otros():
     """audifonos, orejas de gato esponjosas (con su rosado fijo), cuernos largos (acortados para entrar en el cuadro) y boina"""
     for d in ('ropa/audifonos', 'ropa/cuernos/fijo', 'ropa/cabeza'):
@@ -60,4 +44,4 @@ def otros():
 
 
 if __name__ == '__main__':
-    hairs(); coletas(); colas(); otros()
+    hairs(); otros()

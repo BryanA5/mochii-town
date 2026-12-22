@@ -41,9 +41,9 @@ function itemCard(slot: ItemSlot, item: Appearance[ItemSlot], outlines: boolean)
   const withItem = { ...structuredClone(bare), [slot]: structuredClone(item) };
   // hair, pigtails and tails without the body: the part behind it shows too
   const hair = slot === 'hairFront' || slot === 'hairBack' || slot === 'pigtailL' || slot === 'pigtailR' || slot === 'tail';
-  const fr = renderCharacter(withItem, 'stand', false, 0, {}, hair);
+  const fr = renderCharacter(withItem, 'stand', false, 0, {}, hair, true);
   // without the body the face is still drawn: comparing with the bare frame (no body) takes it out
-  const base = renderCharacter(bare, 'stand', false, 0, {}, hair);
+  const base = renderCharacter(bare, 'stand', false, 0, {}, hair, true);
   const W = fr.width, H = fr.height;
   const keep = new Uint8Array(W * H);
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -722,7 +722,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
   renderPanel();
 
   function exportPng(k: number) {
-    const fr = getFrame(c.appearance, anim === 'walk' || anim === 'run' ? 'walk0' : anim === 'idle' || anim === 'skate' ? 'stand' : anim, headFlip);
+    const fr = getFrame(c.appearance, anim === 'walk' || anim === 'run' ? 'walk0' : anim === 'idle' || anim === 'skate' ? 'stand' : anim, headFlip, 0, {}, true);
     const cv = document.createElement('canvas');
     cv.width = fr.width * k; cv.height = fr.height * k;
     const ctx = cv.getContext('2d')!;
@@ -748,7 +748,8 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
 
 /** A character standing, big, for the unsaved-changes dialog. */
 function bigFigure(app: Appearance) {
-  const fr = getFrame(app, 'stand');
+  // the whole picture: tall pigtails and wide tails stick out of the 80x80 frame
+  const fr = getFrame(app, 'stand', false, 0, {}, true);
   const cv = h('canvas.pixel', { width: fr.width, height: fr.height }) as HTMLCanvasElement;
   cv.getContext('2d')!.drawImage(fr, 0, 0);
   return cv;

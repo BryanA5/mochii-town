@@ -132,6 +132,44 @@ export function readPixels(file: URL): (string | null)[][] {
   return out;
 }
 
+/**
+ * Reads a drawing that may stick out of the 80x80 frame (hairstyles, pigtails, tails, accessories) as
+ * "y,x" -> '#rrggbb', in the coordinates of the 80x80 frame (negative above or to its left). Besides the
+ * usual sizes it accepts a 128x128 canvas: the same drawing with room around it, the 80x80 frame starting
+ * at WIDE_X, WIDE_Y (parado.png pasted there lines up).
+ */
+export const WIDE = 128, WIDE_X = 24, WIDE_Y = 28;
+export function readWide(file: URL): Map<string, string> {
+  const img = decodePng(readFileSync(file));
+  const out = new Map<string, string>();
+  if (img.width !== WIDE || img.height !== WIDE) {
+    readPixels(file).forEach((r, y) => r.forEach((c, x) => { if (c) out.set(y + ',' + x, c); }));
+    return out;
+  }
+  for (let y = 0; y < WIDE; y++)
+    for (let x = 0; x < WIDE; x++) {
+      const i = (y * WIDE + x) * 4;
+      if (img.data[i + 3] < 128) continue;
+      out.set(y - WIDE_Y + ',' + (x - WIDE_X), '#' + [0, 1, 2].map((k) => img.data[i + k].toString(16).padStart(2, '0')).join(''));
+    }
+  return out;
+}
+/** The palette character nearest to each pixel of a readWide drawing. */
+export function toPalette(px: Map<string, string>, pal: Record<string, string>): Map<string, string> {
+  const entries = Object.entries(pal).map(([ch, hx]) => [ch, rgb(hx)] as const);
+  const out = new Map<string, string>();
+  for (const [k, hx] of px) {
+    const p = rgb(hx);
+    let best = '', bd = Infinity;
+    for (const [ch, c] of entries) {
+      const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2;
+      if (d < bd) { bd = d; best = ch; }
+    }
+    out.set(k, best);
+  }
+  return out;
+}
+
 /** Reads a sprite PNG as an 80x80 grid of palette characters ('.' = empty): the nearest color wins. */
 export function readGrid(file: URL, pal: Record<string, string>): Grid {
   const px = readPixels(file);

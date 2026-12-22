@@ -1,4 +1,4 @@
-import { renderCharacter, ANCHOR_X, ANCHOR_Y, poseHeadTop, poseHeadCenter, expressionFace, eyesOpen, BLINK_EYES, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
+import { renderCharacter, PAD_X, PAD_TOP, ANCHOR_X, ANCHOR_Y, poseHeadTop, poseHeadCenter, expressionFace, eyesOpen, BLINK_EYES, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
 import { WALK_FRAMES } from '../../shared/src/poses.gen.ts';
 
 const cache = new WeakMap<Appearance, Map<string, HTMLCanvasElement>>();
@@ -6,15 +6,17 @@ const cache = new WeakMap<Appearance, Map<string, HTMLCanvasElement>>();
 /**
  * headFlip: the head turned to the other side (H key). gaze: where the pupils look (0 = center).
  * face: eyes, brows or mouth shown instead of the character's own (an expression or a blink).
+ * full: with the room around the 80x80 frame (PAD_X, PAD_TOP) for hair and tails that stick out of it; without
+ * it, just the 80x80 frame (thumbnails crop it).
  */
-export function getFrame(app: Appearance, pose: PoseName, headFlip = false, gaze = 0, face: FaceOverride = {}): HTMLCanvasElement {
+export function getFrame(app: Appearance, pose: PoseName, headFlip = false, gaze = 0, face: FaceOverride = {}, full = false): HTMLCanvasElement {
   let m = cache.get(app);
   if (!m) cache.set(app, (m = new Map()));
   // every field separated: "walk1" + gaze 2 must not read as "walk12" with the eyes centered
-  const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}${face.noShadow ? '/ns' : ''}${face.item ? '/' + face.item : ''}`;
+  const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}${face.noShadow ? '/ns' : ''}${face.item ? '/' + face.item : ''}${full ? '/full' : ''}`;
   let cv = m.get(key);
   if (!cv) {
-    const fr = renderCharacter(app, pose, headFlip, gaze, face);
+    const fr = renderCharacter(app, pose, headFlip, gaze, face, false, full);
     cv = document.createElement('canvas');
     cv.width = fr.width; cv.height = fr.height;
     cv.getContext('2d')!.putImageData(new ImageData(fr.data, fr.width, fr.height), 0, 0);
@@ -148,14 +150,14 @@ export function headCenterOf(pose: PoseName, face: 1 | -1): [number, number] {
  * headFlip turns only the head to the other side; gaze is where the pupils look.
  */
 export function drawCharacter(ctx: CanvasRenderingContext2D, app: Appearance, pose: PoseName, x: number, y: number, scale = 1, face: 1 | -1 = 1, headFlip = false, gaze = 0, look: FaceOverride = {}) {
-  const cv = getFrame(app, pose, headFlip, gaze, look);
-  const top = Math.round(y - ANCHOR_Y * scale);
+  const cv = getFrame(app, pose, headFlip, gaze, look, true);
+  const top = Math.round(y - ANCHOR_Y * scale) - PAD_TOP * scale;
   if (face === 1) {
-    ctx.drawImage(cv, Math.round(x - ANCHOR_X * scale), top, cv.width * scale, cv.height * scale);
+    ctx.drawImage(cv, Math.round(x - ANCHOR_X * scale) - PAD_X * scale, top, cv.width * scale, cv.height * scale);
     return;
   }
   ctx.save();
-  ctx.translate(Math.round(x + (ANCHOR_X + 1) * scale), top);
+  ctx.translate(Math.round(x + (ANCHOR_X + 1) * scale) + PAD_X * scale, top);
   ctx.scale(-1, 1);
   ctx.drawImage(cv, 0, 0, cv.width * scale, cv.height * scale);
   ctx.restore();
@@ -183,14 +185,14 @@ function outlineOf(cv: HTMLCanvasElement, color: string) {
  * arguments as drawCharacter.
  */
 export function drawCharacterOutline(ctx: CanvasRenderingContext2D, app: Appearance, pose: PoseName, x: number, y: number, scale = 1, face: 1 | -1 = 1, headFlip = false, gaze = 0, look: FaceOverride = {}) {
-  const o = outlineOf(getFrame(app, pose, headFlip, gaze, look), '#fff');
-  const top = Math.round(y - ANCHOR_Y * scale) - scale;
+  const o = outlineOf(getFrame(app, pose, headFlip, gaze, look, true), '#fff');
+  const top = Math.round(y - ANCHOR_Y * scale) - (PAD_TOP + 1) * scale;
   if (face === 1) {
-    ctx.drawImage(o, Math.round(x - ANCHOR_X * scale) - scale, top, o.width * scale, o.height * scale);
+    ctx.drawImage(o, Math.round(x - ANCHOR_X * scale) - (PAD_X + 1) * scale, top, o.width * scale, o.height * scale);
     return;
   }
   ctx.save();
-  ctx.translate(Math.round(x + (ANCHOR_X + 1) * scale) + scale, top);
+  ctx.translate(Math.round(x + (ANCHOR_X + 1) * scale) + (PAD_X + 1) * scale, top);
   ctx.scale(-1, 1);
   ctx.drawImage(o, 0, 0, o.width * scale, o.height * scale);
   ctx.restore();

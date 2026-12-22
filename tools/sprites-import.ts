@@ -13,7 +13,7 @@
 // grown from the previous version of the pose (or from parado for new walk frames), then set by
 // the part map (applyParts). A pose without a map gets its arms measured instead (fixArms).
 import { readdirSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs';
-import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, PIGTAIL_DIRS, TAIL_ART_DIR, PHONE_ART_DIR, INSTRUMENT_DIRS, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, walkFile } from './sprites-lib.ts';
+import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, PIGTAIL_DIRS, TAIL_ART_DIR, PHONE_ART_DIR, INSTRUMENT_DIRS, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, readWide, toPalette, walkFile } from './sprites-lib.ts';
 import { POSE_BITMAPS } from '../shared/src/poses.gen.ts';
 import { encodePng } from './png.ts';
 import { autoGarment, anchor, looseness, type GarmentConfig, type Part, type Parts, type Pixels, type PoseBody } from './ropa-auto.ts';
@@ -568,31 +568,29 @@ const hairFiles = existsSync(HAIR_DIR)
 const backFiles = new Set(existsSync(HAIR_BACK_DIR) ? readdirSync(HAIR_BACK_DIR).filter((f) => /\.png$/i.test(f)) : []);
 for (const f of backFiles) if (!hairFiles.includes(f)) warn.push(`peinados/atras/${f}: no hay un peinados/${f} con el mismo nombre (se ignora)`);
 const hairs = hairFiles.map((f) => {
-  const g = readGrid(new URL(f, HAIR_DIR), { ...BODY_PAL, ...HAIR_PAL });
   const pts = new Map<string, string>();
-  g.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch in HAIR_PAL) pts.set(y + ',' + x, ch); }));
+  for (const [k, ch] of toPalette(readWide(new URL(f, HAIR_DIR)), { ...BODY_PAL, ...HAIR_PAL })) if (ch in HAIR_PAL) pts.set(k, ch);
   if (!pts.size) throw new Error(`peinados/${f}: no tiene píxeles de pelo (usa los 6 tonos de la paleta)`);
   const front = new Map<string, string>(), back = new Map<string, string>();
   if (backFiles.has(f)) {
     // the artist's own split: peinados/atras/ is what goes behind the body, the rest goes in front
-    const bg = readGrid(new URL(f, HAIR_BACK_DIR), { ...BODY_PAL, ...HAIR_PAL });
     let extra = 0;
-    bg.rows.forEach((r, y) => [...r].forEach((ch, x) => {
-      if (!(ch in HAIR_PAL)) return;
-      if (!pts.has(y + ',' + x)) extra++;
-      back.set(y + ',' + x, ch);
-    }));
+    for (const [k, ch] of toPalette(readWide(new URL(f, HAIR_BACK_DIR)), { ...BODY_PAL, ...HAIR_PAL })) {
+      if (!(ch in HAIR_PAL)) continue;
+      if (!pts.has(k)) extra++;
+      back.set(k, ch);
+    }
     if (!back.size) warn.push(`peinados/atras/${f}: no tiene píxeles de pelo`);
-    if (extra) warn.push(`peinados/atras/${f}: ${extra} píxeles que no están en peinados/${f} (se dibujan igual, detrás)`);
+    void extra; // the hair behind the body (what the body hides) is only in atras/: that is what it is for
     for (const [k, t] of pts) if (!back.has(k)) front.set(k, t);
   } else
     for (const [k, t] of pts) {
       const [y, x] = k.split(',').map(Number);
-      (standOut.rows[y][x] !== '.' ? front : back).set(k, t);
+      ((standOut.rows[y]?.[x] ?? '.') !== '.' ? front : back).set(k, t);
     }
   // what the body hides is filled with the deep tone (seen when an arm swings out): '7', drawn
-  // like tone 2 but not written back by sprites:export
-  for (let y = 0; y < FRAME; y++) {
+  // like tone 2 but not written back by sprites:export. A hairstyle with its own atras/ brings that part drawn
+  if (!backFiles.has(f)) for (let y = 0; y < FRAME; y++) {
     const xs = [...pts.keys()].map((k) => k.split(',').map(Number)).filter(([yy]) => yy === y).map(([, x]) => x);
     if (!xs.length) continue;
     for (let x = Math.min(...xs); x <= Math.max(...xs); x++)
@@ -613,9 +611,9 @@ const hairs = hairFiles.map((f) => {
 function pigtails(dir: URL, what: string) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => /^\d+-.+\.png$/i.test(f)).sort((a, b) => parseInt(a) - parseInt(b)).flatMap((f) => {
-    const g = readGrid(new URL(f, dir), { ...BODY_PAL, ...HAIR_PAL });
     const pts: [number, number, string][] = [];
-    g.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch in HAIR_PAL) pts.push([x, y, ch]); }));
+    for (const [k, ch] of toPalette(readWide(new URL(f, dir)), { ...BODY_PAL, ...HAIR_PAL }))
+      if (ch in HAIR_PAL) { const [y, x] = k.split(',').map(Number); pts.push([x, y, ch]); }
     if (!pts.length) { warn.push(`${what}/${f}: no tiene píxeles de pelo (usa los 6 tonos de la paleta)`); return []; }
     const st = stamp(pts);
     return [{ name: f.replace(/^\d+-/, '').replace(/\.png$/i, '').replace(/[_-]+/g, ' '), x: st.x, y: st.y, rows: st.rows }];
@@ -801,7 +799,11 @@ const hipOf = (p: Out): [number, number] => {
   const y = Math.max(...t.map((q) => q[0])), xs = t.filter((q) => q[0] === y).map((q) => q[1]);
   return [Math.round((Math.min(...xs) + Math.max(...xs)) / 2), y];
 };
-const HIPS = Object.fromEntries(poses.map((p) => [p.name, hipOf(p)]));
+// the arms cover part of the torso when they move (eating, throwing, playing): those poses have the hips of
+// the pose they are drawn from. Walking, only the bob (up and down) moves them, never sideways.
+const HIP_BASE = new Map(FIXED_POSES.filter(([, , base]) => base).map(([, pose, base]) => [pose, base!]));
+const HIPS = Object.fromEntries(poses.map((p) => [p.name, hipOf(poses.find((q) => q.name === HIP_BASE.get(p.name)) ?? p)]));
+for (const n in HIPS) if (/^walk\d+$/.test(n)) HIPS[n][0] = HIPS.stand[0];
 /** One PNG per accessory, aligned with parado.png, as a stamp relative to (ax, ay). */
 function accessories(root: URL, what: string, ax: number, ay: number, aboveGround = false) {
   return (existsSync(root) ? readdirSync(root) : [])
@@ -809,7 +811,7 @@ function accessories(root: URL, what: string, ax: number, ay: number, aboveGroun
     .sort((a, b) => parseInt(a) - parseInt(b))
     .flatMap((f) => {
       const tinted = new Set<string>();
-      const px = readArt(new URL(f, root));
+      const px: Pixels = readWide(new URL(f, root));
       // tails: whatever is below the ground row is a leftover (it would also lift the tail)
       if (aboveGround) {
         const below = [...px.keys()].filter((k) => +k.split(',')[0] > ANCHOR_Y + 1);
@@ -820,7 +822,7 @@ function accessories(root: URL, what: string, ax: number, ay: number, aboveGroun
       const fixUrl = new URL('fijo/' + f, root);
       if (existsSync(fixUrl)) {
         let n = 0;
-        for (const k of readArt(fixUrl).keys()) { const c = px.get(k); if (c) { px.set(k, '!' + c); n++; } }
+        for (const k of readWide(fixUrl).keys()) { const c = px.get(k); if (c) { px.set(k, '!' + c); n++; } }
         if (!n) warn.push(`${what}/fijo/${f}: no coincide con ningún píxel de la prenda (se ignora)`);
       }
       const st = toStamp(px, `${what}/${f}`, tinted);

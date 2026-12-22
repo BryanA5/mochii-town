@@ -15,6 +15,15 @@ import {
 
 export const FRAME_W = 80;
 export const FRAME_H = 80;
+/**
+ * Room around the 80x80 frame for what sticks out of it (tall pigtails, long horns, wide tails). Everything
+ * keeps its 80x80 coordinates (they may be negative); renderCharacter(..., full) returns the whole picture
+ * and the pixel where the 80x80 frame starts.
+ */
+export const PAD_X = 24;
+export const PAD_TOP = 28;
+const FULL_W = FRAME_W + PAD_X * 2;
+const FULL_H = FRAME_H + PAD_TOP;
 /** The character's feet touch the ground at this point of the frame. */
 export const ANCHOR_X = 38;
 export const ANCHOR_Y = 73;
@@ -362,7 +371,12 @@ export const eyesOpen = (id: number) => !!EYE_LAYERS[id]?.pal.includes('white');
 // ---------------------------------------------------------------------------------------------
 // Pixel buffer
 
-const N = FRAME_W * FRAME_H;
+const N = FULL_W * FULL_H;
+/** Pixel index <-> frame coordinates (80x80, negative or over 79 in the room around it). */
+const pxAt = (x: number, y: number) => (y + PAD_TOP) * FULL_W + x + PAD_X;
+const colOf = (i: number) => (i % FULL_W) - PAD_X;
+const rowOf = (i: number) => Math.floor(i / FULL_W) - PAD_TOP;
+const inside = (x: number, y: number) => x >= -PAD_X && y >= -PAD_TOP && x < FRAME_W + PAD_X && y < FRAME_H;
 type Tag = 'head' | 'neck' | 'torso' | 'hips' | 'armUpper' | 'armLower' | 'hand' | 'legUpper' | 'legLower' | 'foot';
 const TAGS: Tag[] = ['head', 'neck', 'torso', 'hips', 'armUpper', 'armLower', 'hand', 'legUpper', 'legLower', 'foot'];
 
@@ -401,8 +415,8 @@ class Buf {
   /** Returns the pixel index, or -1 when outside the frame or hidden by something above. */
   set(x: number, y: number, p: Px): number {
     x = Math.round(x); y = Math.round(y);
-    if (x < 0 || y < 0 || x >= FRAME_W || y >= FRAME_H) return -1;
-    const i = y * FRAME_W + x;
+    if (!inside(x, y)) return -1;
+    const i = pxAt(x, y);
     if (p.z < this.z[i]) return -1;
     let gi = this.groups.indexOf(p.g);
     if (gi < 0) gi = this.groups.push(p.g) - 1;
@@ -417,7 +431,7 @@ class Buf {
     return i;
   }
   at(x: number, y: number) {
-    return x < 0 || y < 0 || x >= FRAME_W || y >= FRAME_H ? -1 : y * FRAME_W + x;
+    return inside(x, y) ? pxAt(x, y) : -1;
   }
 }
 
@@ -542,12 +556,12 @@ function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number) {
   const minY = new Map<string, number>(), maxY = new Map<string, number>();
   for (let i = 0; i < N; i++) {
     if (b.t[i] < 0) continue;
-    const key = b.g[i] + ':' + b.t[i], y = Math.floor(i / FRAME_W);
+    const key = b.g[i] + ':' + b.t[i], y = rowOf(i);
     minY.set(key, Math.min(minY.get(key) ?? 999, y)); maxY.set(key, Math.max(maxY.get(key) ?? -1, y));
   }
   const tagOf = (i: number) => (b.t[i] < 0 ? null : TAGS[b.t[i]]);
   const near = (i: number) => {
-    const x = i % FRAME_W, y = (i / FRAME_W) | 0;
+    const x = colOf(i), y = rowOf(i);
     return [b.at(x - 1, y), b.at(x + 1, y), b.at(x, y - 1), b.at(x, y + 1)];
   };
   /** Distance (in pixels) inside `region` from the pixels touching the seed region. */
@@ -576,7 +590,7 @@ function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number) {
   for (let i = 0; i < N; i++) {
     const t = tagOf(i);
     if (!t || t === 'head') continue;
-    const y = Math.floor(i / FRAME_W), key = b.g[i] + ':' + b.t[i];
+    const y = rowOf(i), key = b.g[i] + ':' + b.t[i];
     let k = y - (minY.get(key) ?? y);
     if (t === 'armUpper' && fromShoulder[i] >= 0) k = fromShoulder[i];
     if (t === 'armLower' && fromHand[i] >= 0) k = fromHand[i];
@@ -865,7 +879,7 @@ function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: 
 // ---------------------------------------------------------------------------------------------
 // Render
 
-export interface Frame { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer> }
+export interface Frame { width: number; height: number; ox: number; oy: number; data: Uint8ClampedArray<ArrayBuffer> }
 
 /**
  * headFlip: the head (with its face, hair and hat) turns to the other side, mirrored around the
@@ -873,8 +887,10 @@ export interface Frame { width: number; height: number; data: Uint8ClampedArray<
  * gaze: where the pupils look, head-local (see GAZES); a turned head mirrors it with the head.
  * noBody: only what is drawn on its own (hair, art clothes): the editor's hair cards show the whole
  * hairstyle, also the part the body hides.
+ * full: the whole picture, with the room around the 80x80 frame (which starts at ox, oy); without it, only
+ * the 80x80 frame (thumbnails crop it by its coordinates).
  */
-export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand', headFlip = false, gaze = 0, face: FaceOverride = {}, noBody = false): Frame {
+export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand', headFlip = false, gaze = 0, face: FaceOverride = {}, noBody = false, full = false): Frame {
   const app = sanitizeAppearance(appIn);
   // an expression or a blink replaces the eyes, brows or mouth
   // (an expression's eyes go on both eyes unless it gives the left one its own)
@@ -906,7 +922,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   const headIdx = app.headC ? b.colorIdx(app.headC, app.outlines ? app.headO : null) : skinIdx;
   const marks = app.marks.map((m) => ({ mk: MARKINGS[m.id], idx: markColors(m).map((c) => b.colorIdx(c)) })).filter((m) => m.mk);
   const headPaint = app.headC || marks.length ? (i: number) => {
-    const lx = hm((i % FRAME_W) - pose.hx), ly = Math.floor(i / FRAME_W) - pose.hy;
+    const lx = hm(colOf(i) - pose.hx), ly = rowOf(i) - pose.hy;
     let col = headIdx;
     for (const m of marks) { const r = m.mk.at(lx, ly); if (r >= 0) col = m.idx[r] ?? m.idx[0]; }
     b.col[i] = col;
@@ -919,7 +935,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
     if (b.sw[i]) { b.col[i] = shortsIdx[b.sw[i]]; b.cov[i] = 1; }
     const t = TAGS[b.t[i]];
     if (t === 'head') { if (headPaint) headPaint(i); continue; }
-    const xr = (i % FRAME_W) + 0.5 - pose.cx;
+    const xr = colOf(i) + 0.5 - pose.cx;
     for (let L = layers.length - 1; L >= 0; L--) {
       const [slot, fns, cov] = layers[L];
       const fn = fns[app[slot].id];
@@ -1053,12 +1069,12 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   if (!face.noShadow) for (let y = ANCHOR_Y - 2; y <= ANCHOR_Y + 2; y++)
     for (let x = 0; x < FRAME_W; x++) {
       const dx = (x + 0.5 - scx) / srx, dyy = (y + 0.5 - (ANCHOR_Y + 0.5)) / 2.2;
-      if (dx * dx + dyy * dyy <= 1) out[(y * FRAME_W + x) * 4 + 3] = 60;
+      if (dx * dx + dyy * dyy <= 1) out[pxAt(x, y) * 4 + 3] = 60;
     }
   const outline = new Uint8Array(N);
-  for (let y = 0; y < FRAME_H; y++)
-    for (let x = 0; x < FRAME_W; x++) {
-      const i = y * FRAME_W + x;
+  for (let y = -PAD_TOP; y < FRAME_H; y++)
+    for (let x = -PAD_X; x < FRAME_W + PAD_X; x++) {
+      const i = pxAt(x, y);
       if (b.g[i] < 0 || b.fx[i]) continue;
       if (b.bm[i]) { outline[i] = b.fo[i]; continue; }
       let edge = false;
@@ -1072,9 +1088,9 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   // 4. colors + shading
   const skin = hexToRgb(app.skin);
   const skinLine = app.outlines && app.skinO ? hexToRgb(app.skinO) : outlineOf(skin);
-  for (let y = 0; y < FRAME_H; y++)
-    for (let x = 0; x < FRAME_W; x++) {
-      const i = y * FRAME_W + x;
+  for (let y = -PAD_TOP; y < FRAME_H; y++)
+    for (let x = -PAD_X; x < FRAME_W + PAD_X; x++) {
+      const i = pxAt(x, y);
       if (b.g[i] < 0) continue;
       const base = b.colors[b.col[i]];
       let c = base;
@@ -1107,5 +1123,8 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
     }
 
   stampFace(out, b, hx, hy, app, hm, gaze, skinLine);
-  return { width: FRAME_W, height: FRAME_H, data: out };
+  if (full) return { width: FULL_W, height: FULL_H, ox: PAD_X, oy: PAD_TOP, data: out };
+  const cut = new Uint8ClampedArray(FRAME_W * FRAME_H * 4);
+  for (let y = 0; y < FRAME_H; y++) cut.set(out.subarray(pxAt(0, y) * 4, pxAt(FRAME_W, y) * 4), y * FRAME_W * 4);
+  return { width: FRAME_W, height: FRAME_H, ox: 0, oy: 0, data: cut };
 }
