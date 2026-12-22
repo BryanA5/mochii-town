@@ -57,26 +57,26 @@
 version: 0.1.0-beta
 titulo: ¡Bienvenido a la v0.1.0-beta!
 
-![La cafetería de Mochii Town](ejemplo.png)
+![La cafetería de Mochii Town](cafeteria.png)
 
 **¡Llegan la flauta, el piano y un montón de accesorios nuevos!**
 
 La cafetería abrió sus puertas: la chimenea, las velas y la olla ya se mueven, y las lámparas iluminan de noche. ¡Pasa por un chocolate! ☕
+(los diseños aun estan en proceso de mejora)
 
 ---
 
 ## Novedades de la v0.1.0-beta
 
-- 🎶 Nuevos instrumentos: **flauta** y **piano**, con sonidos reales
+- 🎶 Nuevos instrumentos: **flauta**, **piano**,  **guitarra**, **violin** y **trompeta**, con sonidos reales
 - 🎀 Peinados nuevos y **coletas** que puedes combinar a cada lado
 - 🦊 **Colas** de animal con su propio color
 - 🎧 **Audífonos**, boina, orejas de gato esponjosas y cuernos largos
-- 👓 Nueve modelos de lentes (los de antes se redibujaron)
-- 💚 Los mensajes de los {verde}Supporter{/} ahora son verdes
 
+<!--
 ### Arreglos
 
 - El perfil propio de los Supporter ya se ve bien
-- Volvió el aviso de *"Desconectado"* cuando se cae la conexión
+- Volvió el aviso de *"Desconectado"* cuando se cae la conexión -->
 
 ¿Ideas o problemas? Cuéntanos en [nuestro Discord](https://discord.gg/Q9uQ4dF4Vx).

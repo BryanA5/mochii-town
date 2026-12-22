@@ -5,7 +5,8 @@ import { expressionBar } from './expressions.ts';
 import { socialUI } from './social.ts';
 import { faceIcon } from './charbar.ts';
 import { drawText, textUnits, wrapText, FONT_LINE, FONT_TOP } from './pixelfont.ts';
-import { loadMap, spriteFrame, garlandPieces, bulbOn, cycleBulbs, isTree, opaqueAt, type Light, type MapArt, type MapSprite } from './mapArt.ts';
+import { loadMap, spriteFrame, garlandPieces, bulbOn, cycleBulbs, isTree, opaqueAt, type Glow, type Light, type MapArt, type MapSprite } from './mapArt.ts';
+import { staticsOf, tiled, ORD_PEOPLE, type Statics, type Box, type Bulb } from './statics.ts';
 import { Lighting, lightsOn } from './lighting.ts';
 import { Snow } from './snow.ts';
 import { Music } from './music.ts';
@@ -47,6 +48,26 @@ const OLD_VIEW_AREA = 1024 * 640, ZOOM1_K = 0.75;
 /** Phones and tablets draw the world at most at this pixel ratio (and the names at HUD_DPR): far fewer pixels each frame. */
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const WORLD_DPR = COARSE ? 1.5 : Infinity, HUD_DPR = COARSE ? 2 : Infinity;
+
+/** A Christmas tree light's pixels as one path (world px) and their box; null if a pixel repeats (it would shine twice). */
+const GLOW_PATHS = new WeakMap<Glow, { path: Path2D; x0: number; y0: number; x1: number; y1: number } | null>();
+function glowPath(gw: Glow) {
+  let g = GLOW_PATHS.get(gw);
+  if (g === undefined) {
+    const path = new Path2D(), seen = new Set<number>();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, ok = true;
+    for (let k = 0; k < gw.px.length; k += 2) {
+      const x = gw.px[k], y = gw.px[k + 1], key = y * 65536 + x;
+      if (seen.has(key) || x !== Math.round(x) || y !== Math.round(y)) { ok = false; break; }
+      seen.add(key);
+      path.rect(x, y, 1, 1);
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    g = ok ? { path, x0, y0, x1, y1 } : null;
+    GLOW_PATHS.set(gw, g);
+  }
+  return g;
+}
 
 /**
  * editInGame: opens the editor over the game (the swap list's pencil). It gets the character being
@@ -1346,11 +1367,6 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       x: vw >= WORLD_W ? Math.floor((WORLD_W - vw) / 2) : Math.max(0, Math.min(WORLD_W - vw, Math.round(self.x) - Math.floor(vw / 2))),
       y: vh >= WORLD_H ? Math.floor((WORLD_H - vh) / 2) : Math.max(0, Math.min(WORLD_H - vh, Math.round(self.y) - 30 - Math.floor(vh / 2))),
     };
-    /** A layer the size of the world: the part of it on screen. */
-    const drawLayer = (im: HTMLCanvasElement) => {
-      const x0 = Math.max(0, cam.x), y0 = Math.max(0, cam.y), w = Math.min(WORLD_W, cam.x + vw) - x0, hh = Math.min(WORLD_H, cam.y + vh) - y0;
-      ctx.drawImage(im, x0, y0, w, hh, (x0 - cam.x) * scale, (y0 - cam.y) * scale, w * scale, hh * scale);
-    };
     view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh };
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1360,8 +1376,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const sky = skyAt(timeOverride ?? phaseAt(Date.now() + clockOffset));
     // ground and flat decorations; footprints and fallen snow; the shadows (at night they fade: hardly any sun)
     const sv = { camX: cam.x, camY: cam.y, vw, vh, scale };
+    let stx: Statics | null = null;
+    const faded: [number, number][] = [];
     if (map) {
-      drawLayer(map.ground);
+      tiled(map.ground).draw(ctx, cam.x, cam.y, vw, vh, scale);
       if (snow) {
         const walkers = [{ id: 'me', x: self.x, y: self.y }];
         for (const p of others.values()) if (inCamera(p)) walkers.push({ id: p.id, x: p.rx, y: p.ry });
@@ -1369,7 +1387,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         snow.drawGround(ctx, sv, now);
       }
       ctx.globalAlpha = inside ? 1 : 1 - 0.75 * sky.night;
-      drawLayer(map.shadows);
+      tiled(map.shadows).draw(ctx, cam.x, cam.y, vw, vh, scale);
       // the shadows of the food still on the map (they go away with it)
       for (const sp of map.sprites) {
         const fs = sp.foodShadow;
@@ -1378,31 +1396,56 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         ctx.drawImage(fs[0], (fs[1] - cam.x) * scale, (fs[2] - cam.y) * scale, fs[0].width * scale, fs[0].height * scale);
       }
       ctx.globalAlpha = 1;
+      // the still things, all at once (statics.ts); a tree turning see-through leaves the layer
+      // (it is drawn by itself, faded) and goes back in once solid again
+      stx = staticsOf(map, map.ground.width, map.ground.height, (sp) => isTree(sp.o));
+      for (const i of stx.trees) {
+        const it = stx.items[i], sp = it.sp!;
+        if (it.x > cam.x + vw || it.x + it.w < cam.x || it.top > cam.y + vh || sp.o.y < cam.y) continue;
+        const a = treeAlpha(sp, sp.frames[0], myPose, dt);
+        stx.setOut(i, a < 1);
+        if (a < 1) faded.push([i, a]);
+      }
+      stx.layer.draw(ctx, cam.x, cam.y, vw, vh, scale);
     }
 
     const toScreen = (x: number, y: number) => [(Math.round(x) - cam.x) * scale, (Math.round(y) - cam.y) * scale];
-    type D = { y: number; draw: () => void };
+    // what moves or changes, sorted by y (ties: in the order of the map, then the characters); each
+    // one followed by the still things in front of it that overlap it (front, clipped to box)
+    type D = { y: number; ord: number; draw: () => void; box?: Box; front?: number[] };
     const list: D[] = [];
     const inView = (x: number, y: number) => x > cam.x - 80 && x < cam.x + vw + 80 && y > cam.y - 20 && y < cam.y + vh + 110;
-    // map objects, sorted by the y of their base together with the characters
-    if (map) {
-      for (const sp of map.sprites) {
-        const o = sp.o, im = spriteFrame(sp, now);
+    // bulbs that something moving is drawn under (it is behind them): in the list, after it; the
+    // rest all together right after the layer (statics.ts)
+    const listed = new Set<Bulb>();
+    if (map && stx) {
+      const st = stx;
+      for (const i of st.moving) {
+        const it = st.items[i], sp = it.sp!, o = sp.o, im = spriteFrame(sp, now);
         if (o.food && foodGone.has(FOOD_INDEX.get(o) ?? -1)) continue;
         if (o.x0 > cam.x + vw || o.x0 + im.width * sp.sx < cam.x || o.y0 > cam.y + vh || o.y < cam.y) continue;
-        const [sx, sy] = toScreen(o.x0, o.y0);
         const a = treeAlpha(sp, im, myPose, dt);
-        list.push({ y: o.sortY ?? o.y, draw: () => {
-          if (a < 1) ctx.globalAlpha = a;
-          ctx.drawImage(im, sx, sy, im.width * sp.sx * scale, im.height * sp.sy * scale);
+        for (const bl of st.bulbsOverItem(i)) listed.add(bl);
+        list.push({ y: it.y, ord: it.ord, draw: () => st.drawMoving(ctx, i, im, a, cam.x, cam.y, scale) });
+      }
+      for (const [i, a] of faded) {
+        const it = st.items[i], im = it.sp!.frames[0], [sx, sy] = toScreen(it.x, it.top);
+        for (const bl of st.bulbsOverItem(i)) listed.add(bl);
+        list.push({ y: it.y, ord: it.ord, box: [it.x, it.top, it.w, it.h], front: st.frontOf(i), draw: () => {
+          ctx.globalAlpha = a;
+          ctx.drawImage(im, sx, sy, im.width * scale, im.height * scale);
           ctx.globalAlpha = 1;
         } });
       }
-      for (const gl of map.garlands) {
-        if (Math.max(gl.ax, gl.bx) < cam.x || Math.min(gl.ax, gl.bx) > cam.x + vw || Math.max(gl.ay, gl.by) + 40 < cam.y || Math.min(gl.ay, gl.by) > cam.y + vh) continue;
-        for (const piece of garlandPieces(gl)) list.push({ y: piece.y, draw: () => piece.draw(ctx, toScreen, scale, now) });
-      }
     }
+    /** A character's box: its whole frame (both ways), the outline, the skates' lift. */
+    const charBox = (x: number, y: number): Box => [Math.round(x) - 68, Math.round(y) - 106, 136, 116];
+    let ordP = ORD_PEOPLE;
+    const charItem = (x: number, y: number, draw: () => void): D => {
+      const box = charBox(x, y), ord = ordP++;
+      if (stx) for (const bl of stx.bulbsOver(box, y, ord)) listed.add(bl);
+      return { y, ord, box, front: stx?.front(box, y, ord), draw };
+    };
     const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: boolean }[] = [];
     for (const p of others.values()) {
       if (!inView(p.rx, p.ry)) continue;
@@ -1418,14 +1461,14 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const held = heldNow(p, eat), ball = p.food === SNOWBALL && !p.throwing;
       // the player you clicked: a thick white outline
       const picked = social.selected === p.id;
-      list.push({ y: p.ry, draw: () => {
+      list.push(charItem(p.rx, p.ry, () => {
         const by = sk ? sy - LIFT * scale : sy;
         if (sk) { drawSkateShadow(ctx, sx, sy, scale); drawBlades(ctx, pose, sx, by, scale, p.animator.face); }
         if (picked) drawCharacterOutline(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, p.g, look);
         drawCharacter(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, p.g, look);
         if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, by, scale, p.animator.face, eat?.atMouth);
         if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, p.animator.face);
-      } });
+      }));
       people.push({ id: p.id, x: p.rx, y: p.ry, name: p.name, bubbles: p.bubbles, typing: p.typing, pose, st: p.st, ui: !!p.ui });
     }
     {
@@ -1435,17 +1478,35 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const held = heldNow(self, myEat), bites = myEat?.bites ?? 0, atMouth = myEat?.atMouth;
       const sk = skating(self.x, self.y, pose), ball = self.food === SNOWBALL && !self.throwing;
       const lookS = sk || myGuitar ? { ...look, noShadow: sk, item: myGuitar ? self.food! : undefined } : look;
-      list.push({ y: self.y, draw: () => {
+      ordP = ORD_PEOPLE * 2;
+      list.push(charItem(self.x, self.y, () => {
         const by = sk ? sy - LIFT * scale : sy;
         if (sk) { drawSkateShadow(ctx, sx, sy, scale); drawBlades(ctx, pose, sx, by, scale, animator.face); }
         drawCharacter(ctx, me.appearance, pose, sx, by, scale, animator.face, self.hf, g, lookS);
         if (held) drawHeldFood(ctx, held, bites, pose, sx, by, scale, animator.face, atMouth);
         if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, animator.face);
-      } });
+      }));
       people.push({ id: 'me', x: self.x, y: self.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose, st: myStatus, ui: inMenu });
     }
-    list.sort((a, b) => a.y - b.y);
-    for (const d of list) d.draw();
+    const bulbs: Bulb[] = [];
+    if (map && stx) {
+      const st = stx;
+      for (const gl of map.garlands) {
+        if (Math.max(gl.ax, gl.bx) < cam.x || Math.min(gl.ax, gl.bx) > cam.x + vw || Math.max(gl.ay, gl.by) + 40 < cam.y || Math.min(gl.ay, gl.by) > cam.y + vh) continue;
+        for (const piece of garlandPieces(gl)) {
+          const bl = st.bulbOf.get(piece);
+          if (!bl) continue;
+          if (listed.has(bl)) list.push({ y: bl.y, ord: bl.ord, draw: () => st.drawBulbs(ctx, [bl], cam.x, cam.y, scale, now) });
+          else bulbs.push(bl);
+        }
+      }
+      st.drawBulbs(ctx, bulbs, cam.x, cam.y, scale, now, [vw, vh]);
+    }
+    list.sort((a, b) => a.y - b.y || a.ord - b.ord);
+    for (const d of list) {
+      d.draw();
+      if (stx && d.front?.length) stx.redraw(ctx, d.front, d.box!, cam.x, cam.y, scale);
+    }
     // the falling snow, over the whole world (before the night's lightmap: dark, except near a light)
     snow?.drawAir(ctx, sv, now);
     // crumbs falling from a mouth, and the z's of whoever sleeps (in the world: the night darkens them too)
@@ -1483,6 +1544,14 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
           if (x < cam.x - 4 || x > cam.x + vw + 4 || y < cam.y - 4 || y > cam.y + vh + 4) continue;
           ctx.globalAlpha = on * (gw.star ? 1 : 0.35 + 0.65 * bulbOn(gw.i, now));
           ctx.fillStyle = gw.fill;
+          // nobody in front of it: all its pixels in one go (one path, world px scaled to the screen)
+          const gp = glowPath(gw);
+          if (gp && !front.some(([a, b, c, d, py]) => py > gw.oy && gp.x0 <= c && gp.x1 >= a && gp.y0 <= d && gp.y1 >= b)) {
+            ctx.setTransform(scale, 0, 0, scale, -cam.x * scale, -cam.y * scale);
+            ctx.fill(gp.path);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            continue;
+          }
           for (let k = 0; k < gw.px.length; k += 2) {
             if (hidden(gw, gw.px[k], gw.px[k + 1])) continue;
             const [sx, sy] = toScreen(gw.px[k], gw.px[k + 1]);

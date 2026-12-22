@@ -54,8 +54,8 @@ const GLOW_STOPS = Array.from({ length: 7 }, (_, k) => {
  * A radial gradient drawn once into a small canvas (per stops, color and size) and reused: making
  * gradients every frame was most of the cost of the night. Drawn with globalAlpha = brightness.
  */
-const SPRITES = new Map<string, HTMLCanvasElement>();
-function gradSprite(stops: number[][], col: string, R: number): HTMLCanvasElement {
+const SPRITES = new Map<string, HTMLCanvasElement | ImageBitmap>();
+function gradSprite(stops: number[][], col: string, R: number): HTMLCanvasElement | ImageBitmap {
   const Ri = Math.max(2, Math.ceil(R));
   const key = `${stops.length}|${stops[1][1]}|${col}|${Ri}`;
   let cv = SPRITES.get(key);
@@ -69,6 +69,8 @@ function gradSprite(stops: number[][], col: string, R: number): HTMLCanvasElemen
     g.fillRect(0, 0, Ri * 2, Ri * 2);
     if (SPRITES.size > 400) SPRITES.clear();
     SPRITES.set(key, cv);
+    // a small canvas is drawn from the CPU each time; as an image it stays on the GPU
+    if (typeof createImageBitmap === 'function') void createImageBitmap(cv).then((bm) => { if (SPRITES.get(key) === cv) SPRITES.set(key, bm); }, () => {});
   }
   return cv;
 }

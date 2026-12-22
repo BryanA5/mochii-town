@@ -1,6 +1,6 @@
 import { h } from './dom.ts';
 import { getFrame } from './sprites.ts';
-import { poseHead, type Appearance } from '../../shared/src/character.ts';
+import { poseHead, PAD_X, PAD_TOP, type Appearance } from '../../shared/src/character.ts';
 import { MAX_CHARACTERS, type Character } from './store.ts';
 
 /**
@@ -26,6 +26,18 @@ export interface CharBarOpts {
 /** The face crop of the parado frame (the head, a little hair around it). */
 const [HX, HY] = poseHead('stand');
 const FACE: [number, number, number, number] = [HX - 1, HY + 1, 28, 28];
+
+/**
+ * The profile card's picture: farther back than faceIcon, the whole head (horns, hats and long hair
+ * included, from the uncut frame) and the shoulders, the head a little above the middle.
+ */
+const PROFILE = 48;
+export function profileFace(app: Appearance) {
+  const cx = HX + 13 + PAD_X, top = HY - 10 + PAD_TOP; // the head is 26 wide; 10 px of air above it
+  const cv = h('canvas.pixel', { width: PROFILE, height: PROFILE }) as HTMLCanvasElement;
+  cv.getContext('2d')!.drawImage(getFrame(app, 'stand', false, 0, {}, true), cx - PROFILE / 2, top, PROFILE, PROFILE, 0, 0, PROFILE, PROFILE);
+  return cv;
+}
 
 export function faceIcon(app: Appearance) {
   const [x, y, w, hh] = FACE;

@@ -1,5 +1,5 @@
 import { ask, h } from './dom.ts';
-import { faceIcon } from './charbar.ts';
+import { faceIcon, profileFace } from './charbar.ts';
 import { foodName, foodUrl } from './food.ts';
 import TIKTOK_CARD from '../../assets/perfil/tiktok.png';
 import TIKTOK_OWN from '../../assets/perfil/tiktok-propio.png';
@@ -153,7 +153,7 @@ export function socialUI(api: SocialApi) {
     card.style.setProperty('--tk', p.rank === 'tiktoker' ? `url(${p.me ? TIKTOK_OWN : TIKTOK_CARD})` : 'none');
     card.replaceChildren(
       ...(friend ? [h('div.pfriend', {}, icon('friend'), 'AMIGO')] : []),
-      h('div.pcircle', {}, faceIcon(p.appearance)),
+      h('div.pcircle', {}, profileFace(p.appearance)),
       h('div.pbox', {}, h('span.pname', {}, p.name), !p.me && !p.id ? plug() : statusMark(p.st)),
       h('div.pfoot', {}, p.rank === 'supporter' ? h('span.pbadge', {}, 'Supporter') : null, opts),
       menu,

@@ -7,3 +7,6 @@ tools/out/
 server/data/
 
 Imagenes_referencia/
+
+# rangos por correo: viven en Supabase (tabla rangos), no en el repo publico
+server/rangos.json

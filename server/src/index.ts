@@ -147,13 +147,34 @@ function refreshAround(uid: string) {
 }
 
 /**
- * Ranks (the card's look): server/rangos.json { rangos: { correo: rango } }, plus the RANGOS env var
- * (the same JSON object of correo: rango) if set. Read once at start.
+ * Ranks (the card's look), by account email. Kept out of the public repo: the Supabase table
+ * public.rangos (correo, rango), read with the service role key (RLS on, no policies: no one else can
+ * read it), checked again every 2 minutes so a new rank works at the next login without a deploy.
+ * Also, for local tests: server/rangos.json { rangos: { correo: rango } } (gitignored) and the RANGOS
+ * env var (the same object of correo: rango).
  */
-const RANKS = new Map<string, Rank>();
-for (const src of [await readFile(join(fileURLToPath(new URL('..', import.meta.url)), 'rangos.json'), 'utf8').then((t) => JSON.parse(t).rangos, () => null), (() => { try { return JSON.parse(process.env.RANGOS ?? 'null'); } catch { return null; } })()]) {
-  if (src && typeof src === 'object') for (const [mail, r] of Object.entries(src)) if (r === 'supporter' || r === 'tiktoker') RANKS.set(mail.trim().toLowerCase(), r);
+let RANKS = new Map<string, Rank>();
+const rankDb = supaUrl && process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(supaUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }) : null;
+const localRanks = await readFile(join(fileURLToPath(new URL('..', import.meta.url)), 'rangos.json'), 'utf8')
+  .then((t) => JSON.parse(t).rangos as unknown, () => null);
+const envRanks = (() => { try { return JSON.parse(process.env.RANGOS ?? 'null') as unknown; } catch { return null; } })();
+async function loadRanks() {
+  const next = new Map<string, Rank>();
+  const add = (mail: unknown, r: unknown) => {
+    if (typeof mail === 'string' && (r === 'supporter' || r === 'tiktoker')) next.set(mail.trim().toLowerCase(), r);
+  };
+  for (const src of [localRanks, envRanks]) if (src && typeof src === 'object') for (const [m, r] of Object.entries(src)) add(m, r);
+  if (rankDb) {
+    const { data, error } = await rankDb.from('rangos').select('correo, rango');
+    if (error) { console.error('rangos: no se pudo leer Supabase:', error.message); return; } // keeps the last list
+    for (const row of data ?? []) add(row.correo, row.rango);
+  }
+  RANKS = next;
 }
+await loadRanks();
+console.log(`rangos: ${RANKS.size} (${rankDb ? 'Supabase' : 'solo local'})`);
+if (rankDb) setInterval(() => void loadRanks(), 120_000).unref();
 
 async function verifyToken(token: string | undefined): Promise<{ id: string; email: string } | null> {
   if (!token || !supabase) return null;

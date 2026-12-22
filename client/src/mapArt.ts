@@ -299,7 +299,7 @@ function garlandShape(gl: Garland) {
 /** Each garland bulb changes color every this many ms (to the next one in BULBS). */
 const BULB_CHANGE_MS = 750;
 /** Bulb i's color now: the colors run along the wire. */
-const bulbColor = (i: number, now: number) => BULBS[(i + Math.floor(now / BULB_CHANGE_MS)) % BULBS.length];
+export const bulbColor = (i: number, now: number) => BULBS[(i + Math.floor(now / BULB_CHANGE_MS)) % BULBS.length];
 const pastel = (hex: string) => rgb01(hex).map((c) => (c + 1) / 2) as [number, number, number];
 /** The garland bulbs' lights follow their color (call once per frame). */
 const PASTELS = BULBS.map(pastel);
@@ -321,14 +321,21 @@ function garlandBulbs(gl: Garland): (Light & { i: number })[] {
     return { x: x + 0.5, y: y + 2, r: 16, color: pastel(BULBS[i % BULBS.length]), h: 0, kind: 'bulb' as const, seed: i, i, g: true };
   });
 }
-/** Each garland's pieces, made once: the wire of a piece is drawn once into a small picture. */
-const PIECES = new WeakMap<Garland, ReturnType<typeof makePieces>>();
-export function garlandPieces(gl: Garland) {
+/**
+ * Each garland's pieces, made once: the wire of a piece drawn once into a small picture (wire, its
+ * world top-left mx, my), and its bulb (none on the first post: i = 0) at bx, by. The pieces sort
+ * with everything else by y.
+ */
+export interface GarlandPiece { y: number; i: number; wire: HTMLCanvasElement; mx: number; my: number; bx: number; by: number; px: number[] }
+/** The wire's color. */
+export const WIRE = '#2b2a3a';
+const PIECES = new WeakMap<Garland, GarlandPiece[]>();
+export function garlandPieces(gl: Garland): GarlandPiece[] {
   let p = PIECES.get(gl);
   if (!p) { p = makePieces(gl); PIECES.set(gl, p); }
   return p;
 }
-function makePieces(gl: Garland) {
+function makePieces(gl: Garland): GarlandPiece[] {
   const { n, at } = garlandShape(gl);
   return Array.from({ length: n }, (_, i) => {
     const t0 = i / n, t1 = (i + 1) / n;
@@ -342,21 +349,8 @@ function makePieces(gl: Garland) {
     const wire = document.createElement('canvas');
     wire.width = Mx - mx + 1; wire.height = My - my + 1;
     const g = wire.getContext('2d')!;
-    g.fillStyle = '#2b2a3a';
+    g.fillStyle = WIRE;
     for (let k = 0; k < px.length; k += 2) g.fillRect(px[k] - mx, px[k + 1] - my, 1, 1);
-    return {
-      y: gl.ya + (gl.yb - gl.ya) * t0,
-      draw: (ctx: CanvasRenderingContext2D, toScreen: (x: number, y: number) => number[], scale: number, now: number) => {
-        const [wx, wy] = toScreen(mx, my);
-        ctx.drawImage(wire, wx, wy, wire.width * scale, wire.height * scale);
-        if (i === 0) return; // no bulb on the post itself
-        const on = bulbOn(i, now);
-        const [bx, by] = toScreen(x0, y0 + 1);
-        ctx.globalAlpha = on;
-        ctx.fillStyle = bulbColor(i, now);
-        ctx.fillRect(bx - scale / 2, by, scale * 2, scale * 2);
-        ctx.globalAlpha = 1;
-      },
-    };
+    return { y: gl.ya + (gl.yb - gl.ya) * t0, i, wire, mx, my, bx: x0, by: y0 + 1, px };
   });
 }
