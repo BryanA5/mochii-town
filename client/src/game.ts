@@ -2,6 +2,8 @@ import { h, toast } from './dom.ts';
 import { checkForUpdate } from './update.ts';
 import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf } from './sprites.ts';
 import { expressionBar } from './expressions.ts';
+import { gestureFace, gestureNow, startGesture, type Action, type Gesturing } from './gestos.ts';
+import { Conejos } from './conejos.ts';
 import { socialUI } from './social.ts';
 import { faceIcon } from './charbar.ts';
 import { drawText, textUnits, wrapText, FONT_LINE, FONT_TOP } from './pixelfont.ts';
@@ -29,7 +31,7 @@ import type { Character } from './store.ts';
 interface Bubble { text: string; w: boolean; until: number; rank?: Rank }
 /** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
 /** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
-interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; tunes: Zzz; throwing?: Throwing | null; strum?: Strum }
+interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; tunes: Zzz; throwing?: Throwing | null; gesture?: Gesturing | null; strum?: Strum }
 /** Each message stays over the head this long; at most this many are stacked. */
 const BUBBLE_MS = 10000, BUBBLE_MAX = 3, BUBBLE_FADE = 600;
 /** Adds a message to a player's stack (the oldest goes when there are already 3). */
@@ -196,7 +198,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   // the arrows at the end send the message (on a phone, easier than the keyboard's own key); pressing
   // them does not take the focus from the text box, so the keyboard stays up
   const sendBtn = h('button.csend', { title: 'Enviar (Enter)', onpointerdown: (e: Event) => e.preventDefault(), onclick: () => sendChat() }, svg('send'));
-  const chatbar = h('div.chatbar.hidden', {}, svg('chat'), whisperChip, input, sendBtn);
+  /** Typing "/": the commands, with how to write them and what they do (click one to write it). */
+  const cmdHelp = h('div.cmdhelp.hidden', {});
+  const chatbar = h('div.chatbar.hidden', {}, cmdHelp, svg('chat'), whisperChip, input, sendBtn);
   /**
    * The chat panel (the two bubbles button): tabs (Local, and one per whisper conversation) over
    * the lines "time [name] message", with a scroll bar.
@@ -222,7 +226,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** ex: the face expression shown (null = the character's own face). */
   const self = { x: world.spawn.x, y: world.spawn.y, anim: 'idle' as Anim, hf: false, g: 0, ex: null as Expression | null, bubbles: [] as Bubble[], typing: '' as Typing,
     /** food: what the hand holds. sleep: /zzz. eating: the eating animation playing (ate: the food is already gone). */
-    food: null as string | null, sleep: false, eating: null as Eating | null, ate: false,
+    food: null as string | null, sleep: false, cry: false, gesture: null as Gesturing | null, eating: null as Eating | null, ate: false,
     /** Skating: the velocity (px/s), which builds up and glides. throwing: a snowball throw playing. */
     svx: 0, svy: 0, throwing: null as Throwing | null,
     /** The last strum of the guitar. */
@@ -412,6 +416,19 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (on === self.sleep) return;
     self.sleep = on;
     send({ t: 'sleep', on });
+  }
+  /** An action of the expression bar: crying stays on until it is turned off; the others are played once. Everyone sees them. */
+  function doAction(a: Action) {
+    if (a === 'llorar') { self.cry = !self.cry; send({ t: 'cry', on: self.cry }); return; }
+    if (self.gesture || mountain.busy) return;
+    const now = performance.now();
+    if (a === 'saludar') {
+      if (isInstrument(self.food)) { toast('Primero desequípate el instrumento', 2000); return; }
+      if (self.throwing || self.eating || animator.busy(now) || !['idle', 'sit', 'lie'].includes(self.anim)) return;
+    }
+    setSleep(false);
+    self.gesture = startGesture(a, self.anim, now);
+    send({ t: 'gesture', g: a });
   }
   /** With an instrument in the hands nothing else can be picked up (only a gift you accept replaces it). */
   function handsBusy() {
@@ -672,7 +689,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
   /** The bottom bar of face expressions (and its editor, from the pencil). */
   // using an expression also drops the double-click gaze (the expression's face is what shows)
-  const exBar = expressionBar(() => me.appearance, () => self.ex, (e) => { self.ex = e; lookDir = null; });
+  const exBar = expressionBar(() => me.appearance, () => self.ex, (e) => { self.ex = e; lookDir = null; },
+    doAction, (a) => a === 'llorar' && self.cry);
   /** /e: back to the own face, eyes to the center. */
   const resetFace = () => { self.ex = null; lookDir = null; exBar.refresh(); };
 
@@ -690,7 +708,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (mountain.racing) return; // the race covers the chat: typing there would take the lane keys
     chatbar.classList.remove('hidden'); input.focus(); updateTyping();
   }
-  function closeChat() { input.blur(); chatbar.classList.add('hidden'); updateTyping(); }
+  function closeChat() { input.blur(); chatbar.classList.add('hidden'); updateTyping(); cmdHelp.classList.add('hidden'); }
   /** Whisper mode: the bar turns pink and shows "Para [name]:"; clicking the name goes back to Local. */
   function setWhisper(w: { id: string; name: string } | null) {
     whisperTo = w;
@@ -728,11 +746,19 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (activeTab === id) showTab('local'); else renderTabs();
   }
   const shown = (l: Line) => activeTab === 'local' || l.tab === activeTab;
+  /** The lines of whoever's card is open get a light shade. */
+  let shaded: string | null = null;
+  function shadeLines() {
+    shaded = social.selected;
+    for (const el of chatlog.children) (el as HTMLElement).classList.toggle('hl', !!shaded && (el as HTMLElement).dataset.id === shaded);
+  }
   function lineEl(l: Line) {
     const who = l.name
       ? [l.pre, h('span.lwho' + (l.id && l.id !== myId ? '.link' : ''), { onclick: () => clickName(l) }, `[${l.name}]`), ' ']
       : [];
-    return h('div' + (l.cls ? '.' + l.cls : ''), {}, h('span.ltime', {}, l.time + ' '), ...who, l.rank ? h('span.ltxt', {}, l.text) : l.text);
+    const el = h('div' + (l.cls ? '.' + l.cls : '') + (l.id && l.id === shaded ? '.hl' : ''), {}, h('span.ltime', {}, l.time + ' '), ...who, l.rank ? h('span.ltxt', {}, l.text) : l.text);
+    if (l.id) el.dataset.id = l.id;
+    return el;
   }
   function renderLog() {
     chatlog.replaceChildren(...lines.filter(shown).map(lineEl));
@@ -758,6 +784,26 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     self.typing = on ? (whisperTo ? 'w' : 'l') : '';
   }
   input.addEventListener('input', updateTyping);
+
+  /** The commands shown when typing "/" (the same ones command() runs). */
+  const COMMANDS: { cmd: string; use: string; does: string }[] = [
+    { cmd: 'zzz', use: '/zzz', does: 'hace dormir a tu personaje' },
+    { cmd: 'e', use: '/e', does: 'vuelve a tu cara normal (quita la expresión)' },
+    { cmd: 'drop', use: '/drop', does: 'suelta lo que tienes en la mano' },
+    { cmd: 'hora', use: '/hora dia | atardecer | noche | amanecer | auto', does: 'cambia la hora solo en tu pantalla (auto: la del mundo)' },
+  ];
+  function updateCmdHelp() {
+    const v = input.value;
+    const word = v.startsWith('/') ? v.slice(1).split(/\s/)[0].toLowerCase() : null;
+    // the list while writing the command's name; once a space follows, only that command's line
+    const list = word === null ? [] : COMMANDS.filter((c) => (v.includes(' ') ? c.cmd === word : c.cmd.startsWith(word)));
+    cmdHelp.classList.toggle('hidden', !list.length);
+    cmdHelp.replaceChildren(...(list.length ? [h('div.chtitle', {}, 'Comandos'), ...list.map((c) => h('div.chrow', {
+      // pointerdown: the text box keeps the focus (and the phone its keyboard)
+      onpointerdown: (e: Event) => { e.preventDefault(); input.value = '/' + c.cmd + (c.use.includes(' ') ? ' ' : ''); updateCmdHelp(); updateTyping(); },
+    }, h('span.chuse', {}, c.use), h('span.chdoes', {}, '= ' + c.does)))] : []));
+  }
+  input.addEventListener('input', updateCmdHelp);
 
   /** The world rectangle on screen: chat from players outside it is not heard. */
   let view = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -806,7 +852,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   function arrive(m: Extract<ServerMsg, { t: 'map' }>) {
     clearTimeout(travelTimer);
     self.x = m.x; self.y = m.y; self.svx = self.svy = 0;
-    self.throwing = null; self.eating = null;
+    self.throwing = null; self.eating = null; self.gesture = null;
     doorReady = false;
     doorLook = travel && travel.mapa === m.mapa ? [0, travel.look === 'up' ? -100 : 100] : null;
     snowFx = new SnowFx(); crumbs = new CrumbFx(); smoke = new SmokeFx();
@@ -850,6 +896,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     } else if (m.t === 'sleep') {
       const p = others.get(m.id);
       if (p) p.sleep = m.on;
+    } else if (m.t === 'cry') {
+      const p = others.get(m.id);
+      if (p) p.cry = m.on;
+    } else if (m.t === 'gesture') {
+      const p = others.get(m.id);
+      if (p) p.gesture = startGesture(m.g, p.anim, performance.now());
     } else if (m.t === 'food') {
       if (m.on) foodGone.delete(m.i); else foodGone.add(m.i);
     } else if (m.t === 'held') {
@@ -958,6 +1010,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     else if (text && whisperTo) send({ t: 'whisper', to: whisperTo.id, text });
     else if (text) send({ t: 'chat', text });
     input.value = '';
+    updateCmdHelp();
     closeChat();
     updateTyping();
   }
@@ -974,6 +1027,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     }
     if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
+    // Ctrl+C (copying from the chat) and the browser's other shortcuts are not game keys
+    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey)) return;
     if (e.type === 'keydown') {
       if (k === 'enter') { openChat(); e.preventDefault(); return; }
       // with an instrument its keys are only for notes, also while the panel is hidden (walking)
@@ -1207,6 +1262,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     return out;
   };
 
+  const conejos = new Conejos();
+
   // ---------------- loop
   let last = performance.now();
   let lastSent = 0;
@@ -1220,6 +1277,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    if (social.selected !== shaded) shadeLines();
 
     // movement (the sprite mirrors to face left or right, never shows its back)
     let vx = 0, vy = 0;
@@ -1309,8 +1367,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const myThrow = throwTick(self, self.x, self.y, animator.face, now);
     const still = !vx && !vy && !self.svx && !self.svy;
     const myGuitar = guitarPose(self, self.anim, animator, !still, now);
-    const myPose = myThrow ?? myEat?.pose ?? myGuitar ?? animator.pose(now);
-    const playing = isInstrument(self.food) && !travel && !editing && (still || self.anim === 'sit' || self.anim === 'lie');
+    const myGesture = gestureNow(self, self.anim, now);
+    const myPose = myThrow ?? myEat?.pose ?? myGesture?.pose ?? myGuitar ?? animator.pose(now);
+    // not on a sled (nor while it asks): the notes' buttons would be under the race's
+    const playing = isInstrument(self.food) && !travel && !editing && !mountain.busy && !mountain.asking && (still || self.anim === 'sit' || self.anim === 'lie');
     if (playing) { void loadNotes(self.food); notes.held(self.food!); }
     else if (pressed.size) releaseAll(); // walked away, or put it down
     if (playing || notes.isOpen()) notes.show(playing, now);
@@ -1465,6 +1525,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       return { y, ord, box, front: stx?.front(box, y, ord), draw };
     };
     const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: boolean }[] = [];
+    // the little rabbits: everyone sees the same ones (the server's clock moves them); they run from whoever comes close
+    if (map) for (const r of conejos.items(world, Date.now() + clockOffset, [[self.x, self.y], ...[...others.values()].map((p): [number, number] => [p.rx, p.ry])])) {
+      if (r.box[0] > cam.x + vw || r.box[0] + r.box[2] < cam.x || r.box[1] > cam.y + vh || r.box[1] + r.box[3] < cam.y) continue;
+      const ord = ordP++;
+      if (stx) for (const bl of stx.bulbsOver(r.box, r.y, ord)) listed.add(bl);
+      list.push({ y: r.y, ord, box: r.box, front: stx?.front(r.box, r.y, ord), draw: () => r.draw(ctx, toScreen, scale) });
+    }
     // the chairlift and the sleds waiting (with whoever is on them)
     for (const it of mountain.items(now)) {
       if (it.box[0] > cam.x + vw || it.box[0] + it.box[2] < cam.x || it.box[1] > cam.y + vh || it.box[1] + it.box[3] < cam.y) continue;
@@ -1484,9 +1551,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const thr = throwTick(p, p.rx, p.ry, p.animator.face, now);
       const guitar = guitarPose(p, p.anim, p.animator, p.rx !== p.x || p.ry !== p.y, now);
       if (guitar) void loadNotes(p.food);
-      const pose = thr ?? eat?.pose ?? guitar ?? p.animator.pose(now);
+      const gest = gestureNow(p, p.anim, now);
+      const pose = thr ?? eat?.pose ?? gest?.pose ?? guitar ?? p.animator.pose(now);
       const sk = skating(p.rx, p.ry, pose);
-      const look0 = faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth);
+      const look0 = gestureFace(faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth), gest, p.cry, now);
       const look = sk || guitar ? { ...look0, noShadow: sk, item: guitar ? p.food! : undefined } : look0;
       const held = heldNow(p, eat), ball = p.food === SNOWBALL && !p.throwing;
       // the player you clicked: a thick white outline
@@ -1505,7 +1573,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     else {
       const [sx, sy] = toScreen(self.x, self.y);
       const pose = myPose;
-      const g = self.g, look = faceNow(blink.face(me.appearance, self.ex, now), self.sleep, myEat?.mouth);
+      const g = self.g, look = gestureFace(faceNow(blink.face(me.appearance, self.ex, now), self.sleep, myEat?.mouth), myGesture, self.cry, now);
       const held = heldNow(self, myEat), bites = myEat?.bites ?? 0, atMouth = myEat?.atMouth;
       const sk = skating(self.x, self.y, pose), ball = self.food === SNOWBALL && !self.throwing;
       const lookS = sk || myGuitar ? { ...look, noShadow: sk, item: myGuitar ? self.food! : undefined } : look;

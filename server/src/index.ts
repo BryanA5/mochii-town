@@ -10,7 +10,7 @@ import { MAIN_MAP, isMap, worldOf } from '../../shared/src/world.ts';
 import { atLift } from '../../shared/src/trineos.ts';
 import { Sleds } from './trineos.ts';
 import {
-  CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIVE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN,
+  CHAT_MAX, NAME_MAX, NET_ANIMS, RUN_SPEED, SKATE_MAX, STATUSES, TAKE_REACH, GIVE_REACH, GIFT_MS, SNOWBALL, NOTE_MAX, HIDE_MAX_MIN, GESTURES,
   isInstrument, isNote, NOTE_DIST, NOTE_MARGIN,
   type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
@@ -34,6 +34,7 @@ interface Client {
   lastSocialAt: number;
   lastTypingAt: number;
   lastEatAt: number;
+  lastGestureAt: number;
   /** Notes it may still play now (they come back with time): nobody can flood the others. */
   notes: number;
   lastNoteAt: number;
@@ -127,7 +128,7 @@ function friendInfo(uid: string, viewer: string): FriendInfo {
   const c = social.hiddenEither(uid, viewer) ? null : byUser(uid);
   return {
     rank: c?.p?.rank ?? p.rank, note: mine.notes?.[uid], pin: mine.pins?.includes(uid) || undefined,
-    fid: p.fid, name: c?.p?.name ?? p.name, appearance: c?.p?.appearance ?? p.appearance, id: c?.p?.id ?? null, st: c?.p?.st ?? 'online', seen: c ? Date.now() : p.seen };
+    fid: p.fid, name: c?.p?.name ?? p.name, appearance: c?.p?.appearance ?? p.appearance, id: c?.p?.id ?? null, st: c?.p?.st ?? 'online', seen: c ? Date.now() : p.seen, mapa: c?.p?.mapa };
 }
 /** Sends an account its friends, requests, sent requests and blocks. */
 function sendSocial(uid: string) {
@@ -293,6 +294,8 @@ function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
     p.mapa = door.mapa; p.x = at.x; p.y = at.y;
     c.lastMoveAt = Date.now(); c.dirty = false;
     broadcast({ t: 'add', p }, c);
+    // friends see where they are now
+    if (c.userId) refreshAround(c.userId);
   }
   send(c, { t: 'map', mapa: p.mapa, x: p.x, y: p.y, players: seenBy(c), gone: goneOn(p.mapa) });
   sendQueues(c);
@@ -328,6 +331,20 @@ function onSleep(c: Client, m: Extract<ClientMsg, { t: 'sleep' }>) {
   if (!c.p || !!m.on === !!c.p.sleep) return;
   c.p.sleep = !!m.on;
   broadcast({ t: 'sleep', id: c.p.id, on: c.p.sleep }, c);
+}
+
+function onCry(c: Client, m: Extract<ClientMsg, { t: 'cry' }>) {
+  if (!c.p || !!m.on === !!c.p.cry) return;
+  c.p.cry = !!m.on;
+  broadcast({ t: 'cry', id: c.p.id, on: c.p.cry }, c);
+}
+/** Waves, nods or shakes the head: everyone on the map plays it. */
+function onGesture(c: Client, m: Extract<ClientMsg, { t: 'gesture' }>) {
+  if (!c.p || !GESTURES.includes(m.g)) return;
+  const now = Date.now();
+  if (now - c.lastGestureAt < 400) return;
+  c.lastGestureAt = now;
+  broadcast({ t: 'gesture', id: c.p.id, g: m.g }, c);
 }
 
 // ---------------- food on the map: whoever asks first gets it; it comes back after its "reaparece" seconds
@@ -552,7 +569,7 @@ function onChat(c: Client, m: Extract<ClientMsg, { t: 'chat' }>) {
 }
 
 wss.on('connection', (ws) => {
-  const c: Client = { ws, p: null, userId: null, lastMoveAt: Date.now(), lastChatAt: 0, lastLookAt: 0, lastSocialAt: 0, lastTypingAt: 0, lastEatAt: 0, notes: NOTE_BURST, lastNoteAt: 0, typingCount: 0, dirty: false, shunned: new Map(), cut: new Set() };
+  const c: Client = { ws, p: null, userId: null, lastMoveAt: Date.now(), lastChatAt: 0, lastLookAt: 0, lastSocialAt: 0, lastTypingAt: 0, lastEatAt: 0, lastGestureAt: 0, notes: NOTE_BURST, lastNoteAt: 0, typingCount: 0, dirty: false, shunned: new Map(), cut: new Set() };
   clients.add(c);
   ws.on('message', (raw) => {
     let m: ClientMsg;
@@ -574,6 +591,8 @@ wss.on('connection', (ws) => {
     else if (m.t === 'hide') onHide(c, m);
     else if (m.t === 'friendSet') onFriendSet(c, m);
     else if (m.t === 'sleep') onSleep(c, m);
+    else if (m.t === 'cry') onCry(c, m);
+    else if (m.t === 'gesture') onGesture(c, m);
     else if (m.t === 'take') onTake(c, m);
     else if (m.t === 'drop') onDrop(c);
     else if (m.t === 'note') onNote(c, m);

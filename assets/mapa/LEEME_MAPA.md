@@ -13,7 +13,7 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
   - La zona de choque es el rectángulo "choque" del objeto. En Tiled se edita con el Editor de colisiones del tileset.
   - Cada objeto puede tener sombra en `<nombre>-sombra.png` (propiedades `sombra`, `sombra_x`, `sombra_y`). La sombra se dibuja sobre el suelo y debajo de todo, con el color y la opacidad de las propiedades del mapa.
   - `fogata`, `antorcha`, `farol` y `farol-doble` están animados (la llama titila): 4 cuadros de 140 ms.
-  - Los objetos con `capa = suelo` (manta de picnic, cojines, escaleras de la colina) se dibujan pegados al suelo, debajo de personajes y objetos, y no tienen choque.
+  - Los objetos con `capa = suelo` (manta de picnic, cojines, escaleras de la colina) se dibujan pegados al suelo, debajo de personajes y objetos, y casi nunca tienen choque.
   - Un objeto puede tener **varios** rectángulos "choque"; todos cuentan.
   - **Luces:** propiedad `luces` del objeto, con el formato `dx,dy,radio,#color,alto;…`.
     - `dx` y `dy` se miden desde el punto de apoyo (centro de la base) y marcan el centro del halo **en el suelo**, justo debajo de la linterna o la llama.
@@ -57,7 +57,7 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 - La pared son piezas de 32 px de ancho que encajan una al lado de la otra:
   - `colina-pared-1..3` (variantes de roca) y `colina-pared-fin-izq` / `colina-pared-fin-der` (extremos).
   - `colina-borde-izq` / `colina-borde-der`: el lado de la colina donde la pared baja un escalón.
-- Cada pieza de pared choca en toda su cara de roca. La escalera es un objeto de suelo sin choque y se pone en un hueco de 2 casillas de la pared.
+- Cada pieza de pared choca en toda su cara de roca. La escalera es un objeto de suelo que solo choca en sus dos bordes y se pone en un hueco de 2 casillas de la pared.
 - Para cambiar la forma de la colina en el generador, edita `HILL` (de qué fila a qué fila llega en cada tramo de columnas) y `STAIRS` en `tools/mapa/mapgen.py`.
 - En Tiled: para abrir otra subida, borra 2 piezas de pared seguidas y pon una `colina-escalera` (su punto de apoyo va en la base de la pared, centrado en el hueco).
 
@@ -199,12 +199,20 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 - `python tools/mapa/tiled_render.py assets/mapa salida.png --mapa interiores/cafeteria.tmj` dibuja el interior. `interiores/vista_previa_cafeteria.png` es esa vista.
 
 ## Choques y sombras en Tiled
-- **Ver los choques de cada objeto:** en Tiled, menú Ver > "Mostrar formas de colisión de las casillas" (View > Show Tile Collision Shapes). Se dibujan encima de cada objeto del mapa.
-- **Corregir el choque de un tipo de objeto (todas sus copias):**
-  1. Abre `objetos/objetos.tsj` (pestaña del tileset > botón Editar tileset) y elige el objeto.
-  2. Abre el Editor de colisiones (Ver > Editor de colisiones de casillas).
-  3. Mueve, cambia de tamaño, agrega o borra los rectángulos. Ponles el nombre `choque`. Guarda.
-- **Un choque extra en un lugar del mapa:** dibuja un rectángulo (tecla R) en la capa `choques`. Sirve para cualquier cosa: un muro invisible, tapar un hueco, etc. Los choques propios de los objetos siguen igual.
+- Guía con capturas: `guia_choques.png`.
+- **Ver los choques:** capa `choques_objetos` (panel Capas, con el ojo abierto). Hay un rectángulo rojo por cada choque de cada objeto, tal como lo usa el juego (con el estirón de 4 px del frente). Su atributo `de` dice de qué objeto es.
+- **Cambiar el choque de UN objeto:** elige la capa `choques_objetos`, la herramienta "Seleccionar Objetos" (S), haz clic en el rectángulo y muévelo, estíralo o bórralo (Supr = ese objeto ya no choca). No cambies sus atributos `objeto` y `hecho`: dicen de quién es y cómo estaba.
+- **Agregar un choque:** elige la capa `choques` y dibuja con "Insertar Rectángulo" (R). Si está elegida la capa `suelo`, las figuras salen en gris: solo sirven en una capa de objetos.
+- **Mover un objeto:** mueve solo el objeto; el importador lleva su choque con él aunque el rectángulo se quede atrás. `npm run map:choques` pone los rectángulos en su lugar y agrega los de los objetos nuevos, sin tocar lo cambiado a mano (`node tools/map-choques.ts --de-cero` los hace todos de nuevo). Tiled tiene que estar guardado antes; después acepta "recargar".
+- **Un objeto recién puesto** usa el choque de su tipo aunque todavía no tenga rectángulo.
+- **Cambiar el choque de un tipo de objeto (todas sus copias):**
+  1. En "Conjunto de Patrones" elige la pestaña `objetos` y el botón "Editar Conjunto de Patrones".
+  2. Elige el objeto y abre el "Editor de Colisiones de Patrón" (botón con un cuadrado y un círculo).
+  3. Mueve, estira, agrega o borra los rectángulos (nombre `choque`). Guarda y corre `npm run map:choques`.
+- Al final siempre: guardar en Tiled y `npm run map:import`.
+- **Mesas** (propiedad `mesa` = true en el tileset): se ordenan por su base, así que tapan las piernas de quien se sienta al lado, y lo que está encima (floreros, platos, comida) se dibuja justo después de la mesa.
+- Un personaje ocupa 8 px a cada lado de sus pies (`FEET_HALF` en `shared/src/world.ts`): un paso tiene que medir 17 px o más de ancho.
+- Si regeneras el tileset, corre después `python tools/mapa/choques_muebles.py assets/mapa` (choques de mesas, vitrina, sofás y paredes de la colina).
 - **Sombras:** ahora cada sombra es un objeto suelto en la capa `sombras`, debajo de todo.
   - Se pueden mover, estirar (cambiar ancho y alto), borrar o copiar.
   - Las nuevas se ponen desde el tileset `sombras` (`objetos/sombras.tsj`, todas las `*-sombra.png`); se colocan por su esquina de arriba a la izquierda.

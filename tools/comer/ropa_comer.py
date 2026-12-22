@@ -13,7 +13,8 @@ from collections import Counter
 from PIL import Image
 
 BASES = {'comer': 'parado', 'sentarse-comer': 'sentarse-3', 'acostarse-comer': 'acostarse-2',
-         'lanzar': 'parado', 'sentarse-lanzar': 'sentarse-3', 'acostarse-lanzar': 'acostarse-2'}
+         'lanzar': 'parado', 'sentarse-lanzar': 'sentarse-3', 'acostarse-lanzar': 'acostarse-2',
+         'saludar': 'parado', 'sentarse-saludar': 'sentarse-3', 'acostarse-saludar': 'acostarse-2'}
 BODY = {(0x64, 0x43, 0x5d): 'o', (0xff, 0xe6, 0xdf): 'b', (0xec, 0xd2, 0xcf): 's', (0xd8, 0xb8, 0xbb): 'd'}
 ARM = {(0, 0, 255): 'A', (0, 0, 128): 'A', (0, 255, 255): 'H'}
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))

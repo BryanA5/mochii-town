@@ -14,8 +14,9 @@ export const isMap = (name: unknown): name is string => typeof name === 'string'
  */
 const EDGE = { side: 6, top: 18, bottom: 2 };
 
-/** Half the width of the feet: a character takes this much room to each side of its x. */
-export const FEET_HALF = 3;
+/** Half the room a character takes to each side of its x: the body's, so it does not cover what is beside it. */
+export const FEET_HALF = 8;
+const FEET = [-FEET_HALF, -FEET_HALF / 2, 0, FEET_HALF / 2, FEET_HALF];
 
 type Rect = [x: number, y: number, w: number, h: number];
 /** A way to another map: stepping on rect puts you on `mapa` at (x, y), looking up or down. */
@@ -40,7 +41,7 @@ function build(name: string) {
     return blocked[Math.floor(py) * w + Math.floor(px)] === 1;
   };
   /** Can a character NOT stand here? Its feet (x - FEET_HALF … x + FEET_HALF, at y) must all be free. */
-  const feetBlocked = (px: number, py: number) => isBlocked(px, py) || isBlocked(px - FEET_HALF, py) || isBlocked(px + FEET_HALF, py);
+  const feetBlocked = (px: number, py: number) => FEET.some((d) => isBlocked(px + d, py));
   /** Are the feet (x, y) on ice? */
   const isOnIce = (px: number, py: number): boolean => {
     const x = Math.floor(px), y = Math.floor(py);

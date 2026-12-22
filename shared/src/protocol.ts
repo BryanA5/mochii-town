@@ -10,6 +10,10 @@ export const STATUSES: readonly Status[] = ['online', 'away', 'busy'];
 /** A special player card (server/rangos.json); none = the basic one. */
 export type Rank = 'supporter' | 'tiktoker';
 
+/** The gestures played once: wave the hand, nod (yes), shake the head (no). */
+export type Gesture = 'saludar' | 'si' | 'no';
+export const GESTURES: readonly Gesture[] = ['saludar', 'si', 'no'];
+
 export interface PlayerState {
   id: string;
   /** The map they are on (map.gen.ts MAPS): only those on the same one see each other. */
@@ -33,6 +37,8 @@ export interface PlayerState {
   ui?: boolean;
   /** Asleep (/zzz): eyes closed and z's over the head, until they move or write something else. */
   sleep?: boolean;
+  /** Crying (an action that stays on until they turn it off). */
+  cry?: boolean;
   /** What the hand holds: a food (its name in assets/sprites/comida/), SNOWBALL, an instrument, or nothing. */
   food?: string | null;
 }
@@ -47,6 +53,8 @@ export interface FriendInfo {
   st: Status;
   /** Last time they were seen connected (ms since 1970). */
   seen: number;
+  /** The map they are on while connected (mapa, cafeteria, cima...). */
+  mapa?: string;
   rank?: Rank;
   /** What you wrote about this friend, and whether they are pinned on top of your list (only you see both). */
   note?: string;
@@ -82,6 +90,10 @@ export type ClientMsg =
   | { t: 'friendSet'; to: string; note?: string; pin?: boolean }
   /** /zzz (on) or woke up (moved, wrote something). */
   | { t: 'sleep'; on: boolean }
+  /** Started or stopped crying. */
+  | { t: 'cry'; on: boolean }
+  /** Waves, nods or shakes the head (once: everyone plays it). */
+  | { t: 'gesture'; g: Gesture }
   /** Picks up the food of object i of your map (the server decides who gets it), or takes its instrument. */
   | { t: 'take'; i: number }
   /** Lets go of whatever the hand holds (food, snowball or instrument): it is gone. */
@@ -125,6 +137,8 @@ export type ServerMsg =
   | { t: 'typing'; id: string; on: boolean; w?: 1 }
   | { t: 'error'; msg: string }
   | { t: 'sleep'; id: string; on: boolean }
+  | { t: 'cry'; id: string; on: boolean }
+  | { t: 'gesture'; id: string; g: Gesture }
   /** Map food i was taken (on: false, hidden for everyone) or came back (on: true). */
   | { t: 'food'; i: number; on: boolean }
   /** What a player holds now (null: nothing). */

@@ -1474,7 +1474,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1194,
-     "x": 1110.0,
+     "x": 1110,
      "y": 421,
      "width": 96,
      "height": 18
@@ -1487,7 +1487,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1195,
-     "x": 1328.0,
+     "x": 1328,
      "y": 553,
      "width": 64,
      "height": 13
@@ -1500,7 +1500,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1197,
-     "x": 1007.0,
+     "x": 1007,
      "y": 441,
      "width": 80,
      "height": 9
@@ -1513,7 +1513,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1198,
-     "x": 653.0,
+     "x": 653,
      "y": 435,
      "width": 112,
      "height": 22
@@ -1526,7 +1526,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1199,
-     "x": 760.0,
+     "x": 760,
      "y": 440,
      "width": 104,
      "height": 20
@@ -1539,7 +1539,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1171,
-     "x": 523.0,
+     "x": 523,
      "y": 471,
      "width": 73,
      "height": 16
@@ -1552,7 +1552,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1200,
-     "x": 602.0,
+     "x": 602,
      "y": 703,
      "width": 32,
      "height": 8
@@ -1565,7 +1565,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1000,
-     "x": 569.0,
+     "x": 569,
      "y": 704,
      "width": 22,
      "height": 8
@@ -1578,7 +1578,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1201,
-     "x": 702.0,
+     "x": 702,
      "y": 653,
      "width": 32,
      "height": 8
@@ -1591,7 +1591,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1000,
-     "x": 669.0,
+     "x": 669,
      "y": 654,
      "width": 22,
      "height": 8
@@ -1604,7 +1604,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1202,
-     "x": 838.0,
+     "x": 838,
      "y": 585,
      "width": 32,
      "height": 8
@@ -1617,7 +1617,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1000,
-     "x": 805.0,
+     "x": 805,
      "y": 586,
      "width": 22,
      "height": 8
@@ -1630,7 +1630,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1203,
-     "x": 1010.0,
+     "x": 1010,
      "y": 499,
      "width": 32,
      "height": 8
@@ -1643,7 +1643,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1000,
-     "x": 977.0,
+     "x": 977,
      "y": 500,
      "width": 22,
      "height": 8
@@ -1656,7 +1656,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1131,
-     "x": 308.0,
+     "x": 308,
      "y": 449,
      "width": 128,
      "height": 34
@@ -1669,7 +1669,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1124,
-     "x": 416.0,
+     "x": 416,
      "y": 397,
      "width": 107,
      "height": 30
@@ -1682,7 +1682,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1127,
-     "x": 493.0,
+     "x": 493,
      "y": 385,
      "width": 110,
      "height": 29
@@ -1695,7 +1695,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1121,
-     "x": 262.0,
+     "x": 262,
      "y": 537,
      "width": 136,
      "height": 38
@@ -1708,7 +1708,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1122,
-     "x": 376.0,
+     "x": 376,
      "y": 504,
      "width": 22,
      "height": 12
@@ -1721,7 +1721,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1023,
-     "x": 848.0,
+     "x": 848,
      "y": 372,
      "width": 108,
      "height": 30
@@ -1734,7 +1734,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1124,
-     "x": 930.0,
+     "x": 930,
      "y": 377,
      "width": 107,
      "height": 30
@@ -1747,7 +1747,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1127,
-     "x": 985.0,
+     "x": 985,
      "y": 389,
      "width": 110,
      "height": 29
@@ -1760,7 +1760,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1161,
-     "x": 258.0,
+     "x": 258,
      "y": 611,
      "width": 83,
      "height": 14
@@ -1773,7 +1773,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1160,
-     "x": 979.0,
+     "x": 979,
      "y": 411,
      "width": 61,
      "height": 12
@@ -1786,7 +1786,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1038,
-     "x": 451.0,
+     "x": 451,
      "y": 451,
      "width": 70,
      "height": 14
@@ -1799,7 +1799,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1037,
-     "x": 833.0,
+     "x": 833,
      "y": 399,
      "width": 54,
      "height": 12
@@ -1812,7 +1812,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1105,
-     "x": 451.0,
+     "x": 451,
      "y": 633,
      "width": 38,
      "height": 10
@@ -1825,7 +1825,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1043,
-     "x": 473.0,
+     "x": 473,
      "y": 548,
      "width": 94,
      "height": 16
@@ -1838,7 +1838,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1169,
-     "x": 427.0,
+     "x": 427,
      "y": 579,
      "width": 50,
      "height": 14
@@ -1851,7 +1851,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1169,
-     "x": 565.0,
+     "x": 565,
      "y": 589,
      "width": 50,
      "height": 14
@@ -1864,7 +1864,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1084,
-     "x": 608.0,
+     "x": 608,
      "y": 456,
      "width": 44,
      "height": 14
@@ -1877,7 +1877,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1084,
-     "x": 936.0,
+     "x": 936,
      "y": 452,
      "width": 44,
      "height": 14
@@ -1890,7 +1890,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1090,
-     "x": 546.0,
+     "x": 546,
      "y": 722,
      "width": 28,
      "height": 10
@@ -1903,7 +1903,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1077,
-     "x": 364.0,
+     "x": 364,
      "y": 650,
      "width": 72,
      "height": 14
@@ -1916,7 +1916,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1114,
-     "x": 629.0,
+     "x": 629,
      "y": 553,
      "width": 21,
      "height": 8
@@ -1929,7 +1929,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1113,
-     "x": 769.0,
+     "x": 769,
      "y": 513,
      "width": 21,
      "height": 8
@@ -1968,7 +1968,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1114,
-     "x": 549.0,
+     "x": 549,
      "y": 683,
      "width": 21,
      "height": 8
@@ -1981,7 +1981,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1112,
-     "x": 315.0,
+     "x": 315,
      "y": 640,
      "width": 50,
      "height": 12
@@ -2007,7 +2007,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1139,
-     "x": 750.0,
+     "x": 750,
      "y": 462,
      "width": 24,
      "height": 10
@@ -2020,7 +2020,7 @@
      "rotation": 0,
      "visible": true,
      "gid": 1000,
-     "x": 1229.0,
+     "x": 1229,
      "y": 464,
      "width": 22,
      "height": 8
@@ -3771,10 +3771,1122 @@
      "value": "Rectangulos (R) = zonas de choque extra"
     }
    ]
+  },
+  {
+   "draworder": "topdown",
+   "id": 10,
+   "name": "choques_objetos",
+   "objects": [
+    {
+     "height": 20,
+     "id": 211,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "arbol-nevado-chico"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "855,376,93,20/1/902,392"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 56
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 93,
+     "x": 855,
+     "y": 376
+    },
+    {
+     "height": 21,
+     "id": 212,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "pino-mediano"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "935,379,96,21/1/984,396"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 58
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 96,
+     "x": 935,
+     "y": 379
+    },
+    {
+     "height": 20,
+     "id": 213,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "pino-nevado-chico"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "500,388,95,20/1/548,404"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 50
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 95,
+     "x": 500,
+     "y": 388
+    },
+    {
+     "height": 20,
+     "id": 214,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "pino-nevado-chico"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "992,392,95,20/1/1040,408"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 60
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 95,
+     "x": 992,
+     "y": 392
+    },
+    {
+     "height": 26,
+     "id": 215,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "arbusto-nevado-chico"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "842,386,36,26/1/860,408"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 68
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 36,
+     "x": 842,
+     "y": 386
+    },
+    {
+     "height": 21,
+     "id": 216,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "pino-mediano"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "421,399,96,21/1/470,416"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 48
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 96,
+     "x": 421,
+     "y": 399
+    },
+    {
+     "height": 23,
+     "id": 217,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "roca-nevada-chica"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "985,401,49,23/1/1010,420"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 64
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 49,
+     "x": 985,
+     "y": 401
+    },
+    {
+     "height": 16,
+     "id": 218,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "telesilla-cima"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "1133,420,34,16/1/1150,432"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 4
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 34,
+     "x": 1133,
+     "y": 420
+    },
+    {
+     "height": 11,
+     "id": 219,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "letrero-pueblo"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "1008,439,68,11/1/1042,446"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 8
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 68,
+     "x": 1008,
+     "y": 439
+    },
+    {
+     "height": 30,
+     "id": 220,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "caseta-trineos"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "656,426,88,30/1/700,452"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 10
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 88,
+     "x": 656,
+     "y": 426
+    },
+    {
+     "height": 26,
+     "id": 221,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "trineos-apilados"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "762,436,88,26/1/806,458"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 12
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 88,
+     "x": 762,
+     "y": 436
+    },
+    {
+     "height": 33,
+     "id": 222,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "arbusto-nevado"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "460,433,52,33/1/486,462"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 66
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 52,
+     "x": 460,
+     "y": 433
+    },
+    {
+     "height": 22,
+     "id": 223,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "farol"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "952,444,25,22/1/958,462"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 81
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 25,
+     "x": 952,
+     "y": 444
+    },
+    {
+     "height": 22,
+     "id": 224,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "farol"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "624,448,25,22/1/630,466"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 79
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 25,
+     "x": 624,
+     "y": 448
+    },
+    {
+     "height": 23,
+     "id": 225,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "pino-nevado"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "314,451,115,23/1/372,470"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 46
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 115,
+     "x": 314,
+     "y": 451
+    },
+    {
+     "height": 10,
+     "id": 226,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "regalo-1"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "631.5,464,17,10/1/640,470"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 99
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 631.5,
+     "y": 464
+    },
+    {
+     "height": 12,
+     "id": 227,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "poste-caramelo"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "754,462,12,12/1/762,470"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 101
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 754,
+     "y": 462
+    },
+    {
+     "height": 13,
+     "id": 228,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "antorcha"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "1233,461,14,13/1/1240,470"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 103
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 1233,
+     "y": 461
+    },
+    {
+     "height": 28,
+     "id": 229,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "trineo"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "529,460,62,28/1/560,484"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 14
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 62,
+     "x": 529,
+     "y": 460
+    },
+    {
+     "height": 10,
+     "id": 230,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "cartel-carrera-4"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "1013,498,18,10/1/1022,504"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 37
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 1013,
+     "y": 498
+    },
+    {
+     "height": 13,
+     "id": 231,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "antorcha"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "981,497,14,13/1/988,506"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 39
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 981,
+     "y": 497
+    },
+    {
+     "height": 19,
+     "id": 232,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "pino-chico"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "382,505,74,19/1/420,520"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 54
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 74,
+     "x": 382,
+     "y": 505
+    },
+    {
+     "height": 13,
+     "id": 233,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "telesilla-poste"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "1340,551,24,13/1/1352,560"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 6
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 24,
+     "x": 1340,
+     "y": 551
+    },
+    {
+     "height": 25,
+     "id": 234,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "pino-alto"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "265,539,128,25/1/330,560"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 52
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 128,
+     "x": 265,
+     "y": 539
+    },
+    {
+     "height": 22,
+     "id": 235,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "banca"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "480,516,80,22/1/520,560"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 72
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 80,
+     "x": 480,
+     "y": 516
+    },
+    {
+     "height": 10,
+     "id": 236,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "cartel-carrera-3"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "841,584,18,10/1/850,590"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 29
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 841,
+     "y": 584
+    },
+    {
+     "height": 23,
+     "id": 237,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "tocon"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "438,571,28,23/1/452,590"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 75
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 438,
+     "y": 571
+    },
+    {
+     "height": 13,
+     "id": 238,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "antorcha"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "809,583,14,13/1/816,592"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 31
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 809,
+     "y": 583
+    },
+    {
+     "height": 23,
+     "id": 239,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "tocon"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "576,581,28,23/1/590,600"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 77
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 576,
+     "y": 581
+    },
+    {
+     "height": 20,
+     "id": 240,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "fogata"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "504,590,32,20/1/520,606"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 74
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 32,
+     "x": 504,
+     "y": 590
+    },
+    {
+     "height": 31,
+     "id": 241,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "roca-nevada"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "265,595,67,31/1/300,622"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 62
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 67,
+     "x": 265,
+     "y": 595
+    },
+    {
+     "height": 16,
+     "id": 242,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "muneco-nieve"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "459,628,22,16/1/470,640"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 70
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 459,
+     "y": 628
+    },
+    {
+     "height": 28,
+     "id": 243,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "piedras-nevadas"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "321,626,38,28/1/340,650"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 97
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 38,
+     "x": 321,
+     "y": 626
+    },
+    {
+     "height": 10,
+     "id": 244,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "cartel-carrera-2"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "705,652,18,10/1/714,658"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 22
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 705,
+     "y": 652
+    },
+    {
+     "height": 13,
+     "id": 245,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "antorcha"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "673,651,14,13/1/680,660"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 24
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 673,
+     "y": 651
+    },
+    {
+     "height": 18,
+     "id": 246,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "farol-doble"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "392,646,16,18/1/400,660"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 85
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 392,
+     "y": 646
+    },
+    {
+     "height": 10,
+     "id": 247,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "cartel-carrera-1"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "605,702,18,10/1/614,708"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 16
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 605,
+     "y": 702
+    },
+    {
+     "height": 13,
+     "id": 248,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "antorcha"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "573,701,14,13/1/580,710"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 18
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 573,
+     "y": 701
+    },
+    {
+     "height": 15,
+     "id": 249,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "farolito"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "551,719,18,15/1/560,730"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 83
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 551,
+     "y": 719
+    }
+   ],
+   "opacity": 0.8,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "color": "#ff2a2a",
+   "properties": [
+    {
+     "name": "hechos",
+     "type": "string",
+     "value": "4,6,8,10,12,14,16,18,22,24,29,31,37,39,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,75,77,79,81,83,85,97,99,101,103"
+    }
+   ]
   }
  ],
- "nextlayerid": 10,
- "nextobjectid": 172,
+ "nextlayerid": 11,
+ "nextobjectid": 250,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -1196,7 +1196,7 @@
      "type": "",
      "visible": true,
      "width": 35,
-     "x": 552,
+     "x": 546,
      "y": 660
     },
     {
@@ -1235,7 +1235,7 @@
      "type": "",
      "visible": true,
      "width": 35,
-     "x": 682,
+     "x": 676,
      "y": 660
     },
     {
@@ -1274,7 +1274,7 @@
      "type": "",
      "visible": true,
      "width": 35,
-     "x": 812,
+     "x": 806,
      "y": 660
     },
     {
@@ -2613,7 +2613,7 @@
      "type": "",
      "visible": true,
      "width": 34,
-     "x": 568,
+     "x": 562,
      "y": 668
     },
     {
@@ -2665,7 +2665,7 @@
      "type": "",
      "visible": true,
      "width": 34,
-     "x": 698,
+     "x": 692,
      "y": 668
     },
     {
@@ -2717,7 +2717,7 @@
      "type": "",
      "visible": true,
      "width": 34,
-     "x": 828,
+     "x": 822,
      "y": 668
     },
     {
@@ -3736,10 +3736,1738 @@
    "visible": true,
    "x": 0,
    "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 7,
+   "name": "choques_objetos",
+   "objects": [
+    {
+     "height": 32,
+     "id": 298,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "sofa-rojo"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "160.5,330.75,100,32/1/210.5,388.75"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 28
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 100,
+     "x": 160.5,
+     "y": 330.75
+    },
+    {
+     "height": 100,
+     "id": 299,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "sofa-rojo-lado"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "95.5,458,14,100/1/120,560"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 29
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 95.5,
+     "y": 458
+    },
+    {
+     "height": 56,
+     "id": 300,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-redonda"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "184,393.5,64,56/1/216,445.5"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 30
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 64,
+     "x": 184,
+     "y": 393.5
+    },
+    {
+     "height": 12,
+     "id": 301,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "planta-maceta"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "104.5,392,22,12/1/116,400"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 33
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 104.5,
+     "y": 392
+    },
+    {
+     "height": 12,
+     "id": 302,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "flor-pascua"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "304,384,16,12/1/312,392"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 34
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 304,
+     "y": 384
+    },
+    {
+     "height": 60,
+     "id": 303,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mostrador"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "412,376,176,60/1/500,436"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 35
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 176,
+     "x": 412,
+     "y": 376
+    },
+    {
+     "height": 66,
+     "id": 304,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "vitrina-pasteles"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "579.33,370,108,66/1/633.33,436"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 36
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 108,
+     "x": 579.33,
+     "y": 370
+    },
+    {
+     "height": 55,
+     "id": 305,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-redonda-mantel"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "347,509,66,55/1/380,560"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 45
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 66,
+     "x": 347,
+     "y": 509
+    },
+    {
+     "height": 55,
+     "id": 306,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-redonda-mantel"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "526,502.5,66,55/1/559,553.5"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 47
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 66,
+     "x": 526,
+     "y": 502.5
+    },
+    {
+     "height": 55,
+     "id": 307,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-redonda-mantel"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "704,469,66,55/1/737,520"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 49
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 66,
+     "x": 704,
+     "y": 469
+    },
+    {
+     "height": 86,
+     "id": 308,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "545,582,8,86/3/562,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 55
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 545,
+     "y": 582
+    },
+    {
+     "height": 8,
+     "id": 309,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "553,582,26,8/3/562,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 55
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 553,
+     "y": 582
+    },
+    {
+     "height": 10,
+     "id": 310,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "553,658,26,10/3/562,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 55
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 553,
+     "y": 658
+    },
+    {
+     "height": 66,
+     "id": 311,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-ovalada"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "588,602,48,66/1/612,664"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 56
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 588,
+     "y": 602
+    },
+    {
+     "height": 86,
+     "id": 312,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "665,582,8,86/3/656,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 57
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 665,
+     "y": 582
+    },
+    {
+     "height": 8,
+     "id": 313,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "639,582,26,8/3/656,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 57
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 639,
+     "y": 582
+    },
+    {
+     "height": 10,
+     "id": 314,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "639,658,26,10/3/656,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 57
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 639,
+     "y": 658
+    },
+    {
+     "height": 86,
+     "id": 315,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "675,582,8,86/3/692,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 59
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 675,
+     "y": 582
+    },
+    {
+     "height": 8,
+     "id": 316,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "683,582,26,8/3/692,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 59
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 683,
+     "y": 582
+    },
+    {
+     "height": 10,
+     "id": 317,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "683,658,26,10/3/692,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 59
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 683,
+     "y": 658
+    },
+    {
+     "height": 66,
+     "id": 318,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-ovalada"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "718,602,48,66/1/742,664"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 60
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 718,
+     "y": 602
+    },
+    {
+     "height": 86,
+     "id": 319,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "795,582,8,86/3/786,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 61
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 795,
+     "y": 582
+    },
+    {
+     "height": 8,
+     "id": 320,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "769,582,26,8/3/786,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 61
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 769,
+     "y": 582
+    },
+    {
+     "height": 10,
+     "id": 321,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "769,658,26,10/3/786,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 61
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 769,
+     "y": 658
+    },
+    {
+     "height": 86,
+     "id": 322,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "805,582,8,86/3/822,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 63
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 805,
+     "y": 582
+    },
+    {
+     "height": 8,
+     "id": 323,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "813,582,26,8/3/822,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 63
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 813,
+     "y": 582
+    },
+    {
+     "height": 10,
+     "id": 324,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-der"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "813,658,26,10/3/822,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 63
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 813,
+     "y": 658
+    },
+    {
+     "height": 66,
+     "id": 325,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-ovalada"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "848,602,48,66/1/872,664"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 64
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 848,
+     "y": 602
+    },
+    {
+     "height": 86,
+     "id": 326,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "925,582,8,86/3/916,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 65
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 925,
+     "y": 582
+    },
+    {
+     "height": 8,
+     "id": 327,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "899,582,26,8/3/916,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 65
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 899,
+     "y": 582
+    },
+    {
+     "height": 10,
+     "id": 328,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "reservado-izq"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "899,658,26,10/3/916,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 65
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 899,
+     "y": 658
+    },
+    {
+     "height": 56,
+     "id": 329,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-redonda"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "198,588,64,56/1/230,640"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 72
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 64,
+     "x": 198,
+     "y": 588
+    },
+    {
+     "height": 10,
+     "id": 330,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "rama-blanca"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "107.5,662,8,10/1/112,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 74
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 107.5,
+     "y": 662
+    },
+    {
+     "height": 12,
+     "id": 331,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "arbolito-navidad"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "374,656,12,12/1/380,664"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 75
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 374,
+     "y": 656
+    },
+    {
+     "height": 10,
+     "id": 332,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "regalo-1"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "391.5,662,17,10/1/400,668"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 76
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 391.5,
+     "y": 662
+    },
+    {
+     "height": 10,
+     "id": 333,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "regalo-2-b"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "344.5,664,23,10/1/356,670"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 77
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 23,
+     "x": 344.5,
+     "y": 664
+    },
+    {
+     "height": 12,
+     "id": 334,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "arbolito-navidad"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "899,392,12,12/1/905,400"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 78
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 899,
+     "y": 392
+    },
+    {
+     "height": 31,
+     "id": 335,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "encimera"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "546.33,86.67,60,31/1/576.33,117.67"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 83
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 60,
+     "x": 546.33,
+     "y": 86.67
+    },
+    {
+     "height": 36,
+     "id": 336,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "fregadero"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "608.33,81.33,62,36/1/639.33,117.33"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 84
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 62,
+     "x": 608.33,
+     "y": 81.33
+    },
+    {
+     "height": 56,
+     "id": 337,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "cocina-hornillas"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "672,63.33,56,56/1/700,119.33"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 85
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 56,
+     "x": 672,
+     "y": 63.33
+    },
+    {
+     "height": 56,
+     "id": 338,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "horno-piedra"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "844,84,75,56/1/881.5,136"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 86
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 75,
+     "x": 844,
+     "y": 84
+    },
+    {
+     "height": 14,
+     "id": 339,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "lena"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "801,101.5,27,14/1/814.5,111.5"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 87
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 27,
+     "x": 801,
+     "y": 101.5
+    },
+    {
+     "height": 45,
+     "id": 340,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-cocina"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "612,199,156,45/1/690,244"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 88
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 156,
+     "x": 612,
+     "y": 199
+    },
+    {
+     "height": 14,
+     "id": 341,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "saco-harina"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "556.5,236,19,14/1/566,246"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 96
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19,
+     "x": 556.5,
+     "y": 236
+    },
+    {
+     "height": 14,
+     "id": 342,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "barril"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "887,240,22,14/1/898,250"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 97
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 887,
+     "y": 240
+    },
+    {
+     "height": 10,
+     "id": 343,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "banquito"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "783,230,14,10/1/790,236"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 98
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 783,
+     "y": 230
+    },
+    {
+     "height": 55,
+     "id": 344,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-redonda-mantel"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "828.5,408.5,66,55/1/861.5,459.5"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 105
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 66,
+     "x": 828.5,
+     "y": 408.5
+    },
+    {
+     "height": 55,
+     "id": 345,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "mesa-redonda-mantel"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "833.5,494.5,66,55/1/866.5,545.5"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 121
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 66,
+     "x": 833.5,
+     "y": 494.5
+    },
+    {
+     "height": 12,
+     "id": 346,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "arbolito-navidad"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "364,366.5,12,12/1/370,374.5"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 125
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 364,
+     "y": 366.5
+    },
+    {
+     "height": 10,
+     "id": 347,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "regalo-1"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "381.5,372.5,17,10/1/390,378.5"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 126
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 381.5,
+     "y": 372.5
+    },
+    {
+     "height": 10,
+     "id": 348,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "regalo-2-b"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "334.5,374.5,23,10/1/346,380.5"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 127
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 23,
+     "x": 334.5,
+     "y": 374.5
+    },
+    {
+     "height": 10,
+     "id": 349,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "taburete-barra"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "434,466,12,10/1/440,472"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 206
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 434,
+     "y": 466
+    },
+    {
+     "height": 10,
+     "id": 350,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "taburete-barra"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "494,466,12,10/1/500,472"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 208
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 494,
+     "y": 466
+    },
+    {
+     "height": 10,
+     "id": 351,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "taburete-barra"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "554,466,12,10/1/560,472"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 210
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 554,
+     "y": 466
+    },
+    {
+     "height": 30,
+     "id": 352,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "chimenea"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "712,336,72,30/1/749,362"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 212
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 72,
+     "x": 712,
+     "y": 336
+    },
+    {
+     "height": 9,
+     "id": 353,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "lampara-pie"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "270.5,381,10,9/1/276,386"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 215
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 10,
+     "x": 270.5,
+     "y": 381
+    },
+    {
+     "height": 10,
+     "id": 354,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "letrero-pie"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "511.5,658,21,10/1/522,664"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 225
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 511.5,
+     "y": 658
+    },
+    {
+     "height": 10,
+     "id": 355,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "perchero"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "434.5,658,11,10/1/440,664"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 227
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 11,
+     "x": 434.5,
+     "y": 658
+    },
+    {
+     "height": 18,
+     "id": 356,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "nevera"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "842,240,32,18/1/858,254"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 231
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 32,
+     "x": 842,
+     "y": 240
+    },
+    {
+     "height": 14,
+     "id": 357,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "caja-manzanas"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "807,244,30,14/1/822,254"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 233
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 30,
+     "x": 807,
+     "y": 244
+    },
+    {
+     "height": 12,
+     "id": 358,
+     "name": "",
+     "properties": [
+      {
+       "name": "de",
+       "type": "string",
+       "value": "sacos-cafe"
+      },
+      {
+       "name": "hecho",
+       "type": "string",
+       "value": "588.5,246,27,12/1/602,254"
+      },
+      {
+       "name": "objeto",
+       "type": "int",
+       "value": 235
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 27,
+     "x": 588.5,
+     "y": 246
+    }
+   ],
+   "opacity": 0.8,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "color": "#ff2a2a",
+   "properties": [
+    {
+     "name": "hechos",
+     "type": "string",
+     "value": "28,29,30,33,34,35,36,45,47,49,55,56,57,59,60,61,63,64,65,72,74,75,76,77,78,83,84,85,86,87,88,96,97,98,105,121,125,126,127,206,208,210,212,215,225,227,231,233,235"
+    }
+   ]
   }
  ],
- "nextlayerid": 7,
- "nextobjectid": 237,
+ "nextlayerid": 8,
+ "nextobjectid": 359,
  "orientation": "orthogonal",
  "properties": [
   {

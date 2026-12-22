@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { groupChoques, readChoques } from './choques-lib.ts';
 
 const ROOT = fileURLToPath(new URL('../assets/mapa/', import.meta.url));
 const OUT = fileURLToPath(new URL('../shared/src/map.gen.ts', import.meta.url));
@@ -123,6 +124,32 @@ const kinds = Array.from({ length: gs.tilecount }, (_, id) => String(props(tileI
 interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number, number?, number?]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string; instrument?: string }
 /** How far below an object's base point its collision reaches (see the "choque" rectangles below). */
 const FRONT = 4;
+/**
+ * Layer "choques_objetos" (npm run map:choques): every object's collision, to see and change it on the map. A rectangle
+ * left as it was made says nothing new (the tileset's counts); one moved, resized, added or deleted by hand changes only
+ * that object.
+ */
+const byHand = new Map<number, [number, number, number, number][]>();
+{
+  const where = new Map<number, [number, number]>();
+  for (const L of tmj.layers as TmjLayer[]) if (L.type === 'objectgroup') for (const o of L.objects ?? []) if (o.gid) where.set(o.id!, [o.x, o.y]);
+  for (const L of tmj.layers as TmjLayer[]) {
+    if (L.type !== 'objectgroup' || L.name !== 'choques_objetos') continue;
+    const by = groupChoques(L.objects ?? []);
+    // made once and no longer there: deleted by hand, that object does not block
+    for (const id of String(props((L as TmjObject & TmjLayer).properties).hechos ?? '').split(',').filter(Boolean).map(Number)) if (!by.has(id) && where.has(id)) byHand.set(id, []);
+    for (const [id, list] of by) {
+      const at = where.get(id);
+      if (!at) continue; // its object was deleted
+      const r = readChoques(list, at);
+      if (r.edited) byHand.set(id, r.rects);
+    }
+    // one drawn there by hand, of no object: an extra blocked area
+    for (const o of L.objects ?? []) if (!o.gid && !o.polyline && o.width && o.height && !props(o.properties).objeto) blocks.push([Math.round(o.x), Math.round(o.y), Math.round(o.width), Math.round(o.height)]);
+  }
+}
+/** Tables and counters (tile property "mesa"): what stands on them is drawn over them, whatever covers their base. */
+const tables: { rect: [number, number, number, number]; y: number }[] = [];
 const objects: ObjOut[] = [];
 let spawn: [number, number] | null = null;
 /** Layer "telesilla": the chairlift's cable (polyline: the wheel, the posts' heads, where it leaves the map; "altos": px of each point over the ground). */
@@ -148,6 +175,7 @@ const shadowLayer = (tmj.layers as TmjLayer[]).some((l) => l.type === 'objectgro
 for (const L of tmj.layers as TmjLayer[]) {
   if (L.type !== 'objectgroup') continue;
   // Layer "choques": rectangles drawn in Tiled are extra blocked areas (besides each object's own "choque").
+  if (L.name === 'choques_objetos') continue;
   if (L.name === 'choques') {
     for (const o of L.objects ?? []) {
       if (o.gid || o.polyline || o.point || o.visible === false || !o.width || !o.height) continue;
@@ -258,7 +286,10 @@ for (const L of tmj.layers as TmjLayer[]) {
     // behind the object, through it.
     const rects = (t.objectgroup?.objects ?? []).filter((c) => c.width > 0 && c.height > 0)
       .map((c) => (scaled ? [o.x + (c.x - iw / 2) * sx, o.y + (c.y - ih) * sy, c.width * sx, c.height * sy] : [x0 + c.x, y0 + c.y, c.width, c.height]) as [number, number, number, number]);
-    if (rects.length && !out.flat) {
+    if (tp.mesa && !out.flat) tables.push({ rect: [x0, y0, iw * sx, ih * sy], y: out.sortY ?? o.y });
+    const mine = byHand.get(o.id!);
+    if (mine) rects.splice(0, rects.length, ...mine);
+    else if (rects.length && !out.flat) {
       const bottom = Math.max(...rects.map((r) => r[1] + r[3]));
       for (const r of rects) if (r[1] + r[3] >= bottom - 0.5) r[3] = Math.max(r[3], (out.sortY ?? o.y) + FRONT - r[1]);
     }
@@ -266,6 +297,12 @@ for (const L of tmj.layers as TmjLayer[]) {
     if (L.name === 'decoracion_suelo' && !out.flat) warn(`${out.name} está en decoracion_suelo pero su capa no es "suelo".`);
     objects.push(out);
   }
+}
+// what is on a table: its base is on the tabletop, above the table's own base line; it goes right after the table
+for (const o of objects) {
+  if (o.flat || tables.some((t) => t.y === o.y && t.rect[0] === o.x0)) continue;
+  const t = tables.find(({ rect: [x, y, w], y: line }) => o.x >= x && o.x <= x + w && o.y >= y - 6 && o.y < line - 2);
+  if (t) o.sortY = t.y + 0.1 + (o.y - t.rect[1]) / 1000;
 }
 // the nearest loose shadow of the same image, if it is close to the food (moved or resized by hand is fine)
 for (const [out, file, x, y] of foodShadows) {

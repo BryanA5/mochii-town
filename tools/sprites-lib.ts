@@ -82,6 +82,10 @@ export const FIXED_POSES: [file: string, pose: string, base?: string][] = [
   ['piano-1', 'piano1', 'stand'], ['piano-2', 'piano2', 'stand'],
   ['sentarse-piano-1', 'sitPiano1', 'sit'], ['sentarse-piano-2', 'sitPiano2', 'sit'],
   ['acostarse-piano-1', 'liePiano1', 'lie'], ['acostarse-piano-2', 'liePiano2', 'lie'],
+  // saludar con la mano (1 junto a la cabeza, 2 ladeada hacia afuera): tools/comer/saludar.py
+  ['saludar-1', 'wave1', 'stand'], ['saludar-2', 'wave2', 'stand'],
+  ['sentarse-saludar-1', 'sitWave1', 'sit'], ['sentarse-saludar-2', 'sitWave2', 'sit'],
+  ['acostarse-saludar-1', 'lieWave1', 'lie'], ['acostarse-saludar-2', 'lieWave2', 'lie'],
   // en el trineo de la carrera (tools/trineos/pose.py): acostarse-2 con las piernas en la diagonal de la pista
   ['acostarse-trineo', 'lieSled', 'lie'],
 ];

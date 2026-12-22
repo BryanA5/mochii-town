@@ -108,7 +108,9 @@ POSES = [('parado', 'stand'), ('sentarse-1', 'sitA'), ('sentarse-2', 'sitB'), ('
          ('sentarse-comer-2', 'sitEat2'), ('acostarse-comer-1', 'lieEat1'), ('acostarse-comer-2', 'lieEat2'),
          ('patinar-1', 'skate1'), ('patinar-2', 'skate2'), ('lanzar-1', 'throw1'), ('lanzar-2', 'throw2'),
          ('sentarse-lanzar-1', 'sitThrow1'), ('sentarse-lanzar-2', 'sitThrow2'),
-         ('acostarse-lanzar-1', 'lieThrow1'), ('acostarse-lanzar-2', 'lieThrow2')]
+         ('acostarse-lanzar-1', 'lieThrow1'), ('acostarse-lanzar-2', 'lieThrow2'),
+         ('saludar-1', 'wave1'), ('saludar-2', 'wave2'), ('sentarse-saludar-1', 'sitWave1'), ('sentarse-saludar-2', 'sitWave2'),
+         ('acostarse-saludar-1', 'lieWave1'), ('acostarse-saludar-2', 'lieWave2')]
 
 
 def manos():

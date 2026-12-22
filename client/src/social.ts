@@ -48,6 +48,8 @@ export function statusMark(st: Status) {
   return null;
 }
 const ST_TEXT: Record<Status, string> = { online: 'Online', away: 'Away', busy: 'Busy' };
+/** Where a friend is, in the list (over their status). */
+const PLACE: Record<string, string> = { mapa: 'Mapa principal', cafeteria: 'Cafetería', cima: 'Montaña' };
 
 /** A face in a circle (the friends list, requests, the player card). */
 const faceCircle = (app: Appearance, cls = '') => h('span.fface' + cls, {}, faceIcon(app));
@@ -287,7 +289,9 @@ export function socialUI(api: SocialApi) {
       h('div.fmid', {},
         h('div.fline', {}, h('span.fname', {}, f.name), f.note ? noteIcon(f.note) : null),
         h('span.fsub', {}, on ? '' : `Desde ${ago(f.seen, api.now())}`)),
-      h('span.fst.' + (on ? f.st : 'offline'), {}, on ? ST_TEXT[f.st] : 'Offline'),
+      h('div.fright', {},
+        on && f.mapa ? h('span.fwhere', {}, PLACE[f.mapa] ?? f.mapa) : null,
+        h('span.fst.' + (on ? f.st : 'offline'), {}, on ? ST_TEXT[f.st] : 'Offline')),
     );
     rowOf.set(f.fid, row);
     return row;

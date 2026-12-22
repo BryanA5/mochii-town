@@ -61,6 +61,8 @@ export class Mountain {
   get busy() { return !!this.ride || this.myPlace() > 0 || !!this.race; }
   /** The race covers the screen: the world does not need drawing. */
   get racing() { return !!this.race; }
+  /** The question "join the race?" is on screen. */
+  get asking() { return this.prompt.n > 0; }
   private myPlace() { const id = this.o.me().id; return Number(Object.keys(this.q).find((n) => this.q[Number(n)].includes(id)) ?? 0); }
 
   /** A door under your feet: true if it is the lift's (you sit on the chair first; goThrough comes later). */

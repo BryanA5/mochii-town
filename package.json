@@ -17,7 +17,8 @@
     "sprites": "node tools/preview-sprites.ts 6",
     "sprites:import": "node tools/sprites-import.ts",
     "sprites:export": "node tools/sprites-export.ts",
-    "map:import": "node tools/map-import.ts"
+    "map:import": "node tools/map-import.ts",
+    "map:choques": "node tools/map-choques.ts"
   },
   "devDependencies": {
     "concurrently": "^9.0.0",

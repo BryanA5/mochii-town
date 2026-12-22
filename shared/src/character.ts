@@ -352,7 +352,13 @@ export function sanitizeExpression(raw: unknown): Expression | null {
 /** The face a character shows: its own, with an expression (and a blink) on top. */
 /** noShadow: without the ground shadow (skating: the body is lifted, the shadow is drawn apart).
  * item: the instrument in the hands (only drawn in its playing poses). */
-export interface FaceOverride { eyes?: number; eyesL?: number; brows?: number; mouth?: number; look?: number; lookL?: number; noShadow?: boolean; item?: string }
+export interface FaceOverride { eyes?: number; eyesL?: number; brows?: number; mouth?: number; look?: number; lookL?: number; noShadow?: boolean; item?: string;
+  /** The head moved (px, on screen as drawn) and the face moved on it a little more: nodding, shaking the head. */
+  head?: [dx: number, dy: number, faceX: number, faceY: number];
+  /** Crying: the frame of the tears (0 .. TEAR_FRAMES - 1). */
+  tears?: number }
+/** Frames of the tears' loop. */
+export const TEAR_FRAMES = 6;
 export function expressionFace(e: Expression | null): FaceOverride {
   if (!e) return {};
   const f: FaceOverride = {};
@@ -535,7 +541,7 @@ const NECK_X = (() => {
   return xs.length ? Math.round((xs[0] + xs[xs.length - 1]) / 2) + bm.ox - hx : Math.floor(HW / 2);
 })();
 
-function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number) {
+function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number, headX = 0, headY = 0) {
   const { bm } = pose;
   /** The first row under the head holds the chin's lower outline: it turns with the head. */
   const chinRow = pose.hy + HH;
@@ -545,8 +551,10 @@ function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number) {
       if (ch === '.') continue;
       const [t, g, z0] = CODE[bm.tags[y][x]];
       const z = pose.mode !== 'stand' && (g === 'legL' || g === 'legR' || t === 'hips') ? SEATED_Z.legs : z0;
-      const fy = bm.oy + y;
-      const fx = t === 'head' || fy === chinRow ? pose.hx + hm(bm.ox + x - pose.hx) : bm.ox + x;
+      // (headX, headY: the head is not where the bitmap has it)
+      const ofHead = t === 'head' || bm.oy + y === chinRow - headY;
+      const fy = bm.oy + y + (ofHead ? headY : 0);
+      const fx = ofHead ? pose.hx + hm(bm.ox + x + headX - pose.hx) : bm.ox + x;
       const i = b.set(fx, fy, { z, g, t, fo: ch === 'o', sh: SH[ch] ?? 0 });
       if (i < 0) continue;
       b.bm[i] = 1;
@@ -774,7 +782,7 @@ function tinyPupil(side: number, dir: number, white: [number, number][]): [numbe
   return white.reduce((best, q) => (d(q) < d(best) ? q : best));
 }
 
-function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: Appearance, hm: (x: number) => number, gaze: number, skinLine: RGB) {
+function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: Appearance, hm: (x: number) => number, gaze: number, skinLine: RGB, tears?: number) {
   const skin = hexToRgb(app.skin);
   const brow = hexToRgb(app.brows.c);
   const E = app.eyes;
@@ -874,6 +882,45 @@ function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: 
     if (i >= 0 && b.g[i] === headG) { const c = under(i)[0]; put(i, [c[0] * 0.718, c[1] * 0.67, c[2] * 0.726]); }
   }
   layer(MOUTH_LAYERS[app.mouth.id - 1]);
+  if (tears !== undefined) stampTears(tears);
+
+  /** Tears: a wet line running down from each eye, and a drop that grows at its end and falls. */
+  function stampTears(frame: number) {
+    const rows = [0, 1].map((side) => {
+      const eye = EYE_LAYERS[eyeIds[side]] ?? EYE_LAYERS[0], xs: number[] = [], ys: number[] = [];
+      eye.rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
+        const k = eye.pal[parseInt(ch, 36)];
+        if (ch !== '.' && sideOf(eye.x + rx) === side && k !== 'shade' && k !== 'skin') { xs.push(eye.x + rx); ys.push(eye.y + ry); }
+      }));
+      const box = side ? EYE_BOX_R : EYE_BOX_L;
+      return xs.length ? { x: Math.round((Math.min(...xs) + Math.max(...xs)) / 2), y: Math.max(...ys) } : { x: centerX(box, 1), y: box.y + box.h - 1 };
+    });
+    const y0 = Math.max(rows[0].y, rows[1].y) + 1;
+    const [water, light, deep] = [[126, 200, 245], [226, 246, 255], [70, 146, 214]] as RGB[];
+    for (const side of [0, 1]) {
+      // towards the outside of the face: the mouth stays clear
+      const x = rows[side].x + (side ? 1 : -1);
+      let end = y0;
+      for (let y = y0; y <= HH; y++) {
+        const i = at(x, y);
+        if (i < 0 || b.g[i] !== headG) break;
+        end = y;
+        // the light runs down the line
+        const k = (((y - y0 - frame) % 3) + 3) % 3;
+        if (free(i)) put(i, k === 0 ? light : water);
+        const j = at(x + 1, y);
+        if (j >= 0 && b.g[j] === headG && free(j)) put(j, k === 1 ? light : y > y0 + 1 ? deep : water);
+      }
+      // the drop, each side at its own time
+      const f = (frame + side * 3) % TEAR_FRAMES, d = end + 1 + f * 2;
+      const drop: [number, number, RGB][] = f === 0 ? [[0, 0, water], [1, 0, water]]
+        : [[0, -1, water], [0, 0, light], [1, 0, water], [-1, 0, deep], [0, 1, deep], [1, 1, deep]];
+      for (const [dx, dy, c] of drop) {
+        const i = b.at(hx + hm(x) + dx, hy + d + dy);
+        if (i >= 0 && rowOf(i) < ANCHOR_Y && (b.g[i] < 0 || b.z[i] <= 8.6)) put(i, c);
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -904,11 +951,13 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   }
   if (face.brows !== undefined) app.brows.id = idIn(face.brows, BROW_STYLES.length);
   if (face.mouth !== undefined) app.mouth.id = idIn(face.mouth, MOUTH_STYLES.length);
-  const pose = getPose(POSE_BITMAPS[poseName] ? poseName : 'stand');
+  const still = getPose(POSE_BITMAPS[poseName] ? poseName : 'stand');
+  const [headX, headY, faceX, faceY] = face.head ?? [0, 0, 0, 0];
+  const pose = headX || headY ? { ...still, hx: still.hx + headX, hy: still.hy + headY } : still;
   /** Head-local column -> head-local column (mirrored around the neck when the head is turned). */
   const hm = headFlip ? (lx: number) => 2 * NECK_X - lx : (lx: number) => lx;
   let b = new Buf();
-  buildBody(b, pose, hm);
+  buildBody(b, pose, hm, headX, headY);
   if (noBody) b = new Buf();
   const lie = pose.mode === 'lie';
 
@@ -1122,7 +1171,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
       out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = 255;
     }
 
-  stampFace(out, b, hx, hy, app, hm, gaze, skinLine);
+  stampFace(out, b, hx + faceX, hy + faceY, app, hm, gaze, skinLine, face.tears);
   if (full) return { width: FULL_W, height: FULL_H, ox: PAD_X, oy: PAD_TOP, data: out };
   const cut = new Uint8ClampedArray(FRAME_W * FRAME_H * 4);
   for (let y = 0; y < FRAME_H; y++) cut.set(out.subarray(pxAt(0, y) * 4, pxAt(FRAME_W, y) * 4), y * FRAME_W * 4);

@@ -13,7 +13,7 @@ export function getFrame(app: Appearance, pose: PoseName, headFlip = false, gaze
   let m = cache.get(app);
   if (!m) cache.set(app, (m = new Map()));
   // every field separated: "walk1" + gaze 2 must not read as "walk12" with the eyes centered
-  const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}${face.noShadow ? '/ns' : ''}${face.item ? '/' + face.item : ''}${full ? '/full' : ''}`;
+  const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}${face.noShadow ? '/ns' : ''}${face.item ? '/' + face.item : ''}${face.head ? '/h' + face.head : ''}${face.tears !== undefined ? '/t' + face.tears : ''}${full ? '/full' : ''}`;
   let cv = m.get(key);
   if (!cv) {
     const fr = renderCharacter(app, pose, headFlip, gaze, face, false, full);

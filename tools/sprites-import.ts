@@ -183,7 +183,9 @@ function label(rows: G, hx: number, hy: number, neck: number, prev: Old | undefi
   };
   const tags: G = rows.map((r) => r.map(() => '.'));
   // the pose's own head (everything above its neck) gives way to parado's head
-  for (let y = 0; y < neck; y++) for (let x = 0; x < FRAME; x++) rows[y][x] = '.';
+  // (a hand raised beside it stays: the part map says it is one)
+  const raised = (y: number, x: number) => ['L', 'R', 'HL', 'HR'].includes(parts?.get(y + ',' + x) ?? '');
+  for (let y = 0; y < neck; y++) for (let x = 0; x < FRAME; x++) if (!raised(y, x)) rows[y][x] = '.';
   // the head template replaces the head (faces are stamped by the game)
   for (let ly = 0; ly < HH; ly++)
     for (let lx = 0; lx < HW; lx++)
@@ -726,6 +728,11 @@ const legsBody = (p: Out): PoseBody => {
   p.tags.forEach((r, y) => r.forEach((t, x) => { if (t !== '.' && t !== 'h') parts.set(y + ',' + x, LEG_PART[t] ?? 'X'); }));
   return { rows: p.raw.map((r) => r.map((c) => (c === '.' ? '.' : c === 'o' ? 'o' : 'b')).join('')), parts, seated: false };
 };
+/** Waving only moves an arm: from the waist down, a pose without its own PNG wears the base pose's. */
+const LEGS_FROM: Record<string, string> = {
+  'saludar-1': 'parado', 'saludar-2': 'parado', 'sentarse-saludar-1': 'sentarse-3', 'sentarse-saludar-2': 'sentarse-3',
+  'acostarse-saludar-1': 'acostarse-2', 'acostarse-saludar-2': 'acostarse-2',
+};
 function garments(root: URL, what: string, bodyOf: (p: Out) => PoseBody | null, collar = true) {
   return (existsSync(root) ? readdirSync(root) : [])
     .filter((d) => /^\d+-/.test(d) && statSync(new URL(d + '/', root)).isDirectory())
@@ -749,6 +756,7 @@ function garments(root: URL, what: string, bodyOf: (p: Out) => PoseBody | null, 
       for (const [file, pose] of POSE_FILES) {
         let px: Pixels;
         if (files.includes(file + '.png')) px = readArt(new URL(file + '.png', dir));
+        else if (!collar && files.includes(LEGS_FROM[file] + '.png')) px = readArt(new URL(LEGS_FROM[file] + '.png', dir));
         else {
           const pb = bodyOf(poseOf(pose));
           if (!standBody || !pb) { shifted.push(file); continue; }
