@@ -89,6 +89,9 @@ export interface SocialApi {
   /** Your volume for a player's instrument (0..1), and setting it. */
   noteVol: (p: PlayerState) => number;
   setNoteVol: (p: PlayerState, v: number) => void;
+  /** The address of a drawing, and seeing it big. */
+  picture: (id: string) => string;
+  seePicture: (id: string, titulo: string) => void;
 }
 
 export function socialUI(api: SocialApi) {
@@ -396,6 +399,21 @@ export function socialUI(api: SocialApi) {
         h('button.nno', { onclick: () => { api.send({ t: 'giftAnswer', from, ok: false }); dropGift(from); } }, 'Rechazar')),
     );
   }
+  /** Drawings offered to you, until answered or gone (the server says so). */
+  const presents = new Map<string, Extract<ServerMsg, { t: 'regaloPide' }>>();
+  function presentRow(g: Extract<ServerMsg, { t: 'regaloPide' }>) {
+    const p = api.player(g.from), reply = (ok: boolean) => () => api.send({ t: 'regaloResp', id: g.id, ok });
+    return h('div.nrow.ngift', {},
+      p ? faceCircle(p.appearance) : h('span.fface', {}),
+      h('div.nmid', {}, h('b', {}, g.name), h('span', {}, `te quiere regalar el dibujo «${g.titulo}»`)),
+      h('img.npic', { src: api.picture(g.id), alt: 'Ver el dibujo', title: 'Verlo en grande', onclick: () => api.seePicture(g.id, g.titulo) }),
+      h('div.nbtns', {}, h('button.nyes', { onclick: reply(true) }, 'Aceptar'), h('button.nno', { onclick: reply(false) }, 'Rechazar')));
+  }
+  function onPresent(m: Extract<ServerMsg, { t: 'regaloPide' | 'regaloFin' }>) {
+    if (m.t === 'regaloPide') { presents.set(m.id, m); markFresh('p:' + m.id); api.log(`${m.name} te quiere regalar el dibujo «${m.titulo}».`); }
+    else presents.delete(m.id);
+    changed();
+  }
   function noteRow(n: { id: number; text: string }) {
     return h('div.nrow.nnote', {},
       h('div.nmid', {}, h('span', {}, n.text)),
@@ -412,6 +430,7 @@ export function socialUI(api: SocialApi) {
   function rowsOf(wantFresh: boolean): HTMLElement[] {
     const rows: HTMLElement[] = [];
     for (const [from, g] of gifts) if (fresh.has('g:' + from) === wantFresh) rows.push(giftRow(from, g));
+    for (const [id, g] of presents) if (fresh.has('p:' + id) === wantFresh) rows.push(presentRow(g));
     for (const n of notes) if (fresh.has('n:' + n.id) === wantFresh) rows.push(noteRow(n));
     for (const r of data.requests) if (fresh.has('r:' + r.fid) === wantFresh) rows.push(reqRow(r));
     return rows;
@@ -486,7 +505,7 @@ export function socialUI(api: SocialApi) {
 
   return {
     card, fpanel, badge, toasts,
-    select, renderCard, renderRequests, setData, onGift, onGone, onWelcome, toggleFriends, notify, pin,
+    select, renderCard, renderRequests, setData, onGift, onGone, onWelcome, toggleFriends, notify, pin, onPresent,
     /** The player whose card is shown. */
     get selected() { return shownId; },
     stop() { document.removeEventListener('pointerdown', onOutside, true); clearInterval(agoTimer); tip.remove(); },

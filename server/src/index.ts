@@ -113,6 +113,7 @@ function syncPair(a: Client, b: Client, by?: Client) {
   for (const [me, other] of [[a, b], [b, a]]) {
     if (now) {
       if (offers.get(me)?.to === other) endOffer(me, 'failed');
+      bags.dropPresents(me, other);
       me.cut.add(other.p!.id);
       send(me, { t: 'remove', id: other.p!.id, ...(me === by && { hid: 1 as const }) });
     } else {
@@ -298,6 +299,7 @@ function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
     // offers of objects don't cross doors
     endOffer(c, 'failed');
     for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
+    bags.dropPresents(c);
     broadcast({ t: 'remove', id: p.id, far: 1 }, c);
     const at = worldOf(door.mapa).freeSpotNear(door.x, door.y);
     p.mapa = door.mapa; p.x = at.x; p.y = at.y; p.pinta = 0;
@@ -585,7 +587,7 @@ wss.on('connection', (ws) => {
     let m: ClientMsg;
     try { m = JSON.parse(String(raw)); } catch { return; }
     if (m.t === 'hello') void onHello(c, m);
-    else if (m.t === 'bolsa' || m.t === 'pinta' || m.t === 'poner' || m.t === 'recoger' || m.t === 'regalar') bags.onMessage(c, m);
+    else if (m.t === 'bolsa' || m.t === 'pinta' || m.t === 'poner' || m.t === 'recoger' || m.t === 'regalar' || m.t === 'regaloCancelar' || m.t === 'regaloResp' || m.t === 'votar') bags.onMessage(c, m);
     else if (m.t === 'getSocial') { if (c.userId) sendSocial(c.userId); }
     else if (m.t === 'snowball') onSnowball(c);
     else if (m.t === 'throw') onThrow(c, m);

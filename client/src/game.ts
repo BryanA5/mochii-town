@@ -1,5 +1,6 @@
 import { ask, h, toast } from './dom.ts';
 import { checkForUpdate, holdUpdates } from './update.ts';
+import { VoteFx, playVote } from './votos.ts';
 import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf } from './sprites.ts';
 import { expressionBar } from './expressions.ts';
 import { gestureFace, gestureNow, startGesture, type Action, type Gesturing } from './gestos.ts';
@@ -313,6 +314,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     now: () => Date.now() + clockOffset,
     noteVol: (p) => playerVolume(p.fid ?? p.id),
     setNoteVol: (p, v) => setPlayerVolume(p.fid ?? p.id, v),
+    picture: (id) => pictureUrl(id),
+    seePicture: (id, t) => void showSheet(gameEl(), pictureUrl(id), t, 'regalo para ti'),
   });
   const keys = new Set<string>();
 
@@ -629,6 +632,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     h('button.btn.ghost', { onclick: () => { stopPlacing(); toast('El dibujo sigue en tu mochila', 2000); } }, 'Cancelar')));
   /** One drawing in the world at a time: with another one there, asks first (the old one leaves when the new one is up). */
   function askPlacing(d: { id: string; t: string }) {
+    if (busyGiving()) return;
     if (!bag.hasPlaced()) { startPlacing(d); return; }
     ask('Ya existe un dibujo tuyo en el mundo. ¿Quieres retirarlo y colocar uno nuevo?', () => startPlacing(d), () => toast('El dibujo sigue en tu mochila', 2000));
   }
@@ -643,19 +647,24 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** Giving a drawing: the next player you press is who gets it. */
   let giving: { id: string; t: string } | null = null;
   const giveHint = h('span', {});
-  const giveBar = h('div.placebar.givebar.hidden', {}, h('b', {}, 'Selecciona al jugador'), giveHint, h('div', {}, h('button.btn.ghost', { onclick: () => stopGiving() }, 'Cancelar')));
+  const giveTitle = h('b', {});
+  const giveCancel = h('button.btn.ghost', { onclick: () => { if (offering) send({ t: 'regaloCancelar' }); else stopGiving(); } });
+  const giveBar = h('div.placebar.givebar.hidden', {}, giveTitle, giveHint, h('div', {}, giveCancel));
+  /** Offered, waiting for the answer (the bar stays, to take it back). */
+  let offering = false;
+  const busyGiving = () => { if (offering) toast('Espera la respuesta o cancela el envío de tu dibujo', 2500); return offering; };
+  function giveSay(title: string, hint: string, cancel: string) { giveTitle.textContent = title; giveHint.textContent = hint; giveCancel.textContent = cancel; giveBar.classList.remove('hidden'); }
   function startGiving(d: { id: string; t: string }) {
-    if (table || travel || mountain.busy) return;
+    if (table || travel || mountain.busy || busyGiving()) return;
     stopPlacing(); social.select(null);
     giving = d;
-    giveHint.textContent = `Toca a quien quieras regalarle «${d.t}»`;
-    giveBar.classList.remove('hidden');
+    giveSay('Selecciona al jugador', `Toca a quien quieras regalarle «${d.t}»`, 'Cancelar');
   }
-  function stopGiving() { giving = null; giveBar.classList.add('hidden'); }
+  function stopGiving() { giving = null; if (!offering) giveBar.classList.add('hidden'); }
   function giveTo(who: string | null) {
     const d = giving, p = who ? others.get(who) : null;
     if (!d || !who || !p) return;
-    ask(`¿Quieres regalar tu dibujo «${d.t}» al jugador ${p.name}?`, () => { send({ t: 'regalar', id: d.id, to: who }); stopGiving(); });
+    ask(`¿Quieres regalar tu dibujo «${d.t}» al jugador ${p.name}?`, () => { send({ t: 'regalar', id: d.id, to: who }); giving = null; offering = true; giveSay('Esperando respuesta…', `${p.name} tiene que aceptar tu dibujo «${d.t}»`, 'Cancelar envío'); });
   }
   /** Something standing would cover it there (a tree, a house, a rock in front). */
   function covered(x: number, y: number) {
@@ -694,7 +703,16 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     return easels.filter((e) => onEasel(wx, wy, e.x, e.y)).sort((a, b) => b.y - a.y)[0] ?? null;
   }
   const gameEl = () => root.querySelector('.game') as HTMLElement;
-  const seeEasel = (e: Easel) => showSheet(gameEl(), pictureUrl(e.dib), e.t, e.due);
+  /** The drawing of an easel being looked at: its counts follow the votes. */
+  let seen: { id: string; sheet: ReturnType<typeof showSheet> } | null = null;
+  const voteFx = new VoteFx();
+  function seeEasel(e: Easel) {
+    const onVote = e.mio ? null : (v: Easel['yo'] | null) => {
+      if (!easels.some((x) => x.id === e.id)) { toast('Ese dibujo ya no está en el mapa', 2000); return; }
+      send({ t: 'votar', id: e.id, v: v ?? null });
+    };
+    seen = { id: e.id, sheet: showSheet(gameEl(), pictureUrl(e.dib), e.t, e.due, { n: e.n, mine: e.yo, onVote }) };
+  }
   /** Clicking an easel: its drawing big; on yours, Ver or Recoger. */
   function openEasel(e: Easel) {
     if (!e.mio) { seeEasel(e); return; }
@@ -1070,6 +1088,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     stopPlacing(); stopGiving(); easelMenu.classList.add('hidden');
     doorReady = false;
     doorLook = travel && travel.mapa === m.mapa ? [0, travel.look === 'up' ? -100 : 100] : null;
+    voteFx.clear();
     snowFx = new SnowFx(); crumbs = new CrumbFx(); smoke = new SmokeFx();
     hoverId = null;
     setPlayers(m.players, m.gone);
@@ -1089,12 +1108,20 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       else if (m.que === 'regalo') { const say = `${m.de} te regaló el dibujo «${m.titulo}». Está en tu mochila.`; social.notify(say); toast(say, 4000); }
       return;
     }
-    if (m.t === 'regalado') { toast(m.msg, 3500); return; }
+    if (m.t === 'regalado') { offering = false; stopGiving(); toast(m.msg, 3500); return; }
+    if (m.t === 'regaloPide' || m.t === 'regaloFin') { social.onPresent(m); return; }
+    if (m.t === 'voto') {
+      const e = easels.find((x) => x.id === m.id);
+      if (e) { voteFx.add(e.x, e.y, m.v); playVote(m.v, m.yo ? 0.8 : 0.45 * volumeAt(Math.hypot(e.x - self.x, e.y - self.y))); }
+      return;
+    }
     if (m.t === 'reinicio') { showRestart(m.ms); return; }
     if (m.t === 'llave') { httpKey = m.llave; bag.setGuest(m.guest); return; }
     if (m.t === 'pinta') { const p = others.get(m.id); if (p) { p.pinta = m.on; p.cara = m.cara; p.hoja = m.hoja; if (m.on) p.animator.face = m.cara; } return; }
     if (m.t === 'caballetes') {
       easels = m.list;
+      const e = seen && easels.find((x) => x.id === seen!.id);
+      if (e) seen!.sheet.votes(e.n, e.yo);
       if (menuEasel && !easels.some((e) => e.id === menuEasel!.id)) { menuEasel = null; easelMenu.classList.add('hidden'); }
       return;
     }
@@ -1899,6 +1926,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       d.draw();
       if (stx && d.front?.length) stx.redraw(ctx, d.front, d.box!, cam.x, cam.y, scale);
     }
+    voteFx.draw(ctx, toScreen, scale, now);
     // the easel in your hands: over everything, green or red
     if (placing) { const [sx, sy] = toScreen(placing.x, placing.y); drawGhost(ctx, sx, sy, scale, placing.giro, { url: pictureUrl(placing.id) }, placing.ok, now); }
     // the falling snow, over the whole world (before the night's lightmap: dark, except near a light)

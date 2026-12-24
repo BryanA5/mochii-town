@@ -19,7 +19,7 @@ export interface TableApi {
   openBag: () => void;
 }
 
-type Tool = 'lapiz' | 'goma' | 'balde' | 'regla' | 'gotero' | 'espejo' | 'mover' | 'sello';
+type Tool = 'lapiz' | 'goma' | 'balde' | 'regla' | 'gotero' | 'espejo' | 'mover' | 'sello' | 'mano';
 type Ctx = CanvasRenderingContext2D;
 type Rect = [x0: number, y0: number, x1: number, y1: number];
 interface Layer { n: string; ve: boolean; cv: HTMLCanvasElement; c: Ctx }
@@ -39,6 +39,10 @@ const I: Record<string, string> = {
   espejo: '<path d="M10 4v16H2.500zM14 4v16h7.500z"/><path d="M12 2.500v19" stroke="currentColor" stroke-width="1.400" stroke-dasharray="2.500 2"/>',
   mover: '<path d="M12 1.500 8.500 5.500h2.300v5.300H5.500V8.500L1.500 12l4 3.500v-2.300h5.300v5.300H8.500l3.500 4 3.500-4h-2.300v-5.300h5.300v2.300l4-3.500-4-3.500v2.300h-5.300V5.500h2.300z"/>',
   sello: '<path d="M12 2.500a4 4 0 0 0-3.600 5.700c.8 1.700 1.100 2.900.9 4.300H5a2 2 0 0 0-2 2V17h18v-2.500a2 2 0 0 0-2-2h-4.300c-.2-1.400.1-2.600.9-4.300A4 4 0 0 0 12 2.500zM4 19h16v2.500H4z"/>',
+  mano: '<path d="M8.200 21.500 3.300 14.400a1.500 1.500 0 0 1 2.400-1.800L8 15V5.200a1.400 1.400 0 0 1 2.800 0V11h.7V3.400a1.400 1.400 0 0 1 2.800 0V11h.7V4.800a1.400 1.400 0 0 1 2.800 0V12h.7V7.800a1.300 1.300 0 0 1 2.600 0V15c0 4-2.300 6.500-6 6.500z"/>',
+  giraizq: '<path d="M8.500 1.500v4h4.200a8 8 0 1 1-8 8h3a5 5 0 1 0 5-5H8.500v4L2.500 7z"/>',
+  girader: '<path d="M15.500 1.500v4h-4.200a8 8 0 1 0 8 8h-3a5 5 0 1 1-5-5h4.200v4L21.500 7z"/>',
+  menos: '<path d="M4 10.500h16v3H4z"/>',
   centro: '<path d="M3 3h7L7.500 5.500l3 3-2 2-3-3L3 10zM21 3v7l-2.500-2.500-3 3-2-2 3-3L14 3zM3 21v-7l2.500 2.500 3-3 2 2-3 3L10 21zM21 21h-7l2.500-2.500-3-3 2-2 3 3L21 14z"/>',
   basura: '<path d="M8 2.500h8l1 2h4v2.500H3V4.500h4zM4.500 8.500h15L18.300 21.500H5.700zM9 11v8M12 11v8M15 11v8" /><path d="M9 11v8M12 11v8M15 11v8" stroke="var(--dh, #222)" stroke-width="1.400" stroke-linecap="round"/>',
   atras: '<path d="M9 4 3 9.500 9 15v-3.500h5a4 4 0 0 1 0 8H7V22h7a6.500 6.500 0 0 0 0-13H9z"/>',
@@ -269,6 +273,7 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
     tool = t;
     for (const [k, b] of toolBtn) b.classList.toggle('on', k === t);
     paper.dataset.t = t;
+    el.classList.toggle('conmano', t === 'mano');
   }
   function mirror() {
     const l = layers[cur];
@@ -369,24 +374,38 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
     c.save(); c.globalAlpha = pref.opac; c.translate(x, y); c.scale(r, r); c.fillStyle = pref.color; c.fill(STAMPS[stamp][1], 'evenodd'); c.restore();
   }
 
-  // ---------------- the pointer over the sheet (two fingers: zoom and move)
+  // ---------------- the pointer over the sheet (two fingers, or the hand: zoom, move and turn)
+  const ZMIN = 0.3, ZMAX = 8, TURN_MIN = 0.14;
+  /** turn: the sheet's angle (radians). */
+  let turn = 0;
+  const spin = (x: number, y: number, a: number): [number, number] => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  /** An angle between -180° and 180°; and one that stays straight when it almost is. */
+  const half = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const straight = (a: number) => { const q = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); return half(Math.abs(a - q) < 0.06 ? q : a); };
+  function resetView() { zoom = 1; panX = panY = turn = 0; placePaper(); }
   let zoom = 1, panX = 0, panY = 0, side = 600, shift = false;
   const fingers = new Map<number, [number, number]>();
-  let pinch: { d: number; x: number; y: number; z: number; px: number; py: number } | null = null;
-  let grabbing: { x: number; y: number; px: number; py: number } | null = null;
-  const toSheet = (e: { clientX: number; clientY: number }): [number, number] => { const r = paper.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * S, ((e.clientY - r.top) / r.height) * S]; };
+  let pinch: { d: number; a: number; x: number; y: number; z: number; px: number; py: number; r: number; turns: boolean } | null = null;
+  /** The hand (or the space key): moves the sheet; with a0 (the right button, or Shift) turns it. */
+  let grabbing: { x: number; y: number; px: number; py: number; a0?: number; r: number } | null = null;
+  const middle = (): [number, number] => { const f = frameEl.getBoundingClientRect(); return [f.left + f.width / 2, f.top + f.height / 2]; };
+  const toSheet = (e: { clientX: number; clientY: number }): [number, number] => { const [ox, oy] = middle(), [x, y] = spin(e.clientX - ox - panX, e.clientY - oy - panY, -turn), k = S / (side * zoom); return [x * k + S / 2, y * k + S / 2]; };
   function setZoom(z: number, cx?: number, cy?: number) {
     const f = frameEl.getBoundingClientRect(), x = (cx ?? f.left + f.width / 2) - f.left - f.width / 2, y = (cy ?? f.top + f.height / 2) - f.top - f.height / 2;
-    z = clamp(z, 1, 8);
+    z = clamp(z, ZMIN, ZMAX);
+    // coming back out to 100%: the whole sheet, in its place
+    if (!turn && zoom > 1 && z < 1.04) { if (z > 0.9 || zoom > 1.04) return resetView(); }
     panX = x - ((x - panX) * z) / zoom; panY = y - ((y - panY) * z) / zoom;
     zoom = z; placePaper();
   }
   function placePaper() {
-    const m = (side * (zoom - 1)) / 2;
+    // a part of it always stays in sight
+    const m = (side * zoom * (Math.abs(Math.cos(turn)) + Math.abs(Math.sin(turn)))) / 2 + side * 0.25;
     panX = clamp(panX, -m, m); panY = clamp(panY, -m, m);
-    paper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-    zoomLabel.textContent = `Zoom ${Math.round(zoom * 100)}%`;
-    zoomLabel.classList.toggle('cerca', zoom > 1);
+    paper.style.transform = `translate(${panX}px, ${panY}px) rotate(${turn}rad) scale(${zoom})`;
+    const deg = Math.round((turn * 180) / Math.PI);
+    zoomLabel.textContent = `Zoom ${Math.round(zoom * 100)}%${deg ? ` · ${deg}°` : ''}`;
+    zoomLabel.classList.toggle('cerca', zoom !== 1 || !!deg);
   }
   function down(e: PointerEvent) {
     if (hidden || closed) return;
@@ -401,12 +420,19 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
         if (drag && performance.now() - dragAt > 350 && drag.moved) return; // a second finger that touched by accident
         cancel();
         const [a, b] = [...fingers.values()];
-        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: zoom, px: panX, py: panY };
+        grabbing = null;
+        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, a: Math.atan2(b[1] - a[1], b[0] - a[0]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: zoom, px: panX, py: panY, r: turn, turns: false };
         return;
       }
       if (fingers.size > 2) return;
     }
-    if (e.button === 1 || (e.button === 0 && spaceDown)) { grabbing = { x: e.clientX, y: e.clientY, px: panX, py: panY }; return; }
+    const hand = tool === 'mano' || spaceDown;
+    if (e.button === 1 || (hand && (e.button === 0 || e.button === 2))) {
+      const [ox, oy] = middle(), turns = e.button === 2 || (e.button === 0 && e.shiftKey);
+      grabbing = { x: e.clientX, y: e.clientY, px: panX, py: panY, r: turn, ...(turns && { a0: Math.atan2(e.clientY - oy - panY, e.clientX - ox - panX) }) };
+      paper.classList.add('agarra');
+      return;
+    }
     if (e.button || drag) return;
     const [x, y] = toSheet(e);
     if (tool === 'balde') return fill(x, y);
@@ -428,14 +454,25 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
   function move(e: PointerEvent) {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && fingers.size >= 2) {
-      const [a, b] = [...fingers.values()], f = frameEl.getBoundingClientRect(), ox = f.left + f.width / 2, oy = f.top + f.height / 2;
-      const z = clamp((pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1])) / pinch.d, 1, 8), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const [a, b] = [...fingers.values()], [ox, oy] = middle();
+      const z = clamp((pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1])) / pinch.d, ZMIN, ZMAX), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      // it turns with the fingers, once they really turn (a plain zoom stays straight)
+      const angle = Math.atan2(b[1] - a[1], b[0] - a[0]), da = half(angle - pinch.a);
+      if (!pinch.turns && Math.abs(da) > TURN_MIN) { pinch.turns = true; pinch.a += Math.sign(da) * TURN_MIN; }
+      if (pinch.turns) turn = straight(pinch.r + half(angle - pinch.a));
+      // the point between the fingers stays between them
+      const [qx, qy] = spin(pinch.x - ox - pinch.px, pinch.y - oy - pinch.py, turn - pinch.r);
       zoom = z;
-      panX = mx - ox - ((pinch.x - ox - pinch.px) * z) / pinch.z; panY = my - oy - ((pinch.y - oy - pinch.py) * z) / pinch.z;
+      panX = mx - ox - (qx * z) / pinch.z; panY = my - oy - (qy * z) / pinch.z;
       placePaper();
       return;
     }
-    if (grabbing) { panX = grabbing.px + e.clientX - grabbing.x; panY = grabbing.py + e.clientY - grabbing.y; placePaper(); return; }
+    if (grabbing) {
+      if (grabbing.a0 !== undefined) { const [ox, oy] = middle(); turn = straight(grabbing.r + Math.atan2(e.clientY - oy - panY, e.clientX - ox - panX) - grabbing.a0); }
+      else { panX = grabbing.px + e.clientX - grabbing.x; panY = grabbing.py + e.clientY - grabbing.y; }
+      placePaper();
+      return;
+    }
     showCursor(e);
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
@@ -465,7 +502,7 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
   function up(e: PointerEvent) {
     fingers.delete(e.pointerId);
     if (pinch) { if (!fingers.size) pinch = null; return; }
-    if (grabbing) { grabbing = null; return; }
+    if (grabbing) { grabbing = null; paper.classList.remove('agarra'); return; }
     if (!drag || e.pointerId !== drag.id) return;
     if (e.type === 'pointercancel') return cancel();
     const d = drag, l = layers[cur];
@@ -685,13 +722,18 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
   let open = true;
   const foldBtn = h('button.dfold', { onclick: () => { open = !open; layout(); } });
   /** On a small screen: the color button of the tools opens the panel. */
-  const openBtn = h('button.dtool.dopen', { title: 'Colores, pinceles y capas', onclick: () => { open = !open; layout(); } }, h('i', {}), h('span', {}, 'Panel'));
+  const openBtn = h('button.dtool.dopen', { title: 'Colores, pinceles y capas', onclick: () => { open = !open; layout(); } }, h('span', {}, 'Panel'));
 
   // ---------------- the bar of tools
-  const TOOLS: [Tool, string][] = [['lapiz', 'Pincel'], ['goma', 'Borrador'], ['balde', 'Rellenar'], ['regla', 'Líneas y formas'], ['gotero', 'Tomar un color'], ['espejo', 'Voltear la capa'], ['mover', 'Mover la capa'], ['sello', 'Sellos']];
+  const TOOLS: [Tool, string][] = [['lapiz', 'Pincel'], ['goma', 'Borrador'], ['balde', 'Rellenar'], ['regla', 'Líneas y formas'], ['gotero', 'Tomar un color'], ['espejo', 'Voltear la capa'], ['mover', 'Mover la capa'], ['sello', 'Sellos'], ['mano', 'Mano: mover, girar y alejar la hoja']];
   const toolBtn = new Map<Tool, HTMLElement>(TOOLS.map(([t, name], i) => [t, h('button.dtool.dt-' + t, { title: `${name} (${i + 1})`, onclick: () => setTool(t) }, svg(t), h('b', {}, String(i + 1)))]));
-  const centerBtn = h('button.dtool.dcentro', { title: 'Centrar la hoja (zoom 100%)', onclick: () => { zoom = 1; panX = panY = 0; placePaper(); } }, svg('centro'));
+  const centerBtn = h('button.dtool.dcentro', { title: 'Centrar la hoja (derecha y al 100%)', onclick: resetView }, svg('centro'));
   const bar = h('div.dbar', {}, openBtn, centerBtn, ...toolBtn.values());
+  /** With the hand: turning and zooming with buttons too. */
+  const turnBy = (deg: number) => { const a = (deg * Math.PI) / 180; [panX, panY] = spin(panX, panY, a); turn = straight(turn + a); placePaper(); };
+  const hb = (ic: string, title: string, fn: () => void) => h('button', { title, 'aria-label': title, onclick: fn }, svg(ic));
+  const handBar = h('div.dmano', {}, h('div', {}, hb('giraizq', 'Girar a la izquierda', () => turnBy(-15)), hb('girader', 'Girar a la derecha', () => turnBy(15)), hb('menos', 'Alejar', () => setZoom(zoom / 1.25)), hb('mas', 'Acercar', () => setZoom(zoom * 1.25))),
+    h('span', {}, 'Arrastra: mover · Clic derecho o Shift: girar · Rueda: zoom'));
   let tips: HTMLElement | null = null;
   const closeTips = () => { tips?.remove(); tips = null; };
   /** The choices of the ruler (shapes) and of the stamps, over their button. */
@@ -725,10 +767,13 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
   frameEl.onpointerleave = () => cursor.classList.add('hidden');
   frameEl.addEventListener('wheel', (ev) => { const e = ev as WheelEvent; if (hidden) return; e.preventDefault(); setZoom(zoom * Math.pow(1.0016, -e.deltaY), e.clientX, e.clientY); }, { passive: false });
   const tl = h('div.dtl', {}, clearBtn, undoBtn, redoBtn), tm = h('div.dtm', {}, hideBtn), tr = h('div.dtr', {}, draftBtn, okBtn, exitBtn);
-  const el = h('div.dib', {}, h('div.dback', { onclick: () => { if (small_ && open) { open = false; layout(); } } }), h('div.dholder', {}, frameEl), panel, foldBtn, bar, tl, zoomLabel, tr, tm);
+  const el = h('div.dib', {}, h('div.dback', { onclick: () => { if (small_ && open) { open = false; layout(); } } }), h('div.dholder', {}, frameEl), handBar, panel, foldBtn, bar, tl, zoomLabel, tr, tm);
 
   // ---------------- where everything goes: the chat's column (left) stays free, also its bar
   let small_ = false;
+  const chatEl = host.querySelector('.chatpanel');
+  const chatSeen = new MutationObserver(() => { if (small_ && !drag) layout(); });
+  if (chatEl) chatSeen.observe(chatEl, { attributes: true, attributeFilter: ['class'] });
   function layout() {
     const W = innerWidth, H = innerHeight, wasSmall = small_;
     const phone = W < 820 || H < 520, wide = W > H;
@@ -738,7 +783,7 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
     bar.classList.toggle('lado', phone && wide);
     foldBtn.textContent = open ? '◀' : '▶';
     foldBtn.title = open ? 'Contraer las herramientas' : 'Mostrar las herramientas';
-    let x: number, y: number, chat: [x: number, w: number, bottom: number, h: number], log = 0;
+    let x: number, y: number, topY = 0, chat: [x: number, w: number, bottom: number, h: number], log = 0;
     if (!phone) {
       const left = 58 + (open ? 282 : 22), top = 62, bottom = 82;
       side = Math.floor(Math.min(W - left - 14, H - top - bottom));
@@ -755,13 +800,17 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
       chat = [52, Math.min(430, W - 52 - right - 6), 6, H - top - 60];
     } else {
       side = Math.floor(Math.min(W - 12, H - 52 - 100 - 100));
-      x = (W - side) / 2; y = 52;
+      // everything in the middle of the screen (above the chat's buttons); with the chat's log open, up, to leave it room
+      const used = 52 + side + 104, free = H - used;
+      topY = chatEl && !chatEl.classList.contains('hidden') ? 0 : Math.max(0, Math.floor(Math.min(free / 2, free - 92)));
+      x = (W - side) / 2; y = 52 + topY;
       // the log goes under the tools; on a short phone, where it doesn't fit, over the sheet: never over the tools
       const room = H - (y + side + 110) - 62;
       chat = [52, W - 58, 6, room >= 130 ? Math.min(room, 330) : Math.min(side - 20, 240)];
       if (room < 130) log = H - y - side + 6;
     }
     const st = el.style;
+    st.setProperty('--ty', `${topY}px`);
     st.setProperty('--hx', `${x}px`); st.setProperty('--hy', `${y}px`); st.setProperty('--hs', `${side}px`);
     st.setProperty('--baja', `${H - y - (phone ? 30 : 34)}px`);
     host.style.setProperty('--chx', `${chat[0]}`); host.style.setProperty('--chw', `${chat[1]}`); host.style.setProperty('--chb', `${chat[2]}`); host.style.setProperty('--chh', `${chat[3]}`); host.style.setProperty('--chl', `${log || chat[2] + 52}`);
@@ -778,7 +827,7 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
     host.classList.toggle('mirando', on);
     hideBtn.replaceChildren(svg(on ? 'sube' : 'baja'), h('span', {}, on ? 'Seguir dibujando' : 'Ocultar hoja'));
     hideBtn.title = on ? 'Sube la hoja' : 'Baja la hoja para ver el juego';
-    zoom = 1; panX = panY = 0; placePaper();
+    resetView();
     state();
   }
 
@@ -848,6 +897,7 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
     if (closed) return;
     closed = true;
     cancelAnimationFrame(raf); clearTimeout(checkTimer); clearTimeout(rescueTimer);
+    chatSeen.disconnect();
     host.removeEventListener('click', onChat, true);
     removeEventListener('resize', layout); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true);
     host.classList.remove('dibujando', 'mirando');
@@ -867,7 +917,7 @@ export async function openTable(host: HTMLElement, api: TableApi, from?: { capas
       if (k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); } else if (k === 'y') { e.preventDefault(); redo(); }
       return;
     }
-    if (/^[1-8]$/.test(k)) setTool(TOOLS[Number(k) - 1][0]);
+    if (/^[1-9]$/.test(k)) setTool(TOOLS[Number(k) - 1][0]);
     else if (k === '[') setSize(pref.size - (pref.size > 20 ? 4 : 1));
     else if (k === ']') setSize(pref.size + (pref.size >= 20 ? 4 : 1));
   };

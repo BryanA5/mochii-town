@@ -5,11 +5,18 @@
 import type { World } from './world.ts';
 
 export const BAG_SLOTS = 20;
+/** What others think of a drawing they see on the map: one vote each. */
+export const VOTES = ['like', 'dislike', 'corazon'] as const;
+export type Vote = (typeof VOTES)[number];
+/** How many of each, in the order of VOTES. */
+export type Tally = [like: number, dislike: number, corazon: number];
+/** A drawing offered to someone waits this long for the answer. */
+export const PRESENT_MS = 60_000;
 /** What a slot of the backpack has: a food or an instrument, a finished drawing, or a draft. */
 export type Slot =
   | { k: 'cosa'; n: string }
-  /** puesto: it is on the map now, on an easel (its slot waits for it). a: who drew it, when it was a present. */
-  | { k: 'dibujo'; id: string; t: string; puesto?: 1; a?: string }
+  /** puesto: it is on the map now, on an easel (its slot waits for it). a: who drew it, when it was a present. n: its votes. */
+  | { k: 'dibujo'; id: string; t: string; puesto?: 1; a?: string; n?: Tally }
   | { k: 'borrador'; id: string; t: string }
   | null;
 
@@ -32,6 +39,8 @@ export interface Easel {
   x: number; y: number;
   /** Mirrored. */
   giro?: 1;
+  /** Its votes, and yours. */
+  n: Tally; yo?: Vote;
 }
 
 /** Drawing now: 1 with the sheet up (they don't see the game), 2 with the sheet hidden. */
@@ -62,8 +71,12 @@ export type BagClientMsg =
   | { t: 'pinta'; on: Painting; cara: 1 | -1; hoja: boolean }
   /** Puts a finished drawing of the backpack on the map. One at a time: cambiar takes back the one already there. */
   | { t: 'poner'; id: string; x: number; y: number; giro: boolean; cambiar?: true }
-  /** Gives a finished drawing (id) to player `to`. */
+  /** Offers a finished drawing (id) to player `to` (one at a time); takes the offer back; answers one. */
   | { t: 'regalar'; id: string; to: string }
+  | { t: 'regaloCancelar' }
+  | { t: 'regaloResp'; id: string; ok: boolean }
+  /** Votes for the drawing on easel id (null: takes the vote away). */
+  | { t: 'votar'; id: string; v: Vote | null }
   /** Takes your easel back. */
   | { t: 'recoger'; id: string };
 
@@ -77,5 +90,10 @@ export type BagServerMsg =
   | { t: 'caballetes'; list: Easel[] }
   /** Yours is up now (or could not be). */
   | { t: 'puesto'; ok: boolean; msg?: string }
-  /** Your present got there (or could not): what to tell you. */
+  /** Someone offers you the drawing id; and that offer is over. */
+  | { t: 'regaloPide'; id: string; from: string; name: string; titulo: string; ms: number }
+  | { t: 'regaloFin'; id: string }
+  /** Someone voted for the drawing on easel id (its counts come in 'caballetes'). yo: it was you. */
+  | { t: 'voto'; id: string; v: Vote; yo?: 1 }
+  /** Your present got there (or not): what to tell you. */
   | { t: 'regalado'; ok: boolean; msg: string };

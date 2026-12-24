@@ -8,7 +8,8 @@ import pictureUrl from '../../assets/pintar/dibujo.png?url';
 import draftUrl from '../../assets/pintar/borrador.png?url';
 import { ask, h, toast } from './dom.ts';
 import { foodName, foodUrl } from './food.ts';
-import { BAG_SLOTS, type BagClientMsg, type BagServerMsg, type Slot } from '../../shared/src/mochila.ts';
+import { voteBar } from './votos.ts';
+import { BAG_SLOTS, type BagClientMsg, type BagServerMsg, type Slot, type Tally, type Vote } from '../../shared/src/mochila.ts';
 
 export interface BagApi {
   send: (m: BagClientMsg) => void;
@@ -28,8 +29,9 @@ export interface BagApi {
 /** "una guitarra" → "Guitarra". */
 const nameOf = (n: string) => { const t = foodName(n).replace(/^(una?|unos|unas) /, ''); return t[0].toUpperCase() + t.slice(1); };
 
-/** A sheet shown big over the game: who made it and its name on top. extra: more buttons. */
-export function showSheet(host: HTMLElement, url: string, title: string, owner: string, extra: [label: string, fn: () => void][] = []) {
+/** A sheet shown big over the game: who made it and its name on top, its votes under it (onVote null: only the counts). */
+export function showSheet(host: HTMLElement, url: string, title: string, owner: string, votes?: { n: Tally; mine?: Vote; onVote: ((v: Vote | null) => void) | null }) {
+  const bar = votes && voteBar(votes.n, votes.mine, votes.onVote);
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const close = () => {
     window.removeEventListener('keydown', esc, true);
@@ -42,12 +44,12 @@ export function showSheet(host: HTMLElement, url: string, title: string, owner: 
   im.onerror = () => { toast('No se pudo cargar el dibujo'); close(); };
   const el = h('div.vdib', { onclick: (e: Event) => { if (e.target === el) close(); } },
     h('div.vcab', {}, h('div', {}, h('b', {}, title), h('span', {}, `de ${owner}`)),
-      ...extra.map(([label, fn]) => h('button.btn.green', { onclick: () => { close(); fn(); } }, label)),
       h('button.vx', { title: 'Cerrar (Esc)', onclick: close }, '✕')),
-    sheet);
+    sheet, bar?.el ?? null);
   window.addEventListener('keydown', esc, true);
   host.append(el);
-  return close;
+  /** votes: new counts, while it is open. */
+  return { close, votes: (n: Tally, mine?: Vote) => bar?.set(n, mine) };
 }
 
 export function bagUI(api: BagApi) {
@@ -93,6 +95,8 @@ export function bagUI(api: BagApi) {
     h('div.brow', {}, special),
     h('div.bsub', {}, h('b', {}, 'Inventario'), used),
     grid, foot);
+  /** The drawing being looked at: its counts follow the votes. */
+  let seen: { id: string; sheet: ReturnType<typeof showSheet> } | null = null;
   let menu: HTMLElement | null = null, menuAt = -1;
   const closeMenu = () => { menu?.remove(); menu = null; if (menuAt >= 0) grid.children[menuAt]?.classList.remove('on'); menuAt = -1; };
   function toggle(on = win.classList.contains('hidden')) {
@@ -132,7 +136,7 @@ export function bagUI(api: BagApi) {
       ? [opt('Usar', () => { if (!api.canUse()) return; api.send({ t: 'bolsa', op: 'usar', i }); toggle(false); }), remove(foodName(s.n))]
       : s.k === 'borrador'
         ? [opt('Continuar borrador', () => { toggle(false); api.paint({ id: s.id, t: s.t }); }), remove('este borrador')]
-        : [opt('Ver', () => showSheet(win.parentElement!, api.picture(s.id), s.t, s.a ?? api.me())),
+        : [opt('Ver', () => { seen = { id: s.id, sheet: showSheet(win.parentElement!, api.picture(s.id), s.t, s.a ?? api.me(), { n: s.n ?? [0, 0, 0], onVote: null }) }; }),
           ...(s.puesto ? [h('span.bnote', {}, 'Está puesto en el mapa: tócalo ahí para recogerlo.')] : [opt('Colocar', () => { toggle(false); api.place({ id: s.id, t: s.t }); }),
             opt('Regalar a alguien', () => { toggle(false); api.give({ id: s.id, t: s.t }); }), remove(`el dibujo «${s.t}»`)])];
     menu = h('div.bmenu', {}, h('b', {}, titleOf(s)), ...opts);
@@ -191,6 +195,7 @@ export function bagUI(api: BagApi) {
     setGuest(on: boolean) { guest = on; ready = true; render(); },
     onBag(m: Extract<BagServerMsg, { t: 'bolsa' }>) {
       slots = m.slots; ready = true;
+      for (const s of slots) if (s?.k === 'dibujo' && s.id === seen?.id && s.n) seen.sheet.votes(s.n);
       render();
       if (m.que === 'lleno') full();
       else if (m.que) blink();

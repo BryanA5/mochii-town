@@ -11,7 +11,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { BAG_SLOTS, type Slot } from '../../shared/src/mochila.ts';
+import { BAG_SLOTS, VOTES, type Slot, type Tally, type Vote } from '../../shared/src/mochila.ts';
 
 const DIR = fileURLToPath(new URL('../data/', import.meta.url)), FILE = join(DIR, 'mochilas.json'), PICS = join(DIR, 'dibujos');
 const GUEST_DAYS = 7;
@@ -23,24 +23,34 @@ if (db) {
 }
 console.log(`mochila: ${db ? 'Supabase' : 'archivo local'}`);
 
-interface Saved { slots: Slot[]; visto: number }
+/** A slot as it is kept: a drawing carries who voted for it (backpack key: vote). Only the counts leave the server. */
+export type Kept = Exclude<Slot, { k: 'dibujo' }> | (Extract<Slot, { k: 'dibujo' }> & { votos?: Record<string, Vote> });
+export const tally = (s: Kept): Tally => {
+  const n: Tally = [0, 0, 0];
+  if (s?.k === 'dibujo' && s.votos) for (const v of Object.values(s.votos)) n[VOTES.indexOf(v)]++;
+  return n;
+};
+/** The slots as their owner sees them. */
+export const shown = (slots: Kept[]): Slot[] => slots.map((s) => { if (s?.k !== 'dibujo') return s; const { votos: _, ...rest } = s; return { ...rest, n: tally(s) }; });
+const cleanVotes = (v: unknown) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([, k]) => VOTES.includes(k as Vote))) as Record<string, Vote>;
+interface Saved { slots: Kept[]; visto: number }
 /** The backpacks on the disk: every one without Supabase, only the guests' with it. */
 const disk: Record<string, Saved> = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
 /** A backpack in use. */
-export interface Bag { key: string; slots: Slot[] }
+export interface Bag { key: string; slots: Kept[] }
 const open = new Map<string, Promise<Bag>>();
 const isGuest = (k: string) => k.startsWith('inv:');
 /** The key of a guest's backpack, from the secret their browser keeps. */
 export const guestKey = (secret: string) => 'inv:' + createHash('sha256').update('ht-bolsa:' + secret).digest('hex').slice(0, 32);
 
 /** Whatever was saved, in BAG_SLOTS good slots. Easels don't survive a restart: their drawings are back in the backpack. */
-function clean(list: unknown): Slot[] {
+function clean(list: unknown): Kept[] {
   const src = Array.isArray(list) ? list : [];
-  return Array.from({ length: BAG_SLOTS }, (_, i): Slot => {
-    const s = src[i] as Slot;
+  return Array.from({ length: BAG_SLOTS }, (_, i): Kept => {
+    const s = src[i] as Kept;
     if (!s) return null;
     if (s.k === 'cosa' && typeof s.n === 'string') return { k: 'cosa', n: s.n };
-    if (s.k === 'dibujo' && typeof s.id === 'string') return { k: 'dibujo', id: s.id, t: String(s.t ?? ''), ...(typeof s.a === 'string' && { a: s.a }) };
+    if (s.k === 'dibujo' && typeof s.id === 'string') return { k: 'dibujo', id: s.id, t: String(s.t ?? ''), ...(typeof s.a === 'string' && { a: s.a }), ...(s.votos && { votos: cleanVotes(s.votos) }) };
     if (s.k === 'borrador' && typeof s.id === 'string') return { k: 'borrador', id: s.id, t: String(s.t ?? '') };
     return null;
   });
