@@ -396,7 +396,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
         // ears: the bare head (in the player's skin) wearing them, the normal ear included
         const inner = slot === 'ears' ? thumb({ ...structuredClone(newCharacter().appearance),
           skin: a.skin, skinO: a.skinO, headC: a.headC, headO: a.headO, earC: a.earC, earO: a.earO, outlines: a.outlines, eyes: a.eyes, ears: a.ears }, CROP.head)
-          : id === 0 ? h('span.x', {}, '∅') : itemCard(slot, a[slot], a.outlines);
+          : id === 0 ? h('span.x', {}, '✕') : itemCard(slot, a[slot], a.outlines);
         return h('button' + (id === c.appearance[slot].id ? '.on' : ''), { title: st.name, onclick: () => update((x) => apply(x, id)) }, inner);
       }),
     );

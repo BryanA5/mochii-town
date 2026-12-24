@@ -10,7 +10,7 @@ import {
   POSE_BITMAPS, HEAD_ROWS, EYE_L as EYE_BOX_L, EYE_R as EYE_BOX_R, NOSE, HAIR_STYLES, BROW_LAYERS, MOUTH_LAYERS, EYE_LAYERS, PUPILS,
   TOP_ART, BOTTOM_ART, SOCK_ART, SHOE_ART, HEAD_ART, NECK_ART, HORN_ART, EAR_ART, FACE_ART, GLASSES_ART, INSTRUMENT_ART,
   PIGTAIL_LEFT, PIGTAIL_RIGHT, PIGTAIL_BACK, TAIL_ART, PHONE_ART, type PigtailBitmap,
-  type PoseBitmap, type FaceLayer, type EyeBox, type ArtStamp,
+  type PoseBitmap, type FaceLayer, type EyeBox, type ArtStamp, type AccessoryArt,
 } from './poses.gen.ts';
 
 export const FRAME_W = 80;
@@ -77,8 +77,10 @@ function artOutlineIdx(st: ArtStamp): number {
   }
   return v;
 }
-/** Default hair color: the artist's brown (tone 5 of the sheet). */
-export const HAIR_DEFAULT = '#987a68';
+/** Default hair color: the owner's yellow (tone 5 of the sheet). */
+export const HAIR_DEFAULT = '#ffd117';
+/** Tails start in brown. */
+const TAIL_DEFAULT = '#987a68';
 /** The left pigtail slot: the image-left pigtails, then the loose ponytails. */
 const PIGTAILS_L: PigtailBitmap[] = [...PIGTAIL_LEFT, ...PIGTAIL_BACK];
 const HAIRS: StyleDef[] = [NONE, ...HAIR_STYLES.map((h) => ({ name: h.name, colors: [HAIR_DEFAULT], slots: ['Pelo'] }))];
@@ -91,8 +93,6 @@ export const CATALOG: Record<ItemSlot, StyleDef[]> = {
   under: [NONE],
   top: [
     NONE,
-    { name: 'polera', colors: ['#f1f3f5', '#4dabf7'], slots: ['Tela', 'Cuello'] },
-    { name: 'manga larga', colors: ['#4dabf7', '#1c7ed6'], slots: ['Tela', 'Puños'] },
     // the artist's torso clothes (assets/sprites/ropa/torso): white shows them exactly as drawn
     ...artItems(TOP_ART, 'Tela'),
   ],
@@ -119,8 +119,8 @@ export const CATALOG: Record<ItemSlot, StyleDef[]> = {
    *  slot also has the loose ponytails (coletas/atras), so one of each side can go together. */
   pigtailL: [NONE, ...PIGTAILS_L.map((p) => ({ name: p.name, colors: [HAIR_DEFAULT], slots: ['Pelo'] }))],
   pigtailR: [NONE, ...PIGTAIL_RIGHT.map((p) => ({ name: p.name, colors: [HAIR_DEFAULT], slots: ['Pelo'] }))],
-  /** Animal tails and wings (assets/sprites/ropa/colas): their own color, the hair's brown at first. */
-  tail: [NONE, ...TAIL_ART.map((t) => ({ name: t.name, colors: [HAIR_DEFAULT], slots: ['Color de cola'] }))],
+  /** Animal tails and wings (assets/sprites/ropa/colas): their own color, brown at first. */
+  tail: [NONE, ...TAIL_ART.map((t) => ({ name: t.name, colors: [TAIL_DEFAULT], slots: ['Color de cola'] }))],
   /** Headphones (assets/sprites/ropa/audifonos). */
   phones: [NONE, ...artItems(PHONE_ART, 'Color')],
 };
@@ -172,7 +172,7 @@ export const HAIR_EXTRA = ['#1e90ff', '#32cd32', '#da70d6', '#dc143c', '#7fffd4'
 /** The pattern of a hair item (0 for anything else). */
 export const hairPattern = (it: Item) => (Number.isInteger(it.p) && (it.p as number) > 0 && (it.p as number) < HAIR_PATTERNS.length ? (it.p as number) : 0);
 export interface Appearance {
-  v: 3;
+  v: 4;
   skin: string;
   /**
    * The eyes. look: where the pupils look when nothing else moves them (GAZES order; +GAZES: tiny
@@ -220,7 +220,7 @@ export interface Appearance {
 
 const none = (): Item => ({ id: 0, c: [] });
 export const DEFAULT_APPEARANCE: Appearance = {
-  v: 3,
+  v: 4,
   skin: '#ffe6df',
   eyes: { id: 0, iris: '#5e5468', white: '#ffffff', lashes: '#000000', look: 0, idL: null, irisL: null, whiteL: null, lookL: null },
   headC: null, headO: null, earC: null, earO: null, marks: [],
@@ -262,14 +262,39 @@ function migrateV2(a: any): Record<ItemSlot, number> {
   return out;
 }
 
+/**
+ * Version 3 had the hairstyles and clothes of the first model. Each old id (its place in the list)
+ * becomes the new item with the same name, or else the closest one: [old name, closest new names...].
+ * New hairstyles and clothes always go at the END of their folder, so the ids of version 4 never move.
+ */
+const FROM_V3: Partial<Record<ItemSlot, string[][]>> = {
+  hairFront: [
+    ['despeinado'], ['largo liso'], ['largo ondulado'], ['mediano ondulado', 'largo ondulado'], ['corto desordenado'], ['alborotado puntas'],
+    ['bob flequillo', 'corto desordenado'], ['bob raya al lado', 'corto desordenado'], ['largo desordenado', 'largo liso'],
+    ['mediano en capas', 'alborotado puntas'], ['despeinado antena', 'despeinado'], ['largo ondulado antena', 'largo ondulado'],
+    ['dos monos', 'mono alto'], ['corto puntas'], ['largo raya al lado', 'largo liso'], ['corto de lado', 'corto puntas'],
+    ['dos colitas bajas', 'largo ondulado'], ['mediano de lado', 'largo ondulado'],
+  ],
+  top: [['polera'], ['manga larga', 'cuello alto'], ['poleron cordones'], ['poleron estampado', 'poleron gato'], ['sueter', 'sueter trenzado'], ['poleron letras', 'universitaria']],
+  bottom: [['pantalon cargo', 'cargo tapas'], ['pantalon ancho', 'ancho'], ['pantalon bicolor', 'bicolor'], ['falda', 'falda vuelo'], ['short']],
+};
+function migrateV3(slot: ItemSlot, id: unknown): unknown {
+  const names = FROM_V3[slot]?.[(id as number) - 1];
+  for (const n of names ?? []) {
+    const k = CATALOG[slot].findIndex((d) => d.name === n);
+    if (k > 0) return k;
+  }
+  return names ? 1 : FROM_V3[slot] ? 0 : id;
+}
+
 /** Validates untrusted appearance data (DB / network / old versions). */
 export function sanitizeAppearance(raw: unknown): Appearance {
   const a = (raw && typeof raw === 'object' ? raw : {}) as any;
   const d = DEFAULT_APPEARANCE;
-  if (a.v !== 2 && a.v !== 3) return structuredClone(d);
+  if (a.v !== 2 && a.v !== 3 && a.v !== 4) return structuredClone(d);
   const ids = a.v === 2 ? migrateV2(a) : null;
   const out: Appearance = {
-    v: 3,
+    v: 4,
     skin: hex(a.skin, d.skin),
     eyes: {
       id: idIn(a.eyes?.id, EYE_STYLES.length), iris: hex(a.eyes?.iris, d.eyes.iris), white: hex(a.eyes?.white, d.eyes.white), lashes: hex(a.eyes?.lashes, d.eyes.lashes),
@@ -296,7 +321,8 @@ export function sanitizeAppearance(raw: unknown): Appearance {
     skinO: isHex(a.skinO) ? hex(a.skinO, '') : null,
   } as Appearance;
   for (const s of ITEM_SLOTS) {
-    const id = idIn(ids ? ids[s] : a[s]?.id, CATALOG[s].length);
+    const was = ids ? ids[s] : a[s]?.id;
+    const id = idIn(a.v === 4 ? was : migrateV3(s, was), CATALOG[s].length);
     const p = s === 'hairFront' && id ? hairPattern(a[s] ?? {}) : 0;
     const c = itemColors(s, { id, c: Array.isArray(a[s]?.c) ? a[s].c : [], p });
     const o = c.map((_, i) => (isHex(a[s]?.o?.[i]) ? hex(a[s].o[i], '') : null));
@@ -322,7 +348,7 @@ export const autoSkinOutline = (skin: string) => toHex(outlineOf(hexToRgb(skin))
 /** The automatic outline of an item's color i (what the game draws when it is not custom). */
 export function autoOutline(slot: ItemSlot, it: Item, i: number): string {
   const c = hexToRgb(itemColors(slot, it)[i] ?? '#888888');
-  if (slot === 'hairFront' || slot === 'hairBack' || slot === 'pigtailL' || slot === 'pigtailR') return toHex(HAIR_TONE['1'](c));
+  if (slot === 'hairFront' || slot === 'hairBack' || slot === 'pigtailL' || slot === 'pigtailR') return toHex(hairTone('1', c).map(Math.round) as RGB);
   const st = artStampOf(slot, it.id);
   if (st) { const lum = grayOf(st.pal[artOutlineIdx(st)]); return toHex(c.map((v) => (v * lum) / 255) as RGB); }
   return toHex(outlineOf(c));
@@ -541,6 +567,9 @@ const NECK_X = (() => {
   return xs.length ? Math.round((xs[0] + xs[xs.length - 1]) / 2) + bm.ox - hx : Math.floor(HW / 2);
 })();
 
+/** Arms (and what they wear or hold) from this many rows under the head up are drawn over the front hair. */
+const RAISED = 2;
+const RAISED_Z = { arm: 8.2, art: 8.25, item: 8.3 };
 function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number, headX = 0, headY = 0) {
   const { bm } = pose;
   /** The first row under the head holds the chin's lower outline: it turns with the head. */
@@ -550,7 +579,9 @@ function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number, headX = 0, 
       const ch = bm.rows[y][x];
       if (ch === '.') continue;
       const [t, g, z0] = CODE[bm.tags[y][x]];
-      const z = pose.mode !== 'stand' && (g === 'legL' || g === 'legR' || t === 'hips') ? SEATED_Z.legs : z0;
+      // a hand raised to the face or beside it goes in front of the hair, however wide the hairstyle is
+      const up = (g === 'armL' || g === 'armR') && bm.oy + y < pose.hy + HH + RAISED;
+      const z = up ? RAISED_Z.arm : pose.mode !== 'stand' && (g === 'legL' || g === 'legR' || t === 'hips') ? SEATED_Z.legs : z0;
       // (headX, headY: the head is not where the bitmap has it)
       const ofHead = t === 'head' || bm.oy + y === chinRow - headY;
       const fy = bm.oy + y + (ofHead ? headY : 0);
@@ -618,14 +649,8 @@ function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number, headX = 0, 
 // ground. Return the color slot, or -1 when the pixel is not covered.
 
 type CoverFn = (t: Tag, k: number, xr: number, lie: boolean, n: number) => number;
-const COVER_TOP: (CoverFn | null)[] = [
-  null,
-  // polera: short sleeves (the whole upper arm) and a collar
-  (t, k, xr) => (t === 'torso' ? (k === 0 && Math.abs(xr) <= 3 ? 1 : 0) : t === 'neck' ? (k >= 1 && Math.abs(xr) <= 3 ? 1 : -1) : t === 'armUpper' ? 0 : -1),
-  // manga larga: the cuff on the forearm's first row
-  (t, k) => (t === 'torso' || t === 'armUpper' ? 0 : t === 'armLower' ? (k <= 0 ? 1 : 0) : -1),
-];
-/** Leg clothes, shoes and socks are all the artist's art now (or none yet). */
+const COVER_TOP: (CoverFn | null)[] = [null];
+/** Torso and leg clothes, shoes and socks are all the artist's art now (or none yet). */
 const COVER_BOTTOM: (CoverFn | null)[] = [null];
 const COVER_SHOES: (CoverFn | null)[] = [null];
 const COVER_SOCKS: (CoverFn | null)[] = [null];
@@ -634,32 +659,17 @@ const COVER_SOCKS: (CoverFn | null)[] = [null];
 // Overlays (hair, skirts, hats...)
 
 /**
- * Hairstyle layer drawn exactly as in the artist's sheet. Tones (1 outline ... 5 base, 6 highlight)
- * keep the sheet's ratios to the base color, so the default brown is pixel-identical.
+ * Hairstyle layer drawn exactly as in the owner's sheet, in three tones: 1 outline, 3 shadow, 5 base.
+ * They keep the sheet's ratios to the base color, so the default yellow is pixel-identical.
  */
-const HAIR_TONE: Record<string, (c: RGB) => RGB> = {
-  '1': (c) => [c[0] * 0.447, c[1] * 0.328, c[2] * 0.356],
-  '2': (c) => [c[0] * 0.579, c[1] * 0.508, c[2] * 0.5],
-  '3': (c) => [c[0] * 0.737, c[1] * 0.68, c[2] * 0.712],
-  '4': (c) => [c[0] * 0.875, c[1] * 0.844, c[2] * 0.865],
-  '5': (c) => c,
-  '6': (c) => [c[0] + (255 - c[0]) * 0.262, c[1] + (255 - c[1]) * 0.241, c[2] + (255 - c[2]) * 0.245],
-};
-/** 7: the back hair the body hides, filled in on import (drawn like tone 2). */
-HAIR_TONE['7'] = HAIR_TONE['2'];
-/**
- * Very light hair (up to pure white) keeps most of its color: the artist's reference for #ffffff is
- * 2 #b0b0b0, 3 #ebebeb, 4 #ededed, 5 #efefef, 6 #f3f3f3. Normal and dark colors keep the tones above;
- * in between, the two blend by the color's luminance. Tone 1 (the outline) never changes.
- */
-const HAIR_LIGHT: Record<string, number> = { '2': 176, '3': 235, '4': 237, '5': 239, '6': 243, '7': 176 };
+const HAIR_TONES = ['1', '3', '5', '7'] as const;
+const HAIR_SHEET: Record<string, RGB> = { '1': [111, 89, 0], '3': [204, 167, 18], '5': [255, 209, 23] };
+const HAIR_RATIO: Record<string, number> = { '1': 0.43, '3': 0.8, '5': 1 };
+/** 7: the back hair the body hides, filled in on import: a shadow. */
 function hairTone(t: string, c: RGB): RGB {
-  const dark = HAIR_TONE[t](c), k = HAIR_LIGHT[t];
-  if (k === undefined) return dark;
-  const lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
-  const x = Math.min(1, Math.max(0, (lum - 0.6) / 0.35));
-  const w = x * x * (3 - 2 * x);
-  return dark.map((v, i) => v + ((c[i] * k) / 255 - v) * w) as RGB;
+  const k = t === '7' ? '3' : t, y = HAIR_SHEET['5'];
+  if (c[0] === y[0] && c[1] === y[1] && c[2] === y[2]) return HAIR_SHEET[k];
+  return c.map((v) => v * HAIR_RATIO[k]) as RGB;
 }
 /**
  * Which color of a pattern each hair pixel takes ([layer][row][column], -1 = no hair), measured on the
@@ -718,23 +728,72 @@ function hairRegions(id: number, pat: number) {
   return r;
 }
 /** colors / lines: one per pattern color (lines[i] null = the automatic outline of colors[i]). */
-function drawHair(b: Buf, id: number, layer: 'front' | 'back', colors: string[], lines: (string | null)[], pat: number, hx: number, hy: number, hm: (x: number) => number) {
+/**
+ * A hat presses the hair down: head-local pixels ("x,y") of a hairstyle that do not show with that hat
+ * (what sticks out above it, and the volume beside it above its brim), and the ones that become outline
+ * where the hair was cut.
+ */
+const PRESSED = new Map<string, { cut: Set<string>; edge: Set<string> }>();
+function pressedHair(id: number, hat: AccessoryArt | undefined) {
+  const h = HAIR_STYLES[id - 1];
+  if (!hat || !h) return null;
+  const key = id + '|' + hat.name;
+  const known = PRESSED.get(key);
+  if (known) return known;
+  const top = new Map<number, number>(), low = new Map<number, number>();
+  hat.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') { const X = hat.ox + x, Y = hat.oy + y; if (!top.has(X)) top.set(X, Y); low.set(X, Y); } }));
+  const xs = [...top.keys()], xl = Math.min(...xs), xr = Math.max(...xs);
+  const brim = (from: number, step: number) => Math.max(...[0, 1, 2].map((k) => low.get(from + k * step) ?? -99));
+  const yl = brim(xl, 1), yr = brim(xr, -1);
+  const cut = new Set<string>(), edge = new Set<string>(), on = new Set<string>();
+  for (const rows of [h.front, h.back]) rows.forEach((r, ry) => [...r].forEach((c, rx) => {
+    if (c === '.') return;
+    const x = h.x + rx, y = h.y + ry, d = x < xl ? xl - x : x > xr ? x - xr : 0;
+    on.add(x + ',' + y);
+    if (d ? y < (x < xl ? yl : yr) - 2 + Math.round(d * 0.8) : y < (top.get(x) ?? -99)) cut.add(x + ',' + y);
+  }));
+  for (const k of on) {
+    if (cut.has(k)) continue;
+    const [x, y] = k.split(',').map(Number);
+    if ([[0, -1], [-1, 0], [1, 0]].some(([dx, dy]) => cut.has(x + dx + ',' + (y + dy)))) edge.add(k);
+  }
+  const out = { cut, edge };
+  PRESSED.set(key, out);
+  return out;
+}
+/**
+ * Long hair rests on the ground when sitting or lying: how many rows above it each column ends
+ * (g: the ground's row in the drawing). The ends are rounded and each lock ends in its own tip.
+ */
+function groundEnds(rows: string[], g: number): number[] | null {
+  const row = rows[g], next = rows[g + 1];
+  if (!row || !next || !/[^.]/.test(next)) return null;
+  const on = (x: number) => (row[x] ?? '.') !== '.';
+  return [...row].map((t, x) => (!on(x - 1) || !on(x + 1) ? 2 : !on(x - 2) || !on(x + 2) || t === '1' ? 1 : 0));
+}
+function drawHair(b: Buf, id: number, layer: 'front' | 'back', colors: string[], lines: (string | null)[], pat: number, hx: number, hy: number, hm: (x: number) => number, hat?: AccessoryArt) {
   const h = HAIR_STYLES[id - 1];
   if (!h) return;
+  const press = pressedHair(id, hat);
   const idx = colors.map((color, k) => {
     const base = hexToRgb(color);
     const m: Record<string, number> = {};
-    for (const t in HAIR_TONE) m[t] = b.colorIdx(hairTone(t, base).map(Math.round) as RGB);
+    for (const t of HAIR_TONES) m[t] = b.colorIdx(hairTone(t, base).map(Math.round) as RGB);
     if (lines[k]) m['1'] = b.colorIdx(lines[k]!); // tone 1 is the hair's outline
     return m;
   });
   const regions = pat ? hairRegions(id, pat)[layer] : null;
   const front = layer === 'front';
+  const ends = groundEnds(h[layer], ANCHOR_Y - hy - h.y);
   h[layer].forEach((row, ry) =>
     [...row].forEach((t, rx) => {
       if (t === '.') return;
       const y = hy + h.y + ry;
-      if (y > ANCHOR_Y) return; // long hair rests on the ground when sitting or lying
+      const floor = ANCHOR_Y - (ends?.[rx] ?? 0); // long hair rests on the ground when sitting or lying
+      if (y > floor) return;
+      if (press?.cut.has(h.x + rx + ',' + (h.y + ry))) return;
+      if (press?.edge.has(h.x + rx + ',' + (h.y + ry))) t = '1';
+      if (ends && y === floor && (h[layer][ry + 1]?.[rx] ?? '.') !== '.') t = '1';
       const k = regions ? Math.max(0, regions[ry][rx]) : 0;
       const i = b.set(hx + hm(h.x + rx), y, { z: front ? 8 : 1, g: front ? 'hairFront' : 'hairBack', col: (idx[k] ?? idx[0])[t] });
       if (i >= 0) b.fx[i] = 1;
@@ -876,7 +935,18 @@ function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: 
     const i = at(tx, ty);
     if (free(i) && whiteAt.has(i)) put(i, irises[side]);
   }
-  layer(BROW_LAYERS[app.brows.id - 1]);
+  // the brows: also over the fringe (the front hair), so the expression is not lost under it;
+  // never over hats or anything else in front of the hair
+  const hairG = b.groups.indexOf('hairFront'), browL = BROW_LAYERS[app.brows.id - 1];
+  if (browL) browL.rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
+    if (ch === '.') return;
+    const lx = browL.x + rx, i = at(lx, browL.y + ry), k = browL.pal[parseInt(ch, 36)];
+    if (free(i)) put(i, keyAt(k, i, sideOf(lx)));
+    else if (i >= 0 && hairG >= 0 && b.g[i] === hairG && b.z[i] <= 8) {
+      const here: RGB = [out[i * 4], out[i * 4 + 1], out[i * 4 + 2]];
+      put(i, k === 'browLight' ? mix(brow, here, 0.595) : k === 'line' || k === 'skin' || k === 'shade' || k === 'deep' ? here : keyAt(k, i, sideOf(lx)));
+    }
+  }));
   if (NOSE) {
     const i = at(NOSE[0], NOSE[1]);
     if (i >= 0 && b.g[i] === headG) { const c = under(i)[0]; put(i, [c[0] * 0.718, c[1] * 0.67, c[2] * 0.726]); }
@@ -1009,19 +1079,21 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
     const base = hexToRgb(own ? itemColors(slot, app[slot])[0] : hairCols[0]);
     const line = own ? customOutline(app, slot, 0) : hairLines[0];
     const m: Record<string, number> = {};
-    for (const t in HAIR_TONE) m[t] = b.colorIdx(hairTone(t, base).map(Math.round) as RGB);
+    for (const t of HAIR_TONES) m[t] = b.colorIdx(hairTone(t, base).map(Math.round) as RGB);
     if (line) m['1'] = b.colorIdx(line);
+    const ends = groundEnds(art.rows, ANCHOR_Y - hy - art.y);
     art.rows.forEach((row, ry) => [...row].forEach((t, rx) => {
       if (t === '.') return;
-      const y = hy + art.y + ry;
-      if (y > ANCHOR_Y) return;
+      const y = hy + art.y + ry, floor = ANCHOR_Y - (ends?.[rx] ?? 0);
+      if (y > floor) return;
+      if (ends && y === floor && (art.rows[ry + 1]?.[rx] ?? '.') !== '.') t = '1';
       const i = b.set(hx + hm(art.x + rx), y, { z: 0.3, g: 'pigtail', col: m[t] });
       if (i >= 0) b.fx[i] = 1;
     }));
   };
   pigtail(PIGTAILS_L[app.pigtailL.id - 1], 'pigtailL');
   pigtail(PIGTAIL_RIGHT[app.pigtailR.id - 1], 'pigtailR');
-  if (app.hairFront.id) drawHair(b, app.hairFront.id, 'back', hairCols, hairLines, hairPat, hx, hy, hm);
+  if (app.hairFront.id) drawHair(b, app.hairFront.id, 'back', hairCols, hairLines, hairPat, hx, hy, hm, HEAD_ART[app.head.id - ART_FROM.head]);
   const seated = pose.mode !== 'stand';
   // the artist's art (assets/sprites/ropa/), drawn as is and tinted by luminance with the player's
   // color. Order: leg clothes (over the body, under the arms) < torso clothes < neck accessory <
@@ -1038,6 +1110,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   const itemArt = face.item ? INSTRUMENT_ART[face.item]?.[poseName] : undefined;
   const playing = seated && !!itemArt;
   const armAt = (x: number, y: number) => 'abcABC'.includes(pose.bm.tags[y - pose.bm.oy]?.[x - pose.bm.ox] ?? '.');
+  const nearArm = (x: number, y: number) => armAt(x, y) || armAt(x - 1, y) || armAt(x + 1, y) || armAt(x, y - 1) || armAt(x, y + 1);
   const drawArt = (st: ArtStamp, slot: ItemSlot, z: number, g: string, at: (x: number, y: number) => [number, number]) => {
     const tint = artTint(slot);
     const idx = st.pal.map((c) => (isFixed(c) ? b.colorIdx(c.slice(1)) : tint(c)));
@@ -1047,7 +1120,8 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
       if (ch === '.') return;
       const [x, y] = at(st.ox + rx, st.oy + ry);
       if (playing && z > 5.7 && z < 6 && armAt(x, y)) return;
-      const i = b.set(x, y, { z, g, col: idx[parseInt(ch, 36)] });
+      const up = g === 'topArt' && y < pose.hy + HH + RAISED && nearArm(x, y);
+      const i = b.set(x, y, { z: up ? RAISED_Z.art : z, g, col: idx[parseInt(ch, 36)] });
       if (i >= 0) b.fx[i] = 1;
     }));
   };
@@ -1069,7 +1143,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
     const idx = itemArt.pal.map((c) => b.colorIdx(c.replace('!', '')));
     itemArt.rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
       if (ch === '.') return;
-      const i = b.set(itemArt.ox + rx, itemArt.oy + ry, { z: seated ? ITEM_Z.seated : ITEM_Z.stand, g: 'item', col: idx[parseInt(ch, 36)] });
+      const i = b.set(itemArt.ox + rx, itemArt.oy + ry, { z: itemArt.oy + ry < pose.hy + HH + RAISED ? RAISED_Z.item : seated ? ITEM_Z.seated : ITEM_Z.stand, g: 'item', col: idx[parseInt(ch, 36)] });
       if (i >= 0) b.fx[i] = 1;
     }));
   }
@@ -1088,7 +1162,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   if (faceArt) drawArt(faceArt, 'face', 7.55, 'faceArt', (x, y) => [hx + hm(x), hy + y]);
   const glassesArt = GLASSES_ART[app.glasses.id - 1];
   if (glassesArt) drawArt(glassesArt, 'glasses', 7.6, 'glassesArt', (x, y) => [hx + hm(x), hy + y]);
-  if (app.hairFront.id) drawHair(b, app.hairFront.id, 'front', hairCols, hairLines, hairPat, hx, hy, hm);
+  if (app.hairFront.id) drawHair(b, app.hairFront.id, 'front', hairCols, hairLines, hairPat, hx, hy, hm, HEAD_ART[app.head.id - ART_FROM.head]);
   // ears (in the head's skin colors): over the head, under the front hair
   const earArt = EAR_ART[app.ears.id - 1];
   if (earArt) {

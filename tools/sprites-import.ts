@@ -572,7 +572,7 @@ for (const f of backFiles) if (!hairFiles.includes(f)) warn.push(`peinados/atras
 const hairs = hairFiles.map((f) => {
   const pts = new Map<string, string>();
   for (const [k, ch] of toPalette(readWide(new URL(f, HAIR_DIR)), { ...BODY_PAL, ...HAIR_PAL })) if (ch in HAIR_PAL) pts.set(k, ch);
-  if (!pts.size) throw new Error(`peinados/${f}: no tiene píxeles de pelo (usa los 6 tonos de la paleta)`);
+  if (!pts.size) throw new Error(`peinados/${f}: no tiene píxeles de pelo (usa los 3 colores de la paleta: #6f5900, #cca712, #ffd117)`);
   const front = new Map<string, string>(), back = new Map<string, string>();
   if (backFiles.has(f)) {
     // the artist's own split: peinados/atras/ is what goes behind the body, the rest goes in front
@@ -616,7 +616,7 @@ function pigtails(dir: URL, what: string) {
     const pts: [number, number, string][] = [];
     for (const [k, ch] of toPalette(readWide(new URL(f, dir)), { ...BODY_PAL, ...HAIR_PAL }))
       if (ch in HAIR_PAL) { const [y, x] = k.split(',').map(Number); pts.push([x, y, ch]); }
-    if (!pts.length) { warn.push(`${what}/${f}: no tiene píxeles de pelo (usa los 6 tonos de la paleta)`); return []; }
+    if (!pts.length) { warn.push(`${what}/${f}: no tiene píxeles de pelo (usa los 3 colores de la paleta: #6f5900, #cca712, #ffd117)`); return []; }
     const st = stamp(pts);
     return [{ name: f.replace(/^\d+-/, '').replace(/\.png$/i, '').replace(/[_-]+/g, ' '), x: st.x, y: st.y, rows: st.rows }];
   });
@@ -905,7 +905,7 @@ for (const p of poses) {
 }
 s.push('} satisfies Record<string, PoseBitmap>;', '',
   'export interface HairBitmap { name: string; x: number; y: number; front: string[]; back: string[] }',
-  '/** Hairstyles: tones 1 outline, 2 deep, 3 shade, 4 mid shade, 5 base, 6 highlight.',
+  '/** Hairstyles: tones 1 outline, 3 shadow, 5 base; 7 hidden by the body (shadow).',
   ' *  front is drawn over the head, back behind the body (head-local coordinates). */',
   'export const HAIR_STYLES: HairBitmap[] = [');
 for (const h of hairs)

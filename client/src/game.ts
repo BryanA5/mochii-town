@@ -101,6 +101,8 @@ const ICON: Record<string, string> = {
   speaker: '<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   exit: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5v-2H6V6h4z"/><path d="M15 7l-1.4 1.4 2.6 2.6H9v2h7.2l-2.6 2.6L15 17l5-5z"/>',
+  zoomIn: '<path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm-1 2h2v2h2v2h-2v2H9v-2H7V9h2z"/>',
+  zoomOut: '<path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM7 9h6v2H7z"/>',
   chats: '<path d="M9 2C4.6 2 1 4.9 1 8.5c0 1.9 1 3.6 2.7 4.8L2.8 16.5l3.7-1.8c.8.2 1.6.3 2.5.3 4.4 0 8-2.9 8-6.5S13.4 2 9 2z"/><path d="M18.6 8.6c.3.6.4 1.2.4 1.9 0 4.4-4.3 7.6-9.4 7.9 1.3 1.5 3.6 2.6 6.4 2.6.7 0 1.4-.1 2-.2l3 1.5-.7-2.7c1.6-1 2.7-2.6 2.7-4.4 0-2.9-1.8-5.4-4.4-6.6z"/>',
 };
 const svg = (name: string) => {
@@ -702,6 +704,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     canvas, hud, fade, joyEl, status, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, notes.el, chatbar,
     logBtn,
     h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
+    // the zoom, also here (many don't look for it in the settings)
+    h('div.zoombox', {},
+      h('button.ibtn', { title: 'Acercar (P)', onclick: (e: Event) => { e.stopPropagation(); setZoom(zoom + 1); } }, svg('zoomIn')),
+      h('button.ibtn', { title: 'Alejar (O)', onclick: (e: Event) => { e.stopPropagation(); setZoom(zoom - 1); } }, svg('zoomOut'))),
   ));
 
   function openChat() {
@@ -845,7 +851,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     travelTimer = setTimeout(() => {
       send({ t: 'enter', mapa: d.mapa });
       // no answer: back to playing where you are
-      travelTimer = setTimeout(endTravel, 5000);
+      // the server always answers (also when it can't go): only a lost connection takes this long
+      travelTimer = setTimeout(endTravel, 15000);
     }, FADE_MS);
   }
   function endTravel() { clearTimeout(travelTimer); travel = null; fade.classList.remove('on'); }
@@ -1029,6 +1036,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const k = e.key.toLowerCase();
     // Ctrl+C (copying from the chat) and the browser's other shortcuts are not game keys
     if (e.type === 'keydown' && (e.ctrlKey || e.metaKey)) return;
+    // loading (black screen): no actions either, only the chat
+    if (e.type === 'keydown' && (travel || !map) && k !== 'enter') return;
     if (e.type === 'keydown') {
       if (k === 'enter') { openChat(); e.preventDefault(); return; }
       // with an instrument its keys are only for notes, also while the panel is hidden (walking)
@@ -1072,13 +1081,20 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   };
   window.addEventListener('keydown', onActive, true);
   window.addEventListener('pointerdown', onActive, true);
+  // on a phone the browser lets the sound start only when the finger lifts (pointerdown is too early)
+  window.addEventListener('pointerup', onActive, true);
+  window.addEventListener('touchend', onActive, true);
   window.addEventListener('wheel', onActive, true);
+  // back from another app or tab: the sound may have been stopped meanwhile
+  const onVisible = () => { if (!document.hidden) { wakeNotes(); music.start(); } };
+  document.addEventListener('visibilitychange', onVisible);
 
   let cam = { x: 0, y: 0 };
   let scale = 2;
   let dpr = 1;
   // clicking the world closes the chat and popups; clicking a player shows their card (top left)
   const tapWorld = (x: number, y: number) => {
+    if (travel || !map) return;
     closeChat();
     popup.classList.add('hidden');
     toggleSwap(false);
@@ -1288,7 +1304,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // running is the default; holding Shift walks (same frames, slower); the joystick walks near its center
     const joy = joyPush();
     if (joy) { vx = joy.x; vy = joy.y; }
-    if (travel || mountain.busy) vx = vy = 0;
+    // black screen (going through a door, or the map still loading) or not in the game yet: no moving,
+    // or the steps would be taken on a map that is not the one shown (and end up outside its walls)
+    const frozen = !!travel || !map || !myId;
+    if (frozen) { self.svx = self.svy = 0; }
+    if (frozen || mountain.busy) vx = vy = 0;
     if (vx || vy) doorLook = null;
     const walking = joy ? joy.walk : keys.has('shift');
     let resting = self.anim === 'sit' || self.anim === 'lie';
@@ -1399,9 +1419,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (now - fpsAt >= 500) { fpsEl.textContent = `${Math.round((fpsFrames * 1000) / (now - fpsAt))} FPS`; fpsFrames = 0; fpsAt = now; }
     }
     // where you are, to come back here next time
-    if (myId && now - lastPosSave > 2000) { lastPosSave = now; savePos(); }
+    if (myId && map && !travel && now - lastPosSave > 2000) { lastPosSave = now; savePos(); }
     const state = `${Math.round(self.x)},${Math.round(self.y)},${self.anim},${self.hf},${self.g},${self.ex}`;
-    if (!travel && state !== sentState && now - lastSent > 100) {
+    if (!travel && map && myId && state !== sentState && now - lastSent > 100) {
       send({ t: 'move', x: Math.round(self.x), y: Math.round(self.y), anim: self.anim, hf: self.hf, g: self.g, ex: self.ex });
       sentState = state; lastSent = now;
     }
@@ -1722,6 +1742,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     social.stop();
     window.removeEventListener('keydown', onActive, true);
     window.removeEventListener('pointerdown', onActive, true);
+    window.removeEventListener('pointerup', onActive, true);
+    window.removeEventListener('touchend', onActive, true);
+    document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('wheel', onActive, true);
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('keyup', onKey);

@@ -260,7 +260,8 @@ export function socialUI(api: SocialApi) {
       return;
     }
     const q = search.value.trim().toLowerCase();
-    const all = [...data.friends].sort((a, b) => (isOn(a) ? 0 : 1) - (isOn(b) ? 0 : 1) || a.name.localeCompare(b.name));
+    // connected first (by name); then the offline, the last to leave on top
+    const all = [...data.friends].sort((a, b) => (isOn(a) ? 0 : 1) - (isOn(b) ? 0 : 1) || (isOn(a) ? a.name.localeCompare(b.name) : b.seen - a.seen));
     const found = q ? all.filter((f) => f.name.toLowerCase().includes(q)) : all;
     search.placeholder = `Buscar (${found.length} / ${all.length} amigos)`;
     const pinned = found.filter((f) => f.pin), rest = found.filter((f) => !f.pin);

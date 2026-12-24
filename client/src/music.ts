@@ -67,7 +67,8 @@ export class Music {
   /** Starts the music (after a user gesture). Does nothing at volume 0 or if already playing. */
   start() {
     if (this.vol <= 0) return;
-    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    // 'interrupted' (iPhone, after a call or another app) also comes back here
+    if (this.ctx) { if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     // "playback": a bigger audio buffer, so a busy phone does not stutter

@@ -10,3 +10,7 @@ Imagenes_referencia/
 
 # rangos por correo: viven en Supabase (tabla rangos), no en el repo publico
 server/rangos.json
+
+# copias de los sprites de antes: solo en este PC
+version-antigua.zip
+version-*.zip

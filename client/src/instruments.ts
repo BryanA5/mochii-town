@@ -51,8 +51,8 @@ let opening: Promise<void> | null = null;
 const loading = new Map<Instrument, Promise<void>>();
 
 /** A small room: two seconds of noise fading out, darker as it fades. */
-function roomEcho(c: AudioContext) {
-  const len = Math.floor(c.sampleRate * 1.8), ir = c.createBuffer(2, len, c.sampleRate);
+function roomEcho(c: AudioContext, secs: number) {
+  const len = Math.floor(c.sampleRate * secs), ir = c.createBuffer(2, len, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch);
     let lp = 0;
@@ -68,14 +68,17 @@ function roomEcho(c: AudioContext) {
 }
 function open() {
   return (opening ??= (async () => {
-    ctx = new AudioContext();
-    // many notes at once must not distort
+    // on a phone a bigger buffer: with the small one the sound crackles while the game draws
+    const phone = matchMedia('(pointer: coarse)').matches;
+    ctx = new AudioContext({ latencyHint: phone ? 'playback' : 'interactive' });
+    // many notes at once must not distort: a gentle limiter just under full scale
     const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.005; comp.release.value = 0.2;
     comp.connect(ctx.destination);
     out = ctx.createGain();
     out.gain.value = instrumentVolume.volume;
     out.connect(comp);
-    room = roomEcho(ctx);
+    room = roomEcho(ctx, phone ? 0.9 : 1.8);
     room.connect(out);
     instrumentVolume.onChange((v) => out!.gain.setTargetAtTime(v, ctx!.currentTime, 0.03));
   })());
@@ -94,7 +97,12 @@ export function loadNotes(held: string | null | undefined): Promise<void> {
   return p;
 }
 /** Browsers only let the sound start from a click or a key: call it from one. */
-export function wakeNotes() { if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); }
+export function wakeNotes() {
+  // made here, inside a touch or a key, it starts allowed (made later, an iPhone keeps it silent)
+  if (!ctx) { if (instrumentVolume.volume) void open(); return; }
+  // a phone may leave it 'interrupted' (a call, another app): it comes back with a touch
+  if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+}
 /** How loud an instrument sounds from this far: full beside it, fading smoothly to nothing at NOTE_DIST. */
 export function noteVolume(dist: number) {
   const k = Math.max(0, 1 - dist / NOTE_DIST);

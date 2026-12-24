@@ -244,6 +244,9 @@ a.accent:hover { filter: brightness(1.15); }
 .status:empty { display: none; }
 .logbtn { position: absolute; left: 8px; bottom: 56px; }
 .logbtn.on { background: #0004; }
+/* + and - of the zoom, over the chat buttons (hidden while the chat panel is open there) */
+.zoombox { position: absolute; left: 8px; bottom: 104px; display: flex; flex-direction: column; gap: 4px; }
+.chatpanel:not(.hidden) ~ .zoombox { display: none; }
 .unread { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #f783ac; box-shadow: 0 0 0 2px #fff; }
 .unread.hidden { display: none; }
 .chatpanel { position: absolute; left: 8px; bottom: 106px; width: min(600px, calc(100vw - 16px)); height: min(48vh, 460px); display: flex; flex-direction: column; z-index: 4; }
@@ -602,6 +605,7 @@ a.accent:hover { filter: brightness(1.15); }
   .exslot canvas { width: 34px; height: 31px; }
   .chatbtn { left: 6px; bottom: 6px; }
   .logbtn { left: 6px; bottom: 50px; }
+  .zoombox { left: 6px; bottom: 94px; gap: 2px; }
   .chatbar { left: 6px; bottom: 6px; width: calc(100vw - 12px); }
   .chatpanel { left: 6px; bottom: 96px; width: calc(100vw - 64px); height: min(42dvh, 380px); }
   .chatlog { font-size: 14px; }

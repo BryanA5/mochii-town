@@ -94,7 +94,7 @@ export const walkFile = (i: number) => `caminar-${i + 1}`;
 /**
  * Exact colors of every pixel kind. Body: o outline, b skin, s shade, d deep shade, R/r underwear.
  * Face (only read from parado.png): k lashes, w eye white, I iris, J light iris, x iris glow,
- * g eye shine, m brow/nose, c light brow. Hair: tones 1 (outline) to 6 (highlight).
+ * g eye shine, m brow/nose, c light brow. Hair: tones 1 (outline), 3 (shadow) and 5 (base).
  */
 export const BODY_PAL: Record<string, string> = {
   o: '#64435d', b: '#ffe6df', s: '#ecd2cf', d: '#d8b8bb', R: '#bc1f41', r: '#8e1d37',
@@ -102,9 +102,8 @@ export const BODY_PAL: Record<string, string> = {
   // the base model's white shorts (same white as the eyes: below the head it is read as shorts)
   W: '#ffffff', V: '#f0f0f0',
 };
-export const HAIR_PAL: Record<string, string> = {
-  1: '#442825', 2: '#583e34', 3: '#70534a', 4: '#85675a', 5: '#987a68', 6: '#b39a8d',
-};
+/** The owner's three hair colors: 1 outline, 3 shadow, 5 base. The game tints them with the player's color. */
+export const HAIR_PAL: Record<string, string> = { 1: '#6f5900', 3: '#cca712', 5: '#ffd117' };
 export const FACE_CHARS = 'kwIJxgmc';
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));

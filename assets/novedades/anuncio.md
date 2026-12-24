@@ -54,27 +54,24 @@
     Todo lo que esté entre  <!- -  y  - ->  (sin los espacios) no se muestra,
     como este bloque. Sirve para dejarte notas o esconder algo sin borrarlo.
 -->
-version: 0.1.2-beta
-titulo: ¡Bienvenido a la v0.1.2-beta!
+version: 0.1.3-beta
+titulo: ¡Bienvenido a la v0.1.3-beta!
 
-![Carrera de nieve en Mochii Town](carreranieve.jpg)
+![Carrera de nieve en Mochii Town](trineo.mp4)
 
-![Carrera de trineos](trineo.mp4)
+**¡Explora la montaña más alta, y participa en el minijuego de carrera de trineos!**
 
-**¡Explora la montaña más alta y participa en el minijuego de carrera de trineos!**
-
-¡Compite solo o contra 2, 3 y hasta 4 jugadores en una carrera bajando la montaña!
-Sé cuidadoso y no caigas en los obstáculos, reta a tus amigos y sé el rey o reina de la montaña 🏔️. 
+¡Compite solo, o contra 2, 3 y hasta contra 4 jugadores en una carrera bajando la montaña! 
+Sé cuidadoso y no caigas en los obstáculos, reta a tus amigos, y sé el rey o reina de la montaña 🏔️. 
 
 ---
 
-## Novedades de la v0.1.2-beta
+## Novedades de la v0.1.3-beta
 
-- 🎶 Nuevos instrumentos: **flauta**, **piano**,  **guitarra**, **violín** y **trompeta**, con sonidos reales
+- ✨ Nuevo modelo de avatar
+- 🎶 Instrumentos musicales **flauta**, **piano**,  **guitarra**, **violín** y **trompeta**
 - ☕ Cafetería aún en remodelación de diseños
-- 🎀 Peinados nuevos y **coletas** que puedes combinar a cada lado
-- 🦊 **Colas** de animal con su propio color
-- 🎧 **Audífonos**, boina, orejas de gato esponjosas y cuernos largos
+- 🎀 **Peinados** y **coletas** nuevas 
 
 <!--
 ### Arreglos
