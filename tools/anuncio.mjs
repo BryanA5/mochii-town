@@ -39,7 +39,15 @@ let version = '', titulo = '';
 const bloques = [];
 let para = null, list = null;
 const flush = () => { para = null; list = null; };
-for (const raw of lines) {
+// varias imágenes o videos en una misma línea (![texto](a.mp4) (b.png), o ![texto](a.mp4) ![otro](b.png)):
+// cada uno a su línea, en el mismo orden (el primero arriba)
+const split = (raw) => {
+  const line = raw.trim();
+  if (!/^!\[[^\]]*\]\([^)\s]+\)(\s*(!\[[^\]]*\])?\([^)\s]+\))+$/.test(line)) return [raw];
+  let alt = '';
+  return [...line.matchAll(/(?:!\[([^\]]*)\])?\(([^)\s]+)\)/g)].map((m) => `![${alt = m[1] ?? alt}](${m[2]})`);
+};
+for (const raw of lines.flatMap(split)) {
   const line = raw.trim();
   let m;
   if (!bloques.length && !para && (m = line.match(/^version:\s*(.+)$/i))) { version = m[1].trim(); continue; }
@@ -84,6 +92,9 @@ const data = { id, version, titulo, bloques };
 fs.writeFileSync(OUT,
   '// Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.\n' +
   `export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[] } = ${JSON.stringify(data, null, 2)};\n`);
+// con npm run dev abierto: que vuelva a mirar qué imágenes y videos hay en assets/novedades
+const now = new Date();
+fs.utimesSync(path.join(ROOT, 'client', 'src', 'anuncio.ts'), now, now);
 
 const imgs = bloques.filter((b) => b.t === 'img' || b.t === 'video' || b.t === 'youtube').length;
 console.log(`\n${same ? '= El anuncio no cambió: quien ya lo vio no lo verá de nuevo.' : '✓ Anuncio listo.'}`);

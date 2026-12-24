@@ -277,7 +277,7 @@ export function noteOfKey(e: KeyboardEvent): string | null {
 
 const INST_NAME: Record<string, string> = { guitarra: 'guitarra', trompeta: 'trompeta', violin: 'violín', flauta: 'flauta', piano: 'piano' };
 const PHONE = '(max-width: 700px), (max-height: 500px)';
-export function notePanel(onDown: (n: string) => void, onUp: (n: string) => void, onStore: () => void, onFold: () => void) {
+export function notePanel(onDown: (n: string) => void, onUp: (n: string) => void, onDrop: () => void, onFold: () => void, onStore: () => void) {
   /** Hidden notes: only the two buttons show, and nothing plays. */
   let folded = false, placedAt = 0;
   const circles = new Map<string, HTMLElement>();
@@ -298,11 +298,12 @@ export function notePanel(onDown: (n: string) => void, onUp: (n: string) => void
       return el;
     }));
   });
-  const store = h('div.nstore', { role: 'button', title: 'Guardar el instrumento (Esc)', onclick: onStore }, 'Guardar guitarra');
+  const store = h('div.nstore', { role: 'button', title: 'Guardar el instrumento en la mochila', onclick: onStore }, 'Guardar guitarra');
+  const leave = h('div.nstore', { role: 'button', title: 'Soltar el instrumento (Esc)', onclick: onDrop }, 'Soltar');
   const fold = h('div.nstore', { role: 'button' }) as HTMLElement;
   const setFold = (on: boolean) => { if (on) onFold(); folded = on; el.classList.toggle('folded', on); fold.textContent = on ? 'Aparecer notas' : 'Ocultar notas'; placedAt = 0; };
   fold.onclick = () => setFold(!folded);
-  const el = h('div.notes.hidden', { oncontextmenu: (e: Event) => e.preventDefault() }, h('div.nrows', {}, ...rows), h('div.nbtns2', {}, fold, store));
+  const el = h('div.notes.hidden', { oncontextmenu: (e: Event) => e.preventDefault() }, h('div.nrows', {}, ...rows), h('div.nbtns2', {}, fold, leave, store));
   setFold(false);
 
   /** Size and place: over the expression bar, clear of the chat (computers) and of the right column. */

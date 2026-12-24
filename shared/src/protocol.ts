@@ -1,4 +1,5 @@
 import type { Anim, Appearance, Expression } from './character.ts';
+import type { BagClientMsg, BagServerMsg, Painting } from './mochila.ts';
 import type { LiftClientMsg, LiftServerMsg, RaceClientMsg, RaceServerMsg } from './trineos.ts';
 
 export const NET_ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie', 'skate'];
@@ -39,6 +40,8 @@ export interface PlayerState {
   sleep?: boolean;
   /** Crying (an action that stays on until they turn it off). */
   cry?: boolean;
+  /** Drawing: an easel in front of them. cara: the side they face; hoja: the sheet has something drawn. */
+  pinta?: Painting; cara?: 1 | -1; hoja?: boolean;
   /** What the hand holds: a food (its name in assets/sprites/comida/), SNOWBALL, an instrument, or nothing. */
   food?: string | null;
 }
@@ -68,7 +71,8 @@ export type ClientMsg =
   | { t: 'snowball' }
   /** Throws the snowball in the hand to the ground point (x, y). */
   | { t: 'throw'; x: number; y: number }
-  | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number]; mapa?: string }
+  /** bolsa: a guest's secret key to their backpack (an account's goes with the account). */
+  | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number]; mapa?: string; bolsa?: string }
   /** Stepped on a door that leads to this map: the server answers with 'map'. */
   | { t: 'enter'; mapa: string }
   | { t: 'move'; x: number; y: number; anim: Anim; hf?: boolean; g?: number; ex?: Expression | null }
@@ -110,7 +114,9 @@ export type ClientMsg =
   /** The answer to an offer from player `from`. */
   | { t: 'giftAnswer'; from: string; ok: boolean }
   /** The chairlift and the sled race (trineos.ts). */
-  | LiftClientMsg | RaceClientMsg;
+  | LiftClientMsg | RaceClientMsg
+  /** The backpack, drawing and the easels (mochila.ts). */
+  | BagClientMsg;
 
 export type ServerMsg =
   /** time: the server's clock (ms since 1970), for day and night (see clock.ts). */
@@ -133,6 +139,8 @@ export type ServerMsg =
   /** Your friends, the requests waiting for your answer, those you asked, and who you blocked. */
   | { t: 'social'; friends: FriendInfo[]; requests: FriendInfo[]; sent: string[]; blocked: string[] }
   | { t: 'notice'; msg: string }
+  /** An update restarts the game in ms. */
+  | { t: 'reinicio'; ms: number }
   /** w: the dots are a whisper to you (pink). */
   | { t: 'typing'; id: string; on: boolean; w?: 1 }
   | { t: 'error'; msg: string }
@@ -156,7 +164,9 @@ export type ServerMsg =
   /** Your offer to `to` ended: accepted, declined, lapsed, or not possible. */
   | { t: 'giftEnd'; to: string; name: string; result: 'accepted' | 'declined' | 'expired' | 'failed' }
   /** The chairlift and the sled race (trineos.ts). */
-  | LiftServerMsg | RaceServerMsg;
+  | LiftServerMsg | RaceServerMsg
+  /** The backpack, drawing and the easels (mochila.ts). */
+  | BagServerMsg;
 
 /** World pixels per second: walking (Shift held) and running (the default). */
 export const WALK_SPEED = 92;

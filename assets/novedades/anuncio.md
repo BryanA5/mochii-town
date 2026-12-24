@@ -47,6 +47,7 @@
     ![descripción](clip.mp4)        → video .mp4 o .webm: se reproduce solo,
                                       sin sonido, en bucle (con controles)
     ![descripción](https://www.youtube.com/watch?v=XXXXXXXX)  → video de YouTube
+    Si quieres varios seguidos, pon cada uno en su línea: el primero sale arriba.
     Tamaño recomendado: 1200×700 o parecido (se ajusta al ancho del panel).
     Que pesen poco (una imagen < 1 MB, un video < 5 MB): se descargan al entrar.
 
@@ -54,8 +55,16 @@
     Todo lo que esté entre  <!- -  y  - ->  (sin los espacios) no se muestra,
     como este bloque. Sirve para dejarte notas o esconder algo sin borrarlo.
 -->
-version: 0.1.3-beta
-titulo: ¡Bienvenido a la v0.1.3-beta!
+version: 0.1.4-beta
+titulo: ¡Bienvenido a la v0.1.4-beta!
+
+![Dibujos en Mochii Town](anunciodibujo2.mp4)
+![Hoja de dibujo en Mochii Town](anunciodibujo1.png)
+
+**¡Dibuja, guarda tus obras en la mochila y muéstralas en el mundo!**
+
+🥳 Acabamos de añadir una función para **dibujar**, la cual puedes encontrar en tu mochila. Dibuja y pasa el tiempo, muestra el resultado a tus amigos y a la comunidad de Mochii town.
+Demuestra el artista interior que llevas dentro 🎨. 
 
 ![Carrera de nieve en Mochii Town](trineo.mp4)
 
@@ -66,12 +75,18 @@ Sé cuidadoso y no caigas en los obstáculos, reta a tus amigos, y sé el rey o 
 
 ---
 
-## Novedades de la v0.1.3-beta
+## Novedades de la v0.1.4-beta
 
-- ✨ Nuevo modelo de avatar
+- ✨ NUEVO MODELO DE AVATAR
+- 🎀 Nuevos **peinados** y **ropa** 
+- 🎒 Se añadió la **mochila** para cada jugador, ahora puedes llevar instrumentos, comida, dibujos u objetos y sacarlos cuando gustes. 
 - 🎶 Instrumentos musicales **flauta**, **piano**,  **guitarra**, **violín** y **trompeta**
 - ☕ Cafetería aún en remodelación de diseños
-- 🎀 **Peinados** y **coletas** nuevas 
+
+## Errores corregidos 
+
+- Bugs al cargar mapas, cafetería, montaña y aparecer fuera del mundo.
+- Se arregló el problema que causaba el no poder escuchar los instrumentos al entrar al server.
 
 <!--
 ### Arreglos

@@ -1,0 +1,278 @@
+/**
+ * The backpack in the game: what goes in and out, the drawings sent by HTTP, who is drawing, and the
+ * easels on the map (each for EASEL_MS, unless its owner takes it back before).
+ */
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { worldOf } from '../../shared/src/world.ts';
+import { SNOWBALL, type PlayerState, type ServerMsg } from '../../shared/src/protocol.ts';
+import { BAG_SLOTS, EASEL_MS, TITLE_MAX, easelProblem, type BagClientMsg, type Easel, type Slot } from '../../shared/src/mochila.ts';
+import { cleanChat } from './filter.ts';
+import { dropPic, getPic, guestKey, openBag, putPic, samePlace, saveBag, type Bag } from './mochila.ts';
+
+/** A connection, as this module sees it. */
+export interface Who { p: PlayerState | null; userId: string | null; cut: Set<string> }
+export interface Host<C extends Who> {
+  send(c: C, m: ServerMsg): void;
+  /** To everyone on the map who sees the player it is about. */
+  broadcast(m: ServerMsg, except?: C): void;
+  /** Everyone playing. */
+  online(): C[];
+  /** What this one offered is gone. */
+  endOffer(c: C): void;
+  /** Do a and b not see each other (blocked or hidden)? */
+  apart(a: C, b: C): boolean;
+}
+interface Placed extends Easel { mapa: string; bag: Bag; timer: ReturnType<typeof setTimeout> }
+
+/** A finished drawing (one image) and a draft (its layers) at most, in characters of the request. */
+const MAX_PIC = 1_400_000, MAX_DRAFT = 7_000_000, MAX_LAYERS = 8;
+const IMG = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+/** The first bytes of each kind, so that only real images are kept. */
+const isImage = (b: Buffer) => b.toString('latin1', 0, 4) === 'RIFF' || (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50);
+
+export class Bags<C extends Who> {
+  private bags = new WeakMap<object, Bag>();
+  private keys = new Map<string, C>();
+  private keyOf = new WeakMap<object, string>();
+  private busy = new WeakSet<object>();
+  private placed = new Map<string, Placed>();
+  /** Drawings on their way to someone else: nothing else can be done with them meanwhile. */
+  private giving = new Set<string>();
+  private host: Host<C>;
+  constructor(host: Host<C>) { this.host = host; }
+
+  /** Just came in: their backpack and their key. secret: a guest's. */
+  async join(c: C, secret: unknown) {
+    const guest = !c.userId;
+    const s = typeof secret === 'string' && /^[A-Za-z0-9-]{20,64}$/.test(secret) ? secret : randomUUID();
+    const llave = randomUUID();
+    this.keys.set(llave, c); this.keyOf.set(c, llave);
+    this.sendEasels(c);
+    try {
+      const bag = await openBag(c.userId ?? guestKey(s));
+      if (this.keyOf.get(c) !== llave) return; // left meanwhile
+      this.bags.set(c, bag);
+      this.host.send(c, { t: 'llave', llave, guest });
+      this.host.send(c, { t: 'bolsa', slots: bag.slots });
+    } catch (e) {
+      console.error(e);
+      this.host.send(c, { t: 'notice', msg: 'No se pudo abrir tu mochila. Vuelve a entrar en un momento.' });
+    }
+  }
+  leave(c: C) {
+    const k = this.keyOf.get(c);
+    if (k) this.keys.delete(k);
+    this.keyOf.delete(c);
+  }
+
+  /** Its owner (on every screen where they are) sees the change; and it is saved. */
+  private changed(bag: Bag, more: { que?: 'guardado' | 'lleno' | 'vuelve' | 'regalo'; titulo?: string; de?: string } = {}) {
+    saveBag(bag);
+    for (const c of this.host.online()) if (this.bags.get(c) === bag) this.host.send(c, { t: 'bolsa', slots: bag.slots, ...more });
+  }
+  private hold(c: C, food: string | null) {
+    c.p!.food = food;
+    this.host.endOffer(c);
+    this.host.broadcast({ t: 'held', id: c.p!.id, food });
+  }
+
+  onMessage(c: C, m: BagClientMsg) {
+    const p = c.p, bag = this.bags.get(c);
+    if (!p) return;
+    if (m.t === 'pinta') return this.onPaint(c, m);
+    if (!bag) return;
+    if (m.t === 'poner') return this.put(c, bag, m);
+    if (m.t === 'regalar') return void this.give(c, bag, m);
+    if (m.t === 'recoger') {
+      const e = this.placed.get(String(m.id));
+      if (e && e.bag === bag) this.takeBack(e, 'guardado');
+      return;
+    }
+    const at = (i: unknown): i is number => Number.isInteger(i) && (i as number) >= 0 && (i as number) < BAG_SLOTS;
+    if (m.op === 'guardar') {
+      if (!p.food || p.food === SNOWBALL) return;
+      const i = bag.slots.indexOf(null);
+      if (i < 0) return this.host.send(c, { t: 'bolsa', slots: bag.slots, que: 'lleno' });
+      bag.slots[i] = { k: 'cosa', n: p.food };
+      this.hold(c, null);
+      this.changed(bag, { que: 'guardado' });
+    } else if (m.op === 'usar') {
+      const s = at(m.i) ? bag.slots[m.i] : null;
+      if (s?.k !== 'cosa' || p.pinta) return;
+      const had = p.food;
+      bag.slots[m.i] = had && had !== SNOWBALL ? { k: 'cosa', n: had } : null;
+      this.hold(c, s.n);
+      this.changed(bag);
+    } else if (m.op === 'quitar') {
+      const s = at(m.i) ? bag.slots[m.i] : null;
+      if (!s || (s.k === 'dibujo' && s.puesto) || (s.k !== 'cosa' && (s.id !== m.id || this.giving.has(s.id)))) return;
+      bag.slots[m.i] = null;
+      if (s.k !== 'cosa') void dropPic(s.id, bag.key);
+      this.changed(bag);
+    } else if (m.op === 'mover') {
+      if (!at(m.a) || !at(m.b) || m.a === m.b) return;
+      [bag.slots[m.a], bag.slots[m.b]] = [bag.slots[m.b], bag.slots[m.a]];
+      this.changed(bag);
+    }
+  }
+
+  private onPaint(c: C, m: Extract<BagClientMsg, { t: 'pinta' }>) {
+    const p = c.p!, on = m.on === 1 || m.on === 2 ? m.on : 0;
+    if (!on && !p.pinta) return;
+    p.pinta = on; p.cara = m.cara === -1 ? -1 : 1; p.hoja = !!m.hoja;
+    this.host.broadcast({ t: 'pinta', id: p.id, on, cara: p.cara, hoja: p.hoja }, c);
+  }
+
+  // ---------------- easels
+  private put(c: C, bag: Bag, m: Extract<BagClientMsg, { t: 'poner' }>) {
+    const p = c.p!, no = (msg: string) => this.host.send(c, { t: 'puesto', ok: false, msg });
+    const s = bag.slots.find((x) => x?.k === 'dibujo' && x.id === m.id);
+    if (s?.k !== 'dibujo' || s.puesto || this.giving.has(s.id) || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return no('Ese dibujo ya no está en tu mochila.');
+    // one at a time: the one already there goes back to the backpack (it doesn't take room either)
+    const mine = [...this.placed.values()].filter((e) => e.bag === bag);
+    if (mine.length && m.cambiar !== true) return no('Ya tienes un dibujo en el mundo: recógelo primero.');
+    const x = Math.round(m.x), y = Math.round(m.y);
+    // a little room: the position here may be one update behind
+    const why = easelProblem(worldOf(p.mapa), p.x, p.y, x, y, this.on(p.mapa).filter((e) => e.bag !== bag), 24);
+    if (why) return no(why === 'lejos' ? 'Está muy lejos de ti.' : 'Ahí no se puede colocar.');
+    for (const old of mine) this.takeBack(old, 'guardado');
+    const e: Placed = {
+      id: randomUUID().slice(0, 8), dib: s.id, t: s.t, due: s.a ?? p.name, de: p.id, x, y, ...(m.giro && { giro: 1 as const }),
+      mapa: p.mapa, bag, timer: setTimeout(() => this.takeBack(e, 'vuelve'), EASEL_MS),
+    };
+    this.placed.set(e.id, e);
+    s.puesto = 1;
+    this.host.send(c, { t: 'puesto', ok: true });
+    this.changed(bag);
+    this.tellMap(e.mapa);
+  }
+  private takeBack(e: Placed, que: 'guardado' | 'vuelve') {
+    clearTimeout(e.timer);
+    this.placed.delete(e.id);
+    const s = e.bag.slots.find((x) => x?.k === 'dibujo' && x.id === e.dib);
+    if (s?.k === 'dibujo') delete s.puesto;
+    this.changed(e.bag, { que, titulo: e.t });
+    this.tellMap(e.mapa);
+  }
+  /** A finished drawing goes to someone else's backpack, with the name of who drew it. */
+  private async give(c: C, bag: Bag, m: Extract<BagClientMsg, { t: 'regalar' }>) {
+    const p = c.p!, no = (msg: string) => this.host.send(c, { t: 'regalado', ok: false, msg });
+    const find = () => bag.slots.findIndex((x) => x?.k === 'dibujo' && x.id === m.id);
+    const s = bag.slots[find()];
+    if (s?.k !== 'dibujo' || this.giving.has(s.id)) return no('Ese dibujo ya no está en tu mochila.');
+    if (s.puesto) return no('Ese dibujo está en el mundo: recógelo primero.');
+    const to = this.host.online().find((x) => x.p!.id === m.to), theirs = to && this.bags.get(to);
+    if (!to || !theirs || theirs === bag || to.p!.mapa !== p.mapa || this.host.apart(c, to)) return no('Ese jugador ya no está aquí.');
+    const name = to.p!.name, full = `${name} no tiene espacio en su mochila.`;
+    if (!theirs.slots.includes(null)) return no(full);
+    this.giving.add(s.id);
+    try {
+      const pic = await getPic(s.id);
+      if (!pic || !(await putPic(s.id, { ...pic, de: theirs.key }))) return no('No se pudo regalar el dibujo. Prueba otra vez.');
+      // both backpacks may have changed meanwhile
+      const i = find(), j = theirs.slots.indexOf(null), apartKept = !samePlace(bag.key, theirs.key);
+      if (i < 0 || j < 0) {
+        if (apartKept) await dropPic(s.id, theirs.key); else await putPic(s.id, pic);
+        return no(full);
+      }
+      theirs.slots[j] = { k: 'dibujo', id: s.id, t: s.t, a: s.a ?? p.name };
+      bag.slots[i] = null;
+      this.changed(bag);
+      this.changed(theirs, { que: 'regalo', titulo: s.t, de: p.name });
+      this.host.send(c, { t: 'regalado', ok: true, msg: `Le regalaste tu dibujo «${s.t}» a ${name}.` });
+      if (apartKept) await dropPic(s.id, bag.key);
+    } catch (e) {
+      console.error('mochila:', e);
+      no('No se pudo regalar el dibujo. Prueba otra vez.');
+    } finally { this.giving.delete(s.id); }
+  }
+  private on(mapa: string) { return [...this.placed.values()].filter((e) => e.mapa === mapa); }
+  /** The easels of c's map, except those of someone hidden from them. */
+  sendEasels(c: C) {
+    const bag = this.bags.get(c);
+    const list = this.on(c.p!.mapa).filter((e) => !c.cut.has(e.de)).map((e): Easel => ({
+      id: e.id, dib: e.dib, t: e.t, due: e.due, de: e.de, x: e.x, y: e.y, ...(e.giro && { giro: 1 as const }), ...(e.bag === bag && { mio: 1 as const }),
+    }));
+    this.host.send(c, { t: 'caballetes', list });
+  }
+  private tellMap(mapa: string) { for (const c of this.host.online()) if (c.p!.mapa === mapa) this.sendEasels(c); }
+
+  // ---------------- HTTP: the drawings are too big for the game's messages
+  /** Answers /dibujo/<id> (anyone), and /mochila/... (with the key). Returns false when it is another page. */
+  async onHttp(req: IncomingMessage, res: ServerResponse, path: string): Promise<boolean> {
+    const pic = /^\/dibujo\/([a-f0-9-]+)$/.exec(path), draft = /^\/mochila\/borrador\/([a-f0-9-]+)$/.exec(path), save = path === '/mochila/dibujo';
+    if (!pic && !draft && !save) return false;
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'x-llave, content-type', 'access-control-max-age': '86400' };
+    const json = (code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json', ...cors }); res.end(JSON.stringify(body)); return true; };
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return true; }
+    try {
+      if (pic) {
+        const d = await getPic(pic[1]), i = d?.tipo === 'dibujo' ? d.datos.indexOf(',') : -1;
+        if (!d || i < 0) return json(404, { ok: false });
+        res.writeHead(200, { 'content-type': d.datos.slice(5, d.datos.indexOf(';')), 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff', ...cors });
+        res.end(Buffer.from(d.datos.slice(i + 1), 'base64'));
+        return true;
+      }
+      const c = this.keys.get(String(req.headers['x-llave'] ?? '')), bag = c && this.bags.get(c);
+      if (!c?.p || !bag) return json(403, { ok: false, error: 'Se perdió la conexión con el juego.' });
+      if (draft) {
+        const mine = bag.slots.some((s) => s?.k === 'borrador' && s.id === draft[1]);
+        const d = mine ? await getPic(draft[1]) : null;
+        if (d?.tipo !== 'borrador') return json(404, { ok: false, error: 'Ese borrador ya no está.' });
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors });
+        res.end(d.datos);
+        return true;
+      }
+      if (req.method !== 'POST') return json(405, { ok: false });
+      if (this.busy.has(c)) return json(429, { ok: false, error: 'Espera un momento: todavía se está guardando.' });
+      this.busy.add(c);
+      try { return await this.save(bag, await body(req), json); } finally { this.busy.delete(c); }
+    } catch (e) {
+      const big = e instanceof RangeError;
+      if (!big) console.error('mochila:', e);
+      return json(big ? 413 : 500, { ok: false, error: big ? 'El dibujo pesa demasiado. Une algunas capas y prueba otra vez.' : 'No se pudo guardar el dibujo. Prueba otra vez.' });
+    }
+  }
+  /** A drawing or a draft into a slot: the one of the draft it comes from (de), or the first free one. */
+  private async save(bag: Bag, m: { borrador?: unknown; titulo?: unknown; de?: unknown; img?: unknown; capas?: unknown }, json: (code: number, b: unknown) => boolean): Promise<boolean> {
+    const isDraft = m.borrador === true, bad = () => json(400, { ok: false, error: 'El dibujo llegó dañado. Prueba otra vez.' });
+    let datos: string;
+    const okImg = (v: unknown): v is string => typeof v === 'string' && IMG.test(v) && isImage(Buffer.from(v.slice(v.indexOf(',') + 1, v.indexOf(',') + 25), 'base64'));
+    if (isDraft) {
+      if (!Array.isArray(m.capas) || !m.capas.length || m.capas.length > MAX_LAYERS) return bad();
+      const capas = m.capas.map((c: any) => ({ n: String(c?.n ?? '').slice(0, 24), ve: c?.ve !== false, img: c?.img ?? null }));
+      if (capas.some((c) => c.img !== null && !okImg(c.img))) return bad();
+      datos = JSON.stringify({ capas });
+    } else {
+      if (!okImg(m.img)) return bad();
+      if (m.img.length > MAX_PIC) throw new RangeError();
+      datos = m.img;
+    }
+    const from = bag.slots.findIndex((s) => s?.k === 'borrador' && s.id === m.de);
+    const free = () => (from >= 0 && bag.slots[from]?.k === 'borrador' ? from : bag.slots.indexOf(null));
+    if (free() < 0) return json(409, { ok: false, lleno: true, error: 'No hay espacio en tu mochila: quita algo primero.' });
+    const id = randomUUID();
+    if (!(await putPic(id, { de: bag.key, tipo: isDraft ? 'borrador' : 'dibujo', datos }))) throw new Error('sin guardar');
+    // the backpack may have changed while it was being saved
+    const now = bag.slots.findIndex((s) => s?.k === 'borrador' && s.id === m.de), i = now >= 0 ? now : bag.slots.indexOf(null);
+    if (i < 0) { void dropPic(id, bag.key); return json(409, { ok: false, lleno: true, error: 'No hay espacio en tu mochila: quita algo primero.' }); }
+    const old = bag.slots[i];
+    const t = cleanChat(String(m.titulo ?? '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX)) || (isDraft ? 'Borrador' : 'Sin título');
+    bag.slots[i] = { k: isDraft ? 'borrador' : 'dibujo', id, t } satisfies Slot;
+    if (old && old.k !== 'cosa') void dropPic(old.id, bag.key);
+    this.changed(bag, { que: 'guardado' });
+    return json(200, { ok: true, id });
+  }
+}
+
+/** The request's JSON (RangeError when it is too big). */
+function body(req: IncomingMessage): Promise<any> {
+  return new Promise((done, fail) => {
+    const parts: Buffer[] = [];
+    let n = 0;
+    req.on('data', (d: Buffer) => { n += d.length; if (n <= MAX_DRAFT) parts.push(d); else parts.length = 0; });
+    req.on('error', fail);
+    req.on('end', () => { if (n > MAX_DRAFT) return fail(new RangeError()); try { done(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch { done({}); } });
+  });
+}

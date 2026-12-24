@@ -381,6 +381,8 @@ export function socialUI(api: SocialApi) {
     fresh.add(key);
     setTimeout(() => { fresh.delete(key); changed(); }, FRESH_MS);
   }
+  /** The countdown of an update: always on top, until it restarts. */
+  let pinned: HTMLElement | null = null;
   const badge = h('span.badge.hidden', {});
   const toasts = h('div.toasts', {});
   function giftRow(from: string, g: { name: string; food: string }) {
@@ -423,7 +425,7 @@ export function socialUI(api: SocialApi) {
     const n = rowsOf(false).length;
     badge.textContent = String(n);
     badge.classList.toggle('hidden', !n);
-    toasts.replaceChildren(...rowsOf(true));
+    toasts.replaceChildren(...(pinned ? [pinned] : []), ...rowsOf(true));
     onRequests?.();
   }
   function dropGift(from: string) {
@@ -461,6 +463,15 @@ export function socialUI(api: SocialApi) {
       renderCard();
     }
   }
+  /** A message for you from the game, in the bell. Returns how to take it away. */
+  function notify(text: string) {
+    const id = ++noteId;
+    notes.push({ id, text });
+    changed();
+    return () => { const i = notes.findIndex((n) => n.id === id); if (i >= 0) { notes.splice(i, 1); changed(); } };
+  }
+  /** A notice that stays over the game (null: takes it away). */
+  function pin(el: HTMLElement | null) { pinned = el; changed(); }
   /** Called on every 'social' message: friends, requests, blocks. */
   let onRequests: (() => void) | null = null;
   function setData(d: Extract<ServerMsg, { t: 'social' }>) {
@@ -475,7 +486,7 @@ export function socialUI(api: SocialApi) {
 
   return {
     card, fpanel, badge, toasts,
-    select, renderCard, renderRequests, setData, onGift, onGone, onWelcome, toggleFriends,
+    select, renderCard, renderRequests, setData, onGift, onGone, onWelcome, toggleFriends, notify, pin,
     /** The player whose card is shown. */
     get selected() { return shownId; },
     stop() { document.removeEventListener('pointerdown', onOutside, true); clearInterval(agoTimer); tip.remove(); },

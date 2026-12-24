@@ -1,5 +1,5 @@
-import { h, toast } from './dom.ts';
-import { checkForUpdate } from './update.ts';
+import { ask, h, toast } from './dom.ts';
+import { checkForUpdate, holdUpdates } from './update.ts';
 import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf } from './sprites.ts';
 import { expressionBar } from './expressions.ts';
 import { gestureFace, gestureNow, startGesture, type Action, type Gesturing } from './gestos.ts';
@@ -15,6 +15,11 @@ import { Music } from './music.ts';
 import { gameVolume, instrumentVolume, playerVolume, setPlayerVolume, INSTRUMENT_DEFAULT, VOLUME_DEFAULT, type VolumeControl } from './volume.ts';
 import { Fireflies } from './fireflies.ts';
 import { Mountain } from './cima.ts';
+import { bagUI, showSheet } from './mochila.ts';
+import { forgetRescue, openTable, rescued, type DraftLayer, type Table } from './dibujo.ts';
+import { drawBrush, drawEasel, drawGhost, easelBox, onEasel, paintPose, seedOf, PAINT_DX, type Sheet } from './caballete.ts';
+import { easelProblem, EASEL_DEEP, EASEL_HALF, type Easel, type Painting } from '../../shared/src/mochila.ts';
+import './pintar.css';
 import { SmokeFx } from './smoke.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
 import { MAPS, type MapObject } from '../../shared/src/map.gen.ts';
@@ -134,6 +139,30 @@ const MENU_ICON = pixelIcon([
   'oDDDDDDDDDDo',
   '.oooooooooo.',
 ], { o: '#2a2226', L: '#e9dfd6', D: '#5a4c52' });
+/** Drawing: a brush; with the sheet lowered, an eye too (they can see you). */
+const BRUSH_ICON = pixelIcon([
+  '.........ooo',
+  '........oRro',
+  '.......oRrro',
+  '......ommro.',
+  '.....oLmmo..',
+  '....oLlLo...',
+  '...oLlLo....',
+  '..oLlLo.....',
+  '.oLlLo......',
+  '.olLo.......',
+  '..oo........',
+], { o: '#2a2226', R: '#ff8a7a', r: '#e5383b', m: '#dfe3ec', L: '#eebb7c', l: '#c07f45' });
+const EYE_ICON = pixelIcon([
+  '...ooooo...',
+  '.ooWWWWWoo.',
+  'oWWoBBBoWWo',
+  'oWWBBKhBWWo',
+  'oWWBBKKBWWo',
+  'oWWoBBBoWWo',
+  '.ooWWWWWoo.',
+  '...ooooo...',
+], { o: '#2a2226', W: '#ffffff', B: '#4aa8ee', K: '#1b2440', h: '#ffffff' });
 /** Away (a moon) and busy (a red circle), over the name. */
 const STATUS_ICON: Partial<Record<Status, HTMLCanvasElement>> = {
   away: pixelIcon([
@@ -232,7 +261,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     /** Skating: the velocity (px/s), which builds up and glides. throwing: a snowball throw playing. */
     svx: 0, svy: 0, throwing: null as Throwing | null,
     /** The last strum of the guitar. */
-    strum: undefined as Strum | undefined };
+    strum: undefined as Strum | undefined,
+    /** Drawing (1: the sheet is up; 2: lowered) and whether it has something drawn. */
+    pinta: 0 as Painting, hoja: false };
   let snowFx = new SnowFx();
   /** This map's food taken by someone (index in its objects): hidden until it comes back. */
   const foodGone = new Set<number>();
@@ -527,7 +558,157 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     send({ t: 'note', n, off: true });
   }
   function releaseAll() { for (const n of [...pressed]) letGo(n); allUp('me'); }
-  const notes = notePanel(play, letGo, dropHeld, releaseAll);
+  const notes = notePanel(play, letGo, dropHeld, releaseAll, () => bag.store());
+
+  // ---------------- the backpack and drawing
+  /** A guest's backpack is kept with this secret of the browser. */
+  const BAG_KEY = 'ht.bolsa';
+  const bagSecret = (() => { let k = localStorage.getItem(BAG_KEY); if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(BAG_KEY, k); } return k; })();
+  /** The key for sending and getting drawings (HTTP), given on coming in. */
+  let httpKey = '';
+  const pictureUrl = (id: string) => `${httpUrl}/dibujo/${id}`;
+  const bag = bagUI({
+    send: (m) => send(m), picture: pictureUrl, me: () => me.name,
+    paint: (d) => void startPaint(d), place: (d) => askPlacing(d), give: (d) => startGiving(d),
+    canUse: () => !self.eating && !self.throwing,
+  });
+  /** The drawing table, while it is open. */
+  let table: Table | null = null, opening = false;
+  const tellPaint = () => send({ t: 'pinta', on: self.pinta, cara: animator.face, hoja: self.hoja });
+  /** Opens the table: an empty sheet, a draft of the backpack, or the one left halfway. */
+  async function startPaint(draft?: { id: string; t: string }) {
+    if (table || opening || editing || travel || !map || !myId) return;
+    if (mountain.busy) { toast('Ahora no puedes pintar', 2000); return; }
+    if (world.isOnIce(self.x, self.y)) { toast('Sobre el hielo no se puede pintar: párate en la nieve o en el camino', 3000); return; }
+    if (self.eating || self.throwing) return;
+    // room for what the hand holds and for the drawing (a draft has its slot already)
+    const holds = isFood(self.food) || isInstrument(self.food), needs = (holds ? 1 : 0) + (draft ? 0 : 1);
+    if (needs && !bag.hasRoom(needs)) return;
+    if (holds) bag.store();
+    else if (self.food) dropHeld(); // a snowball
+    opening = true;
+    try {
+      let from: { capas: DraftLayer[]; de?: string; t?: string } | undefined;
+      if (draft) {
+        const r = await fetch(`${httpUrl}/mochila/borrador/${draft.id}`, { headers: { 'x-llave': httpKey } }).then((x) => x.json(), () => null);
+        if (!Array.isArray(r?.capas)) { toast(r?.error ?? 'No se pudo abrir el borrador. Prueba otra vez.', 3000); return; }
+        from = { capas: r.capas, de: draft.id, t: draft.t };
+        void forgetRescue();
+      } else {
+        const last = await rescued();
+        if (last?.capas?.length) {
+          const yes = await new Promise<boolean>((done) => ask('Dejaste un dibujo a medias. ¿Quieres recuperarlo?', () => done(true), () => done(false)));
+          if (yes) from = last; else void forgetRescue();
+        }
+      }
+      keys.clear(); closeChat(); popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); social.toggleFriends(false); social.select(null); exBar.close(); bag.toggle(false); stopPlacing(); stopGiving();
+      setSleep(false); self.svx = self.svy = 0; self.anim = 'idle';
+      // the easel goes on the side with room
+      if (world.feetBlocked(self.x + PAINT_DX * animator.face, self.y) && !world.feetBlocked(self.x - PAINT_DX * animator.face, self.y)) animator.face = animator.face === 1 ? -1 : 1;
+      table = await openTable(root.querySelector('.game') as HTMLElement, {
+        onState: (s) => { self.pinta = s.oculta ? 2 : 1; self.hoja = s.hoja; tellPaint(); },
+        openBag: () => bag.toggle(true),
+        save: async (what) => {
+          const r = await fetch(`${httpUrl}/mochila/dibujo`, { method: 'POST', headers: { 'x-llave': httpKey, 'content-type': 'application/json' }, body: JSON.stringify({ ...what, de: from?.de }) });
+          const a = await r.json();
+          return a.ok ? { id: a.id as string } : { error: a.error ?? 'No se pudo guardar el dibujo.', lleno: !!a.lleno };
+        },
+        onClose: (place) => { table = null; self.pinta = 0; self.hoja = false; tellPaint(); renderActions(); if (place) askPlacing(place); },
+      }, from);
+    } finally { opening = false; }
+  }
+
+  /** Easels on this map, and the one you are about to put (it follows the pointer, near you). */
+  let easels: Easel[] = [];
+  let placing: { id: string; t: string; x: number; y: number; giro: boolean; ok: boolean; why: string } | null = null;
+  let hoverEasel: string | null = null;
+  const putBtn = h('button.btn.green', { onclick: () => { if (placing?.ok) send({ t: 'poner', id: placing.id, x: Math.round(placing.x), y: Math.round(placing.y), giro: placing.giro, ...(bag.hasPlaced() && { cambiar: true as const }) }); } }, 'Colocar') as HTMLButtonElement;
+  const placeHint = h('span', {});
+  const placeBar = h('div.placebar.hidden', {}, placeHint, h('div', {},
+    h('button.btn.ghost', { title: 'Rotar horizontalmente', onclick: () => { if (placing) placing.giro = !placing.giro; } }, '⇄ Rotar'), putBtn,
+    h('button.btn.ghost', { onclick: () => { stopPlacing(); toast('El dibujo sigue en tu mochila', 2000); } }, 'Cancelar')));
+  /** One drawing in the world at a time: with another one there, asks first (the old one leaves when the new one is up). */
+  function askPlacing(d: { id: string; t: string }) {
+    if (!bag.hasPlaced()) { startPlacing(d); return; }
+    ask('Ya existe un dibujo tuyo en el mundo. ¿Quieres retirarlo y colocar uno nuevo?', () => startPlacing(d), () => toast('El dibujo sigue en tu mochila', 2000));
+  }
+  function startPlacing(d: { id: string; t: string }) {
+    if (table || travel || mountain.busy) return;
+    stopGiving();
+    placing = { ...d, x: self.x + 40 * animator.face, y: self.y + 4, giro: false, ok: false, why: '' };
+    placeBar.classList.remove('hidden');
+  }
+  function stopPlacing() { placing = null; placeBar.classList.add('hidden'); }
+
+  /** Giving a drawing: the next player you press is who gets it. */
+  let giving: { id: string; t: string } | null = null;
+  const giveHint = h('span', {});
+  const giveBar = h('div.placebar.givebar.hidden', {}, h('b', {}, 'Selecciona al jugador'), giveHint, h('div', {}, h('button.btn.ghost', { onclick: () => stopGiving() }, 'Cancelar')));
+  function startGiving(d: { id: string; t: string }) {
+    if (table || travel || mountain.busy) return;
+    stopPlacing(); social.select(null);
+    giving = d;
+    giveHint.textContent = `Toca a quien quieras regalarle «${d.t}»`;
+    giveBar.classList.remove('hidden');
+  }
+  function stopGiving() { giving = null; giveBar.classList.add('hidden'); }
+  function giveTo(who: string | null) {
+    const d = giving, p = who ? others.get(who) : null;
+    if (!d || !who || !p) return;
+    ask(`¿Quieres regalar tu dibujo «${d.t}» al jugador ${p.name}?`, () => { send({ t: 'regalar', id: d.id, to: who }); stopGiving(); });
+  }
+  /** Something standing would cover it there (a tree, a house, a rock in front). */
+  function covered(x: number, y: number) {
+    if (!map) return true;
+    const now = performance.now();
+    for (const sp of map.sprites) {
+      const o = sp.o;
+      if (o.flat) continue;
+      const im = spriteFrame(sp, now);
+      if (o.food || o.instrument) { // things to pick up stay at hand
+        if (o.x0 < x + EASEL_HALF - 4 && o.x0 + im.width * sp.sx > x - EASEL_HALF + 4 && Math.abs(o.y - y) < 10) return true;
+        continue;
+      }
+      if (o.y < y - EASEL_DEEP) continue;
+      if (o.x0 > x + EASEL_HALF || o.x0 + im.width * sp.sx < x - EASEL_HALF || o.y0 > y || o.y < y - 50) continue;
+      let hit = 0;
+      for (let j = 0; j < 7; j++) for (let i = -2; i <= 2; i++)
+        if (opaqueAt(im, Math.floor((x + i * 7 - o.x0) / sp.sx), Math.floor((y - 2 - j * 8 - o.y0) / sp.sy))) hit++;
+      if (hit >= 4) return true;
+    }
+    return false;
+  }
+  function placeTick() {
+    if (!placing) return;
+    if (mountain.busy) return stopPlacing();
+    const why = easelProblem(world, self.x, self.y, placing.x, placing.y, easels.filter((e) => !e.mio)) ?? (covered(placing.x, placing.y) ? 'ocupado' : null);
+    placing.ok = !why;
+    const say = why === 'lejos' ? 'Muy lejos: acércalo a ti' : why ? 'Ahí no se puede: busca un lugar libre en el suelo o la nieve' : 'Toca o arrastra para moverlo';
+    if (placeHint.textContent !== say) placeHint.textContent = say;
+    placeBar.classList.toggle('mal', !!why);
+    if (putBtn.disabled !== !!why) putBtn.disabled = !!why;
+  }
+  /** The easel under a screen point (the one in front), or null. */
+  function easelAt(clientX: number, clientY: number): Easel | null {
+    const [wx, wy] = toWorld(clientX, clientY);
+    return easels.filter((e) => onEasel(wx, wy, e.x, e.y)).sort((a, b) => b.y - a.y)[0] ?? null;
+  }
+  const gameEl = () => root.querySelector('.game') as HTMLElement;
+  const seeEasel = (e: Easel) => showSheet(gameEl(), pictureUrl(e.dib), e.t, e.due);
+  /** Clicking an easel: its drawing big; on yours, Ver or Recoger. */
+  function openEasel(e: Easel) {
+    if (!e.mio) { seeEasel(e); return; }
+    popup.classList.add('hidden');
+    easelMenu.replaceChildren(h('b', {}, e.t),
+      h('button', { onclick: () => { easelMenu.classList.add('hidden'); send({ t: 'recoger', id: e.id }); } }, 'Recoger'),
+      h('button', { onclick: () => { easelMenu.classList.add('hidden'); seeEasel(e); } }, 'Ver'));
+    easelMenu.classList.remove('hidden');
+    menuEasel = e;
+  }
+  const easelMenu = h('div.bmenu.emenu.hidden', {});
+  let menuEasel: Easel | null = null;
+  /** Takes the "pick it up" notice out of the bell. */
+  let dropNotice: (() => void) | null = null;
   /** The playing pose of someone holding an instrument, or null: walking, or getting up or down, it is out of sight. */
   const guitarPose = (w: { food?: string | null; strum?: Strum }, anim: Anim, an: Animator, moving: boolean, now: number) =>
     !isInstrument(w.food) || an.busy(now) || (anim === 'idle' && moving) ? null : playPose(w.food, anim, w.strum, now);
@@ -649,7 +830,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         keyRow('Enter', 'Escribir en el chat'),
         keyRow('P / O', 'Acercar / alejar'),
         keyRow('F4', 'Ver a través de los obstáculos'),
-        keyRow('Esc', 'Cerrar menús; con un instrumento, guardarlo'),
+        keyRow('I', 'Abrir la mochila'),
+        keyRow('Esc', 'Cerrar menús; con un instrumento, soltarlo'),
         keyRow('/drop', 'Soltar lo que tienes en la mano (se escribe en el chat)'),
       ],
     };
@@ -701,7 +883,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const joyKnob = h('div.joyknob', {});
   const joyEl = h('div.joy.hidden', {}, joyKnob);
   root.append(h('div.game', {},
-    canvas, hud, fade, joyEl, status, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, notes.el, chatbar,
+    canvas, hud, fade, joyEl, status, bag.button, bag.win, placeBar, giveBar, easelMenu, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, notes.el, chatbar,
     logBtn,
     h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
     // the zoom, also here (many don't look for it in the settings)
@@ -709,6 +891,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       h('button.ibtn', { title: 'Acercar (P)', onclick: (e: Event) => { e.stopPropagation(); setZoom(zoom + 1); } }, svg('zoomIn')),
       h('button.ibtn', { title: 'Alejar (O)', onclick: (e: Event) => { e.stopPropagation(); setZoom(zoom - 1); } }, svg('zoomOut'))),
   ));
+
+  // the backpack goes beside the expression bar, whatever its width
+  const exRow = root.querySelector('.exbar') as HTMLElement;
+  const barSize = new ResizeObserver(() => gameEl().style.setProperty('--exw', `${exRow.offsetWidth}px`));
+  barSize.observe(exRow);
 
   function openChat() {
     if (mountain.racing) return; // the race covers the chat: typing there would take the lane keys
@@ -818,12 +1005,32 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   // ---------------- network
   // in development (Vite) the game server is on port 2567; otherwise it is the same address that served
   // the page (npm run build + the server, or a tunnel to it)
-  const url = import.meta.env.VITE_SERVER_URL
+  const url: string = import.meta.env.VITE_SERVER_URL
     ?? (import.meta.env.DEV ? `ws://${location.hostname}:2567` : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  /** The same server, for the drawings. */
+  const httpUrl = url.replace(/^ws/, 'http').replace(/\/+$/, '');
   const ws = new WebSocket(url);
   const send = (m: ClientMsg) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
-  ws.onopen = () => send({ t: 'hello', token, name: me.name, appearance: me.appearance, ...(!me.appearance.respawn && lastPos && { at: lastPos, mapa: lastMap }) });
+  ws.onopen = () => send({ t: 'hello', token, name: me.name, appearance: me.appearance, bolsa: bagSecret, ...(!me.appearance.respawn && lastPos && { at: lastPos, mapa: lastMap }) });
+  /** The notice of an update, counting down. */
+  let restartTimer: ReturnType<typeof setInterval> | undefined;
+  function showRestart(ms: number) {
+    const at = performance.now() + ms, left = h('b', {});
+    const el = h('div.nrow.nreinicio', { role: 'status' }, h('div.nmid', {}, h('span', {}, 'El juego se reiniciará en ', left, ', por una actualización.')));
+    const show = () => {
+      const s = Math.max(0, Math.ceil((at - performance.now()) / 1000));
+      left.textContent = s >= 60 ? '1 minuto' : s === 1 ? '1 segundo' : `${s} segundos`;
+      if (!s) clearInterval(restartTimer);
+    };
+    clearInterval(restartTimer);
+    restartTimer = setInterval(show, 250);
+    show();
+    social.pin(el);
+    log(`El juego se reiniciará en ${left.textContent}, por una actualización.`);
+  }
+  holdUpdates(() => ws.readyState === WebSocket.OPEN);
   ws.onclose = () => {
+    clearInterval(restartTimer); social.pin(null);
     status.textContent = 'Desconectado. Recarga para volver a entrar.';
     // a new version restarts the server: look for it a few times while it comes back
     for (const ms of [3000, 15000, 40000, 90000]) setTimeout(() => void checkForUpdate(), ms);
@@ -860,6 +1067,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     clearTimeout(travelTimer);
     self.x = m.x; self.y = m.y; self.svx = self.svy = 0;
     self.throwing = null; self.eating = null; self.gesture = null;
+    stopPlacing(); stopGiving(); easelMenu.classList.add('hidden');
     doorReady = false;
     doorLook = travel && travel.mapa === m.mapa ? [0, travel.look === 'up' ? -100 : 100] : null;
     snowFx = new SnowFx(); crumbs = new CrumbFx(); smoke = new SmokeFx();
@@ -874,6 +1082,30 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data) as ServerMsg;
     if (mountain.onMessage(m)) return;
+    if (m.t === 'bolsa') {
+      bag.onBag(m);
+      if (m.que === 'vuelve') { dropNotice?.(); dropNotice = null; const say = `Tu dibujo «${m.titulo}» fue recogido y guardado en tu mochila.`; social.notify(say); toast(say, 4000); }
+      else if (m.que === 'guardado' && m.titulo !== undefined) { dropNotice?.(); dropNotice = null; toast('Dibujo guardado en tu mochila', 2000); }
+      else if (m.que === 'regalo') { const say = `${m.de} te regaló el dibujo «${m.titulo}». Está en tu mochila.`; social.notify(say); toast(say, 4000); }
+      return;
+    }
+    if (m.t === 'regalado') { toast(m.msg, 3500); return; }
+    if (m.t === 'reinicio') { showRestart(m.ms); return; }
+    if (m.t === 'llave') { httpKey = m.llave; bag.setGuest(m.guest); return; }
+    if (m.t === 'pinta') { const p = others.get(m.id); if (p) { p.pinta = m.on; p.cara = m.cara; p.hoja = m.hoja; if (m.on) p.animator.face = m.cara; } return; }
+    if (m.t === 'caballetes') {
+      easels = m.list;
+      if (menuEasel && !easels.some((e) => e.id === menuEasel!.id)) { menuEasel = null; easelMenu.classList.add('hidden'); }
+      return;
+    }
+    if (m.t === 'puesto') {
+      if (!m.ok) { toast(m.msg ?? 'No se pudo colocar', 2500); return; }
+      stopPlacing();
+      dropNotice?.();
+      dropNotice = social.notify('Recoge o guarda tu dibujo: si no lo haces, en 1 minuto se guarda solo en tu mochila.');
+      showNotifications();
+      return;
+    }
     if (m.t === 'welcome') {
       myId = m.id;
       clockOffset = m.time - Date.now();
@@ -1027,6 +1259,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // a note held is let go wherever the key is released (the chat may have opened meanwhile)
     if (e.type === 'keyup') { const n = noteOfKey(e); if (n && pressed.has(n)) { letGo(n); keys.delete(e.key.toLowerCase()); return; } }
     if (editing || settingsBg) return; // the editor over the game (or the settings) takes the keys
+    const mesa = table && !table.isHidden();
     if (document.activeElement === input) {
       if (e.type === 'keydown' && e.key === 'Enter') sendChat();
       if (e.type === 'keydown' && e.key === 'Escape') closeChat();
@@ -1034,6 +1267,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     }
     if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
+    // drawing: the table has its own keys; with the sheet lowered, only the zoom
+    if (e.type === 'keydown' && table && (mesa || (k !== 'p' && k !== 'o'))) return;
     // Ctrl+C (copying from the chat) and the browser's other shortcuts are not game keys
     if (e.type === 'keydown' && (e.ctrlKey || e.metaKey)) return;
     // loading (black screen): no actions either, only the chat
@@ -1048,10 +1283,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (k === 'h' && !e.repeat) turnHead();
       if (k === 'e' && !e.repeat) startEat();
       if (k === 't' && !e.repeat) grabSnowball();
+      if (k === 'i' && !e.repeat) bag.toggle();
       if (k === 'p') setZoom(zoom + 1);
       if (k === 'o') setZoom(zoom - 1);
       if (k === 'f4') { setSeeThrough(!seeThrough); toast(seeThrough ? 'Ver a través de los obstáculos: sí' : 'Ver a través de los obstáculos: no', 1500); e.preventDefault(); }
-      if (k === 'escape') {
+      if (k === 'escape' && (bag.isOpen() || placing || giving || !easelMenu.classList.contains('hidden'))) { bag.toggle(false); stopPlacing(); stopGiving(); easelMenu.classList.add('hidden'); }
+      else if (k === 'escape') {
         // with a menu open, Esc closes it; otherwise it puts the guitar away
         if ([popup, swapPanel, gearMenu, social.fpanel].every((el) => el.classList.contains('hidden')) && !exBar.isOpen() && isInstrument(self.food)) dropHeld();
         popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); exBar.close(); social.toggleFriends(false); social.select(null);
@@ -1099,6 +1336,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     popup.classList.add('hidden');
     toggleSwap(false);
     toggleGear(false);
+    easelMenu.classList.add('hidden');
+    if (bag.isOpen()) { bag.toggle(false); return; }
+    if (table) { social.select(playerAt(x, y)); return; }
+    if (placing) return;
+    if (giving) { giveTo(playerAt(x, y)); return; }
     // an instrument within reach is taken even with a snowball in the hand
     const inst = foodAt(x, y, 'instrument'), io = inst === null ? null : world.objects[inst];
     if (io && self.food === SNOWBALL && !playerAt(x, y) && Math.hypot(self.x - io.x, self.y - io.y) <= TAKE_REACH) { takeFood(inst!); return; }
@@ -1106,6 +1348,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // food under your own character is picked up; else a click on yourself shows your own card
     const who = playerAt(x, y, true), food = who && who !== 'me' ? null : foodAt(x, y);
     if (food !== null) { takeFood(food); return; }
+    // an easel (whoever stands in front of it is chosen first)
+    const easel = who ? null : easelAt(x, y);
+    if (easel) { openEasel(easel); return; }
     social.select(who);
   };
   /**
@@ -1117,8 +1362,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let touch: { id: number; x0: number; y0: number; x: number; y: number; joy: boolean } | null = null;
   let lastTap = { t: 0, x: 0, y: 0 };
   let lastPointer = 'mouse';
+  /** Putting an easel: the pointer carries it. */
+  let carrying: number | null = null;
+  const carry = (e: PointerEvent) => { const [wx, wy] = toWorld(e.clientX, e.clientY); if (placing) { placing.x = Math.round(wx); placing.y = Math.round(wy) + 20; } };
   canvas.onpointerdown = (e) => {
     lastPointer = e.pointerType;
+    if (placing && !travel) { if (carrying === null) { carrying = e.pointerId; canvas.setPointerCapture(e.pointerId); closeChat(); popup.classList.add('hidden'); carry(e); } return; }
     if (e.pointerType === 'mouse') return tapWorld(e.clientX, e.clientY);
     if (touch) return; // one finger moves; the others don't
     touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, joy: false };
@@ -1126,6 +1375,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   };
   // the pointer over a player shows their name
   canvas.onpointermove = (e) => {
+    if (carrying === e.pointerId) { carry(e); return; }
     if (touch && e.pointerId === touch.id) {
       touch.x = e.clientX; touch.y = e.clientY;
       if (!touch.joy && Math.hypot(touch.x - touch.x0, touch.y - touch.y0) > TAP_MOVE) {
@@ -1142,9 +1392,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     }
     if (e.pointerType !== 'mouse') return;
     hoverId = playerAt(e.clientX, e.clientY, true);
-    canvas.style.cursor = self.food === SNOWBALL ? AIM_CURSOR : (hoverId && hoverId !== 'me') || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
+    hoverEasel = hoverId || placing ? null : easelAt(e.clientX, e.clientY)?.id ?? null;
+    canvas.style.cursor = self.food === SNOWBALL ? AIM_CURSOR : (hoverId && hoverId !== 'me') || !!hoverEasel || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
   };
   const touchEnd = (e: PointerEvent) => {
+    if (carrying === e.pointerId) { carrying = null; return; }
     if (!touch || e.pointerId !== touch.id) return;
     const t = touch;
     touch = null;
@@ -1168,7 +1420,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const dx = touch.x - touch.x0, dy = touch.y - touch.y0, d = Math.hypot(dx, dy);
     return d < JOY_DEAD ? null : { x: dx / d, y: dy / d, walk: d < JOY_WALK };
   };
-  canvas.onpointerleave = () => { hoverId = null; canvas.style.cursor = ''; };
+  canvas.onpointerleave = () => { hoverId = hoverEasel = null; canvas.style.cursor = ''; };
   /** The player under a screen point (the one in front), or null. withSelf: your own character counts too ('me'). */
   function playerAt(clientX: number, clientY: number, withSelf = false): string | null {
     const r = canvas.getBoundingClientRect();
@@ -1308,7 +1560,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // or the steps would be taken on a map that is not the one shown (and end up outside its walls)
     const frozen = !!travel || !map || !myId;
     if (frozen) { self.svx = self.svy = 0; }
-    if (frozen || mountain.busy) vx = vy = 0;
+    if (frozen || mountain.busy || table || opening) vx = vy = 0;
     if (vx || vy) doorLook = null;
     const walking = joy ? joy.walk : keys.has('shift');
     let resting = self.anim === 'sit' || self.anim === 'lie';
@@ -1388,8 +1640,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const still = !vx && !vy && !self.svx && !self.svy;
     const myGuitar = guitarPose(self, self.anim, animator, !still, now);
     const myGesture = gestureNow(self, self.anim, now);
-    const myPose = myThrow ?? myEat?.pose ?? myGesture?.pose ?? myGuitar ?? animator.pose(now);
+    const myPose = self.pinta ? paintPose(seedOf(myId), self.pinta === 2 ? 0 : now) : myThrow ?? myEat?.pose ?? myGesture?.pose ?? myGuitar ?? animator.pose(now);
     // not on a sled (nor while it asks): the notes' buttons would be under the race's
+    bag.setHolding((isFood(self.food) && !self.eating) || isInstrument(self.food) ? self.food : null);
+    placeTick();
     const playing = isInstrument(self.food) && !travel && !editing && !mountain.busy && !mountain.asking && (still || self.anim === 'sit' || self.anim === 'lie');
     if (playing) { void loadNotes(self.food); notes.held(self.food!); }
     else if (pressed.size) releaseAll(); // walked away, or put it down
@@ -1544,7 +1798,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (stx) for (const bl of stx.bulbsOver(box, y, ord)) listed.add(bl);
       return { y, ord, box, front: stx?.front(box, y, ord), draw };
     };
-    const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: boolean }[] = [];
+    const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: boolean; pinta?: Painting }[] = [];
     // the little rabbits: everyone sees the same ones (the server's clock moves them); they run from whoever comes close
     if (map) for (const r of conejos.items(world, Date.now() + clockOffset, [[self.x, self.y], ...[...others.values()].map((p): [number, number] => [p.rx, p.ry])])) {
       if (r.box[0] > cam.x + vw || r.box[0] + r.box[2] < cam.x || r.box[1] > cam.y + vh || r.box[1] + r.box[3] < cam.y) continue;
@@ -1559,6 +1813,20 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (stx) for (const bl of stx.bulbsOver(it.box, it.y, ord)) listed.add(bl);
       list.push({ y: it.y, ord, box: it.box, front: stx?.front(it.box, it.y, ord), draw: () => it.draw(ctx, toScreen, scale) });
     }
+    // the easels put on the map, and the one you are about to put
+    const easelItem = (x: number, y: number, draw: (sx: number, sy: number) => void) => {
+      const box = easelBox(x, y);
+      if (box[0] > cam.x + vw || box[0] + box[2] < cam.x || box[1] > cam.y + vh || box[1] + box[3] < cam.y) return;
+      const ord = ordP++;
+      if (stx) for (const bl of stx.bulbsOver(box, y, ord)) listed.add(bl);
+      list.push({ y, ord, box, front: stx?.front(box, y, ord), draw: () => { const [sx, sy] = toScreen(x, y); draw(sx, sy); } });
+    };
+    for (const e of easels) easelItem(e.x, e.y, (sx, sy) => drawEasel(ctx, sx, sy, scale, !!e.giro, { url: pictureUrl(e.dib) }, now));
+    /** The easel in front of someone drawing. */
+    const painterEasel = (id: string, x: number, y: number, face: 1 | -1, hoja: boolean, t: number) => {
+      const sheet: Sheet = hoja ? { seed: seedOf(id) } : null;
+      easelItem(x + PAINT_DX * face, y + 1, (sx, sy) => drawEasel(ctx, sx, sy, scale, face === -1, sheet, t));
+    };
     for (const p of others.values()) {
       if (mountain.hides(p.id, now)) {
         const at = mountain.placeOf(p.id, now);
@@ -1572,11 +1840,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const guitar = guitarPose(p, p.anim, p.animator, p.rx !== p.x || p.ry !== p.y, now);
       if (guitar) void loadNotes(p.food);
       const gest = gestureNow(p, p.anim, now);
-      const pose = thr ?? eat?.pose ?? gest?.pose ?? guitar ?? p.animator.pose(now);
+      const paints = !!p.pinta && p.anim === 'idle';
+      if (paints) { if (p.cara) p.animator.face = p.cara; painterEasel(p.id, p.rx, p.ry, p.animator.face, !!p.hoja, now); }
+      const pose = paints ? paintPose(seedOf(p.id), now) : thr ?? eat?.pose ?? gest?.pose ?? guitar ?? p.animator.pose(now);
       const sk = skating(p.rx, p.ry, pose);
       const look0 = gestureFace(faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth), gest, p.cry, now);
       const look = sk || guitar ? { ...look0, noShadow: sk, item: guitar ? p.food! : undefined } : look0;
-      const held = heldNow(p, eat), ball = p.food === SNOWBALL && !p.throwing;
+      const held = paints ? null : heldNow(p, eat), ball = !paints && p.food === SNOWBALL && !p.throwing;
       // the player you clicked: a thick white outline
       const picked = social.selected === p.id;
       list.push(charItem(p.rx, p.ry, () => {
@@ -1586,8 +1856,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         drawCharacter(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, p.g, look);
         if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, by, scale, p.animator.face, eat?.atMouth);
         if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, p.animator.face);
+        if (paints) drawBrush(ctx, pose, sx, by, scale, p.animator.face);
       }));
-      people.push({ id: p.id, x: p.rx, y: p.ry, name: p.name, bubbles: p.bubbles, typing: p.typing, pose, st: p.st, ui: !!p.ui });
+      people.push({ id: p.id, x: p.rx, y: p.ry, name: p.name, bubbles: p.bubbles, typing: p.typing, pose, st: p.st, ui: !!p.ui, pinta: p.pinta });
     }
     if (mountain.hides(myId, now)) people.push({ id: 'me', x: eye.x, y: eye.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose: 'sit', st: myStatus, ui: inMenu });
     else {
@@ -1597,6 +1868,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const held = heldNow(self, myEat), bites = myEat?.bites ?? 0, atMouth = myEat?.atMouth;
       const sk = skating(self.x, self.y, pose), ball = self.food === SNOWBALL && !self.throwing;
       const lookS = sk || myGuitar ? { ...look, noShadow: sk, item: myGuitar ? self.food! : undefined } : look;
+      if (self.pinta) painterEasel(myId, self.x, self.y, animator.face, self.hoja, self.pinta === 2 ? 40_000 : now);
       ordP = ORD_PEOPLE * 2;
       list.push(charItem(self.x, self.y, () => {
         const by = sk ? sy - LIFT * scale : sy;
@@ -1604,8 +1876,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         drawCharacter(ctx, me.appearance, pose, sx, by, scale, animator.face, self.hf, g, lookS);
         if (held) drawHeldFood(ctx, held, bites, pose, sx, by, scale, animator.face, atMouth);
         if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, animator.face);
+        if (self.pinta) drawBrush(ctx, pose, sx, by, scale, animator.face);
       }));
-      people.push({ id: 'me', x: self.x, y: self.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose, st: myStatus, ui: inMenu });
+      people.push({ id: 'me', x: self.x, y: self.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose, st: myStatus, ui: inMenu, pinta: self.pinta });
     }
     const bulbs: Bulb[] = [];
     if (map && stx) {
@@ -1626,6 +1899,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       d.draw();
       if (stx && d.front?.length) stx.redraw(ctx, d.front, d.box!, cam.x, cam.y, scale);
     }
+    // the easel in your hands: over everything, green or red
+    if (placing) { const [sx, sy] = toScreen(placing.x, placing.y); drawGhost(ctx, sx, sy, scale, placing.giro, { url: pictureUrl(placing.id) }, placing.ok, now); }
     // the falling snow, over the whole world (before the night's lightmap: dark, except near a light)
     snow?.drawAir(ctx, sv, now);
     // crumbs falling from a mouth, and the z's of whoever sleeps (in the world: the night darkens them too)
@@ -1702,17 +1977,20 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       }
       // over the name: the status (away, busy: only with the name, like on hover) and the menu icon
       // (in the editor or the expressions: always, they may not be looking)
-      const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? MENU_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
+      const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? MENU_ICON : null, p.pinta ? BRUSH_ICON : null, p.pinta === 2 ? EYE_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
       let by = sy - (named ? nameSize + 4 * hdpr : 2 * hdpr);
       if (marks.length) {
         const gap = 2 * bu, w = marks.reduce((t, m) => t + m.width * bu, 0) + gap * (marks.length - 1);
-        let mx = Math.round(sx - w / 2);
+        let mx = Math.round(sx - w / 2), my2 = 0;
         const mh = Math.max(...marks.map((m) => m.height)) * bu;
+        if (p.pinta) by -= 2 * bu;
+        // drawing: over a dark box, so that it is seen on the snow
+        if (p.pinta) { hctx.fillStyle = BUBBLE_BG; pixelBox(hctx, mx - 2 * bu, Math.round(by - mh) - 2 * bu, w + 4 * bu, mh + 4 * bu, bu); my2 = 2 * bu; }
         for (const m of marks) {
           hctx.drawImage(m, mx, Math.round(by - mh + (mh - m.height * bu) / 2), m.width * bu, m.height * bu);
           mx += m.width * bu + gap;
         }
-        by -= mh + 2 * hdpr;
+        by -= mh + 2 * hdpr + my2;
       }
       // a message stays up for a while; with none, the dots while writing
       // the stack: the newest message at the bottom (with the tail), older ones above; while writing,
@@ -1727,12 +2005,26 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         hctx.globalAlpha = 1;
       }
     }
+    // an easel under the pointer: whose it is; and your easel's options over it
+    const he = hoverEasel && easels.find((e) => e.id === hoverEasel);
+    if (he) {
+      const [sx, sy] = toHud(he.x, he.y - 60);
+      hudDirty = true;
+      hctx.font = `bold ${nameSize}px "Segoe UI", sans-serif`; hctx.textAlign = 'center';
+      hctx.lineWidth = Math.max(3 * hdpr, nameSize / 4.5); hctx.strokeStyle = '#000'; hctx.fillStyle = '#fff';
+      hctx.strokeText(`Dibujo de ${he.due}`, sx, sy); hctx.fillText(`Dibujo de ${he.due}`, sx, sy);
+    }
+    if (menuEasel && !easelMenu.classList.contains('hidden')) {
+      easelMenu.style.left = `${Math.round((menuEasel.x - cam.x) * c)}px`; easelMenu.style.top = `${Math.round((menuEasel.y - 58 - cam.y) * c)}px`;
+    }
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
 
   return () => {
+    holdUpdates(null); clearInterval(restartTimer);
     if (myId) savePos();
+    table?.stop(); barSize.disconnect();
     clearTimeout(travelTimer);
     cancelAnimationFrame(raf);
     ws.close();

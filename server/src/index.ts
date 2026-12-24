@@ -16,6 +16,9 @@ import {
 } from '../../shared/src/protocol.ts';
 import { cleanChat } from './filter.ts';
 import * as social from './social.ts';
+import { Bags } from './bolsa.ts';
+import { flushBags } from './mochila.ts';
+import { STARTED, restartIn, watchRestart } from './reinicio.ts';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const REQUIRE_AUTH = process.env.REQUIRE_AUTH === 'true';
@@ -58,10 +61,11 @@ const TYPES: Record<string, string> = {
 const http = createServer(async (req, res) => {
   const path = decodeURIComponent((req.url ?? '/').split('?')[0]);
   if (path === '/status') {
-    res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, players: [...clients].filter((c) => c.p).length }));
+    res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ ok: true, inicio: STARTED, players: [...clients].filter((c) => c.p).length }));
     return;
   }
+  if (await bags.onHttp(req, res, path)) return;
   // only files inside client/dist; anything else (or a missing file) gets the page itself
   let file = normalize(join(DIST, path));
   if (!file.startsWith(normalize(DIST)) || !(await stat(file).then((st) => st.isFile(), () => false))) file = join(DIST, 'index.html');
@@ -99,6 +103,8 @@ function apart(a: Client, b: Client) {
   if ((a.shunned.get(keyOf(b)) ?? 0) > now || (b.shunned.get(keyOf(a)) ?? 0) > now) return true;
   return !!(a.userId && b.userId && a.userId !== b.userId && (social.blockedEither(a.userId, b.userId) || social.hiddenEither(a.userId, b.userId)));
 }
+/** The backpacks, the drawings and the easels on the map. */
+const bags = new Bags<Client>({ send, broadcast: (m, except) => broadcast(m, except), online, endOffer: (c) => endOffer(c, 'failed'), apart });
 const sameMap = (a: Client, b: Client) => a.p!.mapa === b.p!.mapa;
 /** Takes a and b off each other's screen, or puts them back. by: the one who hid or blocked. */
 function syncPair(a: Client, b: Client, by?: Client) {
@@ -113,6 +119,7 @@ function syncPair(a: Client, b: Client, by?: Client) {
       me.cut.delete(other.p!.id);
       if (sameMap(a, b)) send(me, { t: 'add', p: other.p! });
     }
+    bags.sendEasels(me);
   }
   if (a.userId && b.userId) { sendSocial(a.userId); sendSocial(b.userId); }
 }
@@ -244,6 +251,8 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   send(c, { t: 'welcome', id: c.p.id, players: seenBy(c), time: Date.now(), gone: goneOn(mapa) });
   broadcast({ t: 'add', p: c.p }, c);
   sendQueues(c);
+  void bags.join(c, m.bolsa);
+  if (restartIn()) send(c, { t: 'reinicio', ms: restartIn() });
   if (c.userId) {
     social.touch(c.userId, c.p.name, c.p.appearance);
     social.setRank(c.userId, c.p.rank);
@@ -291,13 +300,14 @@ function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
     for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
     broadcast({ t: 'remove', id: p.id, far: 1 }, c);
     const at = worldOf(door.mapa).freeSpotNear(door.x, door.y);
-    p.mapa = door.mapa; p.x = at.x; p.y = at.y;
+    p.mapa = door.mapa; p.x = at.x; p.y = at.y; p.pinta = 0;
     c.lastMoveAt = Date.now(); c.dirty = false;
     broadcast({ t: 'add', p }, c);
     // friends see where they are now
     if (c.userId) refreshAround(c.userId);
   }
   send(c, { t: 'map', mapa: p.mapa, x: p.x, y: p.y, players: seenBy(c), gone: goneOn(p.mapa) });
+  bags.sendEasels(c);
   sendQueues(c);
   // came on the chairlift: they arrive on a chair
   if (lift && worldOf(p.mapa).map.telesilla) broadcast({ t: 'silla', id: p.id, llega: 1 });
@@ -575,6 +585,7 @@ wss.on('connection', (ws) => {
     let m: ClientMsg;
     try { m = JSON.parse(String(raw)); } catch { return; }
     if (m.t === 'hello') void onHello(c, m);
+    else if (m.t === 'bolsa' || m.t === 'pinta' || m.t === 'poner' || m.t === 'recoger' || m.t === 'regalar') bags.onMessage(c, m);
     else if (m.t === 'getSocial') { if (c.userId) sendSocial(c.userId); }
     else if (m.t === 'snowball') onSnowball(c);
     else if (m.t === 'throw') onThrow(c, m);
@@ -610,6 +621,7 @@ wss.on('connection', (ws) => {
     for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
     if (c.p) {
       sleds.leave(c.p.id);
+      bags.leave(c);
       broadcast({ t: 'remove', id: c.p.id });
       for (const o of clients) o.cut.delete(c.p.id);
       console.log(`- ${c.p.name}`);
@@ -645,6 +657,19 @@ setInterval(() => {
   }
 }, 100);
 
-for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { void social.flush().finally(() => process.exit(0)); });
+const beforeRestart = watchRestart((ms) => broadcast({ t: 'reinicio', ms }), () => online().length);
+const save = () => Promise.allSettled([social.flush(), flushBags()]);
+for (const sig of ['SIGINT', 'SIGTERM'] as const) process.once(sig, async () => {
+  await save(); // at once, in case there is no time for more
+  await beforeRestart();
+  await save();
+  process.exit(0);
+});
 
+// the port is taken: almost always another `npm run dev` still open (ws passes the http server's errors on)
+wss.on('error', (e: NodeJS.ErrnoException) => {
+  if (e.code !== 'EADDRINUSE') throw e;
+  console.error(`\n✗ El juego ya está abierto en otra terminal (puerto ${PORT}). Usa ese, o ciérralo con Ctrl+C y vuelve a correr npm run dev.\n`);
+  process.exit(1);
+});
 http.listen(PORT, () => console.log(`Mochii Town server en ws://localhost:${PORT}${REQUIRE_AUTH ? ' (requiere cuenta)' : ''}`));

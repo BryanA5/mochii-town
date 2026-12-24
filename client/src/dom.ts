@@ -22,14 +22,16 @@ export function toast(msg: string, ms = 2500) {
 }
 
 /** Asks before doing something: Sí does it; No, Escape or a click outside don't. */
-export function ask(question: string, yes: () => void) {
+/** no: called when it is not Sí. */
+export function ask(question: string, yes: () => void, no?: () => void) {
+  let said = false;
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const close = modal((shut) => h('div.modal.ask', { role: 'alertdialog' },
     h('div', {}, question),
     h('div.askbtns', {},
       h('button.btn.ghost', { onclick: shut }, 'No'),
-      h('button.btn.red', { onclick: () => { shut(); yes(); } }, 'Sí'))),
-  () => window.removeEventListener('keydown', esc, true));
+      h('button.btn.red', { onclick: () => { said = true; shut(); yes(); } }, 'Sí'))),
+  () => { window.removeEventListener('keydown', esc, true); if (!said) no?.(); });
   window.addEventListener('keydown', esc, true);
 }
 
