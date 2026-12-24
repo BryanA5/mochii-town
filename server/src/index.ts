@@ -18,7 +18,7 @@ import { cleanChat } from './filter.ts';
 import * as social from './social.ts';
 import { Bags } from './bolsa.ts';
 import { flushBags } from './mochila.ts';
-import { STARTED, restartIn, watchRestart } from './reinicio.ts';
+import { restartIn, watchRestart } from './reinicio.ts';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const REQUIRE_AUTH = process.env.REQUIRE_AUTH === 'true';
@@ -62,7 +62,7 @@ const http = createServer(async (req, res) => {
   const path = decodeURIComponent((req.url ?? '/').split('?')[0]);
   if (path === '/status') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, inicio: STARTED, players: [...clients].filter((c) => c.p).length }));
+    res.end(JSON.stringify({ ok: true, players: [...clients].filter((c) => c.p).length }));
     return;
   }
   if (await bags.onHttp(req, res, path)) return;

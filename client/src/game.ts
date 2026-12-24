@@ -1033,14 +1033,15 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** The notice of an update, counting down. */
   let restartTimer: ReturnType<typeof setInterval> | undefined;
   function showRestart(ms: number) {
+    clearInterval(restartTimer);
+    if (!ms) { social.pin(null); return; }
     const at = performance.now() + ms, left = h('b', {});
     const el = h('div.nrow.nreinicio', { role: 'status' }, h('div.nmid', {}, h('span', {}, 'El juego se reiniciará en ', left, ', por una actualización.')));
     const show = () => {
       const s = Math.max(0, Math.ceil((at - performance.now()) / 1000));
-      left.textContent = s >= 60 ? '1 minuto' : s === 1 ? '1 segundo' : `${s} segundos`;
+      left.textContent = s >= 60 ? '1 minuto' : !s ? 'unos segundos' : s === 1 ? '1 segundo' : `${s} segundos`;
       if (!s) clearInterval(restartTimer);
     };
-    clearInterval(restartTimer);
     restartTimer = setInterval(show, 250);
     show();
     social.pin(el);

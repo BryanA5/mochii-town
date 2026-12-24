@@ -139,7 +139,7 @@ export type ServerMsg =
   /** Your friends, the requests waiting for your answer, those you asked, and who you blocked. */
   | { t: 'social'; friends: FriendInfo[]; requests: FriendInfo[]; sent: string[]; blocked: string[] }
   | { t: 'notice'; msg: string }
-  /** An update restarts the game in ms. */
+  /** An update restarts the game in ms (0: it is not coming after all). */
   | { t: 'reinicio'; ms: number }
   /** w: the dots are a whisper to you (pink). */
   | { t: 'typing'; id: string; on: boolean; w?: 1 }

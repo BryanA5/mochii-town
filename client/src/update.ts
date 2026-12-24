@@ -10,7 +10,7 @@ const MINE = import.meta.env.PROD
 let busy = false;
 /** While this says so (playing: the server tells when it restarts), a new version waits, but not forever. */
 let hold: (() => boolean) | null = null, since = 0;
-const HOLD_MS = 110_000;
+const HOLD_MS = 180_000;
 export function holdUpdates(playing: (() => boolean) | null) { hold = playing; }
 
 export async function checkForUpdate() {

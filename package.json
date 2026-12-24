@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
-    "start": "npm run start -w server",
+    "start": "node --env-file-if-exists=.env server/src/index.ts",
     "publicar": "node tools/publicar.mjs",
     "anuncio": "node tools/anuncio.mjs",
     "typecheck": "tsc -p client --noEmit && tsc -p server --noEmit",
