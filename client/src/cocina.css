@@ -1,0 +1,94 @@
+/* The kitchen's windows (cocina.ts, cocina-juegos.ts). The chat (z-index 13) stays over them. */
+.cocina { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: 8px; box-sizing: border-box; background: #120b14b8; color: #fff; animation: centra .16s ease-out; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@keyframes centra { from { opacity: 0; } }
+.cocina .pixel { image-rendering: pixelated; }
+.ccaja { position: relative; max-width: 100%; max-height: 100%; }
+.ccab { display: flex; align-items: center; gap: 10px; padding: 0 0 8px; }
+.ccab > div { flex: 1; min-width: 0; }
+.ccab b { display: block; font-size: 21px; line-height: 1.1; }
+.ctip { display: block; font-size: 14.500px; color: #ffe9c4; min-height: 18px; }
+.cx, .cok { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 10px; border: 2px solid #fff; background: #3a2633; color: #fff; font-size: 19px; font-weight: 700; line-height: 1; cursor: pointer; }
+.cx:hover { background: #a8323f; }
+.cok { width: 64px; background: var(--green); font-size: 24px; } .cok:hover { filter: brightness(1.12); } .cok:disabled { opacity: .5; } .cok.hidden { display: none; }
+.ctrabajo canvas { display: block; touch-action: none; image-rendering: pixelated; border-radius: 8px; box-shadow: 0 0 0 4px #6d3d24, 0 0 0 6px #2a1226, 0 14px 40px #000a; margin: 0 auto; cursor: pointer; }
+
+/* ---------------- shelves, fridge and oven: a frame of pixels, 3 screen px each */
+.cmueble { box-sizing: border-box; border: 30px solid; border-image: url('../../assets/cocina/ui-mueble.png') 12 fill / 36px / 3px repeat; image-rendering: pixelated; background: url('../../assets/cocina/ui-fondo-madera.png') 0 0 / 144px padding-box; }
+.cnevera .cmueble { border-image-source: url('../../assets/cocina/ui-nevera.png'); background-image: url('../../assets/cocina/ui-fondo-frio.png'); }
+.chorno .cmueble { border-image-source: url('../../assets/cocina/ui-horno.png'); background-image: url('../../assets/cocina/ui-fondo-horno.png'); }
+.cestante .ccaja, .cnevera .ccaja, .chorno .ccaja { width: min(560px, 100%); display: flex; flex-direction: column; }
+.cestante .cmueble, .cnevera .cmueble { border-image-slice: 12; overflow: visible; }
+.chorno .cmueble { border-image-slice: 12; }
+.cnivel { padding-top: 14px; }
+.cfila { display: flex; justify-content: space-evenly; align-items: flex-end; min-height: 118px; padding: 0 4px; }
+.cbalda { height: 30px; margin: -2px -9px 0; background: url('../../assets/cocina/ui-balda.png') 0 0 / 120px 30px repeat-x; image-rendering: pixelated; }
+.cnevera .cbalda { background-image: url('../../assets/cocina/ui-cristal.png'); }
+.cosa-c { position: relative; display: grid; place-items: end center; cursor: pointer; outline: none; min-width: 56px; }
+.cosa-c img { display: block; zoom: 2.200; pointer-events: none; }
+.cosa-c:hover img, .cosa-c:focus-visible img { filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff); }
+.cosa-c.on { z-index: 3; } .cosa-c.on img { filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff); }
+.cmenu { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); display: grid; gap: 5px; justify-items: center; padding: 7px 10px 9px; background: #1b1420; border: 2px solid #fff; border-radius: 10px; white-space: nowrap; box-shadow: 0 6px 18px #000a; cursor: default; animation: csube .12s ease-out; }
+@keyframes csube { from { opacity: 0; transform: translate(-50%, 6px); } }
+.cmenu b { font-size: 15px; } .cmenu button { min-width: 92px; min-height: 36px; padding: 5px 14px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.cmenu button:hover { filter: brightness(1.12); }
+.cnivel:first-child .cmenu { bottom: auto; top: 42%; }
+
+.chuecos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 6px 4px; }
+.chueco { height: 116px; display: grid; place-items: end center; padding-bottom: 16px; box-sizing: border-box; background: url('../../assets/cocina/ui-rejilla.png') 0 100% / 96px 24px repeat-x, #1a0f1488; image-rendering: pixelated; border-radius: 4px; }
+.chueco .cosa-c img { zoom: 1.900; }
+.chueco:nth-child(-n+3) .cmenu { bottom: auto; top: 30%; }
+.cplato { grid-column: 1 / -1; min-height: 210px; display: grid; place-items: center; } .cplato img { zoom: 3; }
+.cbrasas { height: 26px; margin: 10px -4px 0; background: repeating-linear-gradient(90deg, #7a2a1c 0 12px, #a63a1e 12px 24px, #8a3020 24px 36px); opacity: .55; }
+.ardiendo .cbrasas { opacity: 1; animation: cbrasa .5s steps(2) infinite; } @keyframes cbrasa { 50% { filter: brightness(1.600); } }
+.cnota { text-align: center; padding: 8px 4px 0; font-size: 15px; min-height: 20px; color: #ffe9c4; }
+.cbotones { display: flex; justify-content: center; gap: 10px; padding-top: 8px; flex-wrap: wrap; }
+.cbotones .btn { min-height: 46px; font-size: 16px; padding: 8px 20px; } .cbotones .btn:disabled { opacity: .45; cursor: default; filter: grayscale(.6); } .cbotones .hidden { display: none; }
+.btn.cponer { background: #ffc928; color: #3a2210; font-weight: 700; } .btn.cponer:hover:not(:disabled) { background: #ffd95c; } .cbotones .btn.cponer:disabled { opacity: .75; filter: none; background: #c9a545; }
+
+/* ---------------- the recipe book */
+.clibro .ccaja { width: min(680px, 100%); box-sizing: border-box; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 16px 34px 20px; border: 24px solid; border-image: url('../../assets/cocina/ui-libro.png') 12 / 36px / 0 repeat; background: url('../../assets/cocina/ui-papel.png') 0 0 / 144px padding-box; image-rendering: pixelated; color: #4a2f22; }
+.clibro .cx { position: absolute; right: 2px; top: 2px; background: none; border: 0; color: #4a2f22; font-size: 24px; } .clibro .cx:hover { color: #a8323f; }
+.clibro h2 { margin: 0 40px 12px; text-align: center; font-size: 25px; letter-spacing: .04em; }
+.ctitulo { display: flex; align-items: baseline; gap: 10px; border-bottom: 2px solid #8a6a4a; padding-bottom: 4px; } .ctitulo i { font-style: normal; font-size: 15px; color: #7d5a3c; } .ctitulo b { font-size: 24px; }
+.ccols { display: grid; grid-template-columns: 1.250fr 1fr; gap: 26px; padding-top: 12px; min-height: 310px; }
+.ccols h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #7d5a3c; }
+.ccols ul { list-style: none; margin: 0; padding: 0; } .ccols li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid #c4a77c; }
+.ccols li img { width: 46px; height: 46px; object-fit: contain; flex: none; } .ccols li b { display: block; font-size: 16.500px; line-height: 1.150; } .ccols li small { font-size: 13px; color: #7d5a3c; }
+.cfoto { text-align: center; } .cfoto img { zoom: 2; margin: 4px auto 10px; display: block; } .cfoto h3, .cfoto p { text-align: left; } .cfoto p { margin: 0; font-size: 15.500px; line-height: 1.400; }
+.cpaginas { display: flex; align-items: center; justify-content: center; gap: 18px; padding-top: 8px; } .cpaginas button { width: 52px; height: 44px; border: 2px solid #8a6a4a; border-radius: 9px; background: #fff6e0; color: #4a2f22; font-size: 28px; line-height: 1; padding: 0 0 5px; cursor: pointer; } .cpaginas button:hover { background: #ffe0a0; }
+.cpaginas { position: sticky; bottom: 0; background: #f2e2bd; }
+.cnum { font-size: 19px; font-weight: 700; min-width: 82px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---------------- the finished dish */
+.cpresenta { background: radial-gradient(#4a2a3cf2, #140a14f7 70%); align-content: center; gap: 2px; cursor: pointer; }
+.pescena { --u: min(3px, calc((100vw - 16px) / 230)); position: relative; width: calc(230 * var(--u)); height: calc(176 * var(--u)); }
+.pescena > * { position: absolute; }
+.pmantel { left: 0; right: 0; bottom: 0; height: 34%; background: url('../../assets/cocina/ui-mantel.png') 0 0 / calc(24 * var(--u)); image-rendering: pixelated; border-radius: 6px 6px 0 0; -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+.pescena canvas { left: -4%; top: -14%; width: 108%; height: auto; image-rendering: pixelated; z-index: 3; pointer-events: none; }
+.pluz { left: 14%; top: -4%; width: 72%; height: 90%; background: radial-gradient(closest-side, #fff3b8aa, #ffd97844 55%, transparent); opacity: 0; transition: opacity .5s; }
+.abierta .pluz { opacity: 1; animation: pluz 1.600s ease-in-out infinite; } @keyframes pluz { 50% { transform: scale(1.080); } }
+.pcharola { width: calc(222 * var(--u)); left: calc(4 * var(--u)); bottom: calc(8 * var(--u)); }
+.pplato { left: 0; right: 0; bottom: calc(21 * var(--u)); display: grid; place-items: center; transform: scale(.2); opacity: 0; transition: transform .45s cubic-bezier(.2, 1.700, .4, 1) .12s, opacity .1s .1s; transform-origin: 50% 90%; }
+.pplato img { width: calc(116 * var(--u)); height: calc(112 * var(--u)); object-fit: contain; object-position: 50% 100%; }
+.abierta .pplato { transform: none; opacity: 1; }
+.pcampana { width: calc(178 * var(--u)); left: calc(26 * var(--u)); bottom: calc(24 * var(--u)); z-index: 2; transform-origin: 96% 96%; animation: ptiembla .22s linear 3 .25s; transition: transform .62s cubic-bezier(.5, -.3, .7, 1), opacity .3s .34s; }
+@keyframes ptiembla { 25% { transform: rotate(1.500deg); } 75% { transform: rotate(-1.500deg); } }
+.abierta .pcampana { transform: translate(34%, -78%) rotate(52deg); opacity: 0; }
+.pnombre { font-size: clamp(27px, 6vw, 46px); font-weight: 800; text-align: center; color: #ffd978; text-shadow: 0 3px 0 #5c2438, 0 5px 14px #000; opacity: 0; transform: translateY(16px); transition: .4s .3s; }
+.psub { font-size: 16px; text-align: center; color: #ffe9d0; opacity: 0; transition: .4s .6s; } .abierta ~ *, .abierta .pnombre, .abierta .psub { opacity: 1; transform: none; }
+.sale { opacity: 0; transition: opacity .25s; }
+.cmal { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 14; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; text-align: center; padding: 12px 22px; background: #2a0a10e8; border: 2px solid #ff4a4a; border-radius: 12px; color: #ff7070; font-size: 21px; font-weight: 800; animation: cmal .4s; pointer-events: none; }
+@keyframes cmal { 20%, 60% { margin-left: -12px; } 40%, 80% { margin-left: 12px; } }
+
+@media (max-width: 620px) {
+  .cfila { min-height: 92px; } .cnivel { padding-top: 6px; } .cosa-c img { zoom: 1.700; }
+  .chueco { height: 96px; } .chueco .cosa-c img { zoom: 1.500; }
+  .clibro .ccaja { padding: 14px 20px 16px; border-width: 20px; } .clibro h2 { font-size: 20px; } .ccols { grid-template-columns: 1fr; gap: 10px; min-height: 0; } .cfoto { display: grid; grid-template-columns: 124px 1fr; column-gap: 10px; order: -1; } .cfoto img { grid-row: 1 / 3; zoom: 1.700; margin: 0; } .ccols li { min-height: 44px; } .ccols li img { width: 38px; height: 38px; }
+}
+@media (max-height: 520px) {
+  .ccab { padding-bottom: 4px; } .ccab b { font-size: 17px; } .ctip { font-size: 13px; min-height: 0; } .cx, .cok { height: 38px; }
+  .cestante .cmueble, .cnevera .cmueble, .chorno .cmueble { border-width: 14px; border-image-width: 18px; }
+  .cfila { min-height: 72px; } .cnivel { padding-top: 0; } .cosa-c img { zoom: 1.400; } .cbalda { height: 15px; background-size: 60px 15px; }
+  .chuecos { grid-template-columns: repeat(6, 1fr); } .chueco { height: 92px; } .chueco .cosa-c img { zoom: 1.350; } .chueco .cmenu { bottom: auto; top: 10%; } .cplato { min-height: 110px; } .cplato img { zoom: 1.700; }
+  .pescena { --u: calc((100dvh - 110px) / 176); } .clibro .ccaja { padding: 6px 18px 12px; } .clibro h2 { display: none; } .ccols { min-height: 0; padding-top: 4px; } .ccols li { min-height: 34px; gap: 8px; } .ccols li img { width: 30px; height: 30px; } .ccols li b { display: inline; font-size: 15px; } .ccols li small { margin-left: 7px; } .cfoto img { zoom: 1.200; margin: 0 auto; } .cpaginas button { height: 38px; }
+}

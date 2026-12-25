@@ -378,7 +378,10 @@ export function sanitizeExpression(raw: unknown): Expression | null {
 /** The face a character shows: its own, with an expression (and a blink) on top. */
 /** noShadow: without the ground shadow (skating: the body is lifted, the shadow is drawn apart).
  * item: the instrument in the hands (only drawn in its playing poses). */
-export interface FaceOverride { eyes?: number; eyesL?: number; brows?: number; mouth?: number; look?: number; lookL?: number; noShadow?: boolean; item?: string;
+export interface FaceOverride {
+  /** Only when drawing: the legs of this other pose (see mixFrame in the client's sprites.ts); both: the raised arm on both sides. */
+  legs?: PoseName; both?: boolean;
+  eyes?: number; eyesL?: number; brows?: number; mouth?: number; look?: number; lookL?: number; noShadow?: boolean; item?: string;
   /** The head moved (px, on screen as drawn) and the face moved on it a little more: nodding, shaking the head. */
   head?: [dx: number, dy: number, faceX: number, faceY: number];
   /** Crying: the frame of the tears (0 .. TEAR_FRAMES - 1). */

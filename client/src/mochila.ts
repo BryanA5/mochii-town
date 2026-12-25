@@ -27,7 +27,7 @@ export interface BagApi {
 }
 
 /** "una guitarra" → "Guitarra". */
-const nameOf = (n: string) => { const t = foodName(n).replace(/^(una?|unos|unas) /, ''); return t[0].toUpperCase() + t.slice(1); };
+export const nameOf = (n: string) => { const t = foodName(n).replace(/^(una?|unos|unas) /, ''); return t[0].toUpperCase() + t.slice(1); };
 
 /** A sheet shown big over the game: who made it and its name on top, its votes under it (onVote null: only the counts). */
 export function showSheet(host: HTMLElement, url: string, title: string, owner: string, votes?: { n: Tally; mine?: Vote; onVote: ((v: Vote | null) => void) | null }) {

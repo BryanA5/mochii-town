@@ -58,6 +58,22 @@
 version: 0.1.4-beta
 titulo: ¡Bienvenido a la v0.1.4-beta!
 
+![Cocinar una pizza en el restaurante de Mochii Town](cocina.mp4)
+
+**¡Abrió el restaurante de Mochii Town, con cocina incluida!**
+
+🍕 La cafetería ahora es un **restaurante**. Entra a la cocina, busca las recetas en el libro, saca los ingredientes de los estantes y prepáralos: corta, amasa, bate, fríe y llévalos al **horno especial**. Hay 11 platos para descubrir.
+
+![Servir y comer en las mesas del restaurante](restaurante.mp4)
+
+🍝 Lleva tu plato a la mesa, siéntate con tus amigos y compártelo: cualquiera puede recogerlo y comérselo.
+
+![Un jugador en llamas por equivocarse de receta](cocina-quemado.mp4)
+
+🔥 Eso sí: el horno siempre te pregunta si estás seguro. Si la receta está mal, ¡sales corriendo en llamas!
+
+---
+
 ![Dibujos en Mochii Town](anunciodibujo2.mp4)
 ![Hoja de dibujo en Mochii Town](anunciodibujo1.png)
 
@@ -81,7 +97,9 @@ Sé cuidadoso y no caigas en los obstáculos, reta a tus amigos, y sé el rey o 
 - 🎀 Nuevos **peinados** y **ropa** 
 - 🎒 Se añadió la **mochila** para cada jugador, ahora puedes llevar instrumentos, comida, dibujos u objetos y sacarlos cuando gustes. 
 - 🎶 Instrumentos musicales **flauta**, **piano**,  **guitarra**, **violín** y **trompeta**
-- ☕ Cafetería aún en remodelación de diseños
+- 🍽️ La cafetería se convirtió en **restaurante**, con música propia
+- 👩‍🍳 **Cocina** con libro de recetas, horno especial y 11 platos para preparar
+- 🪑 Ahora puedes sentarte encima de los taburetes, y las piernas pasan por debajo de las mesas
 
 ## Errores corregidos 
 

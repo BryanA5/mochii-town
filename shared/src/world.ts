@@ -55,6 +55,18 @@ function build(name: string) {
   };
   /** Plain snow under the feet (not a path, not ice): where you can make a snowball. */
   const onSnow = (px: number, py: number) => groundAt(px, py) === 'nieve';
+  /** The stool (tile property "asiento") you would sit on from here, if any. */
+  const seatNear = (px: number, py: number): MapObject | null => {
+    let best: MapObject | null = null, d = 1e9;
+    for (const o of m.objects) {
+      if (!o.asiento || Math.abs(o.x - px) > 24 || py < o.y - 22 || py > o.y + 18 || feetBlocked(Math.round(o.x), Math.round(o.y))) continue;
+      const k = Math.hypot(o.x - px, o.y - py);
+      if (k < d) { d = k; best = o; }
+    }
+    return best;
+  };
+  /** How high (px) someone sitting exactly here is: on a stool, its seat; else 0. */
+  const seatLift = (px: number, py: number): number => m.objects.find((o) => o.asiento && Math.abs(Math.round(o.x) - px) <= 1 && Math.abs(Math.round(o.y) - py) <= 1)?.asiento ?? 0;
   /** A free spot near (x, y): itself if free, else the nearest free one on a spiral. */
   const freeSpotNear = (x: number, y: number): { x: number; y: number } => {
     if (!feetBlocked(x, y)) return { x, y };
@@ -70,7 +82,8 @@ function build(name: string) {
   const doors: Door[] = [];
   for (const o of m.objects) {
     const to = o.door && o.destino && isMap(o.destino) ? MAPS[o.destino] : null;
-    if (to) doors.push({ rect: o.door!, mapa: o.destino!, x: to.spawn[0], y: to.spawn[1], look: 'up' });
+    // looking into the room: down, where its way out is behind you (a door in the back wall)
+    if (to) doors.push({ rect: o.door!, mapa: o.destino!, x: to.spawn[0], y: to.spawn[1], look: to.exits.some((e) => e.rect[1] + e.rect[3] < to.spawn[1]) ? 'down' : 'up' });
   }
   for (const e of m.exits) {
     const o: MapObject | undefined = isMap(e.destino) ? MAPS[e.destino].objects.find((k) => k.door && k.name === e.puerta) : undefined;
@@ -80,7 +93,7 @@ function build(name: string) {
   const doorAt = (px: number, py: number, margin = 0) => doors.find(({ rect: [x, y, rw, rh] }) =>
     px >= x - margin && px <= x + rw + margin && py >= y - margin && py <= y + rh + margin) ?? null;
 
-  return { name, map: m, w, h, spawn: { x: m.spawn[0], y: m.spawn[1] }, objects: m.objects, feetBlocked, isOnIce, groundAt, onSnow, freeSpotNear, doors, doorAt };
+  return { name, map: m, w, h, spawn: { x: m.spawn[0], y: m.spawn[1] }, objects: m.objects, feetBlocked, isOnIce, groundAt, onSnow, seatNear, seatLift, freeSpotNear, doors, doorAt };
 }
 export type World = ReturnType<typeof build>;
 

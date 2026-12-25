@@ -121,7 +121,7 @@ if (giw !== gs.columns * TW) warn(`${groundImage} mide ${giw} px de ancho; con $
 const kinds = Array.from({ length: gs.tilecount }, (_, id) => String(props(tileInfo(gs, id).properties).suelo ?? ''));
 
 // ---------------- objects
-interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number, number?, number?]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string; instrument?: string }
+interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number, number?, number?]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string; instrument?: string; uso?: string; mesa?: [number, number, number, number]; asiento?: number }
 /** How far below an object's base point its collision reaches (see the "choque" rectangles below). */
 const FRONT = 4;
 /**
@@ -149,7 +149,9 @@ const byHand = new Map<number, [number, number, number, number][]>();
   }
 }
 /** Tables and counters (tile property "mesa"): what stands on them is drawn over them, whatever covers their base. */
-const tables: { rect: [number, number, number, number]; y: number }[] = [];
+const tables: { rect: [number, number, number, number]; y: number; top?: true }[] = [];
+/** Furniture with its own order line (a chair, the end of a counter): never something standing on a table that says where its top is. */
+const furniture = new Set<unknown>();
 const objects: ObjOut[] = [];
 let spawn: [number, number] | null = null;
 /** Layer "telesilla": the chairlift's cable (polyline: the wheel, the posts' heads, where it leaves the map; "altos": px of each point over the ground). */
@@ -259,6 +261,15 @@ for (const L of tmj.layers as TmjLayer[]) {
     if (tp.comida) { out.food = String(tp.comida); out.respawn = Number(tp.reaparece ?? 20); }
     // an instrument you take with a click (tile property "instrumento", e.g. guitarra)
     if (tp.instrumento) out.instrument = String(tp.instrumento);
+    // something of the kitchen you use with a click (tile property "uso", see shared/src/cocina.ts)
+    if (tp.uso) out.uso = String(tp.uso);
+    // a stool: "asiento" = how many px over its base point its seat is; whoever sits next to it sits up there
+    if (tp.asiento) out.asiento = Math.round(Number(tp.asiento) * sy);
+    // its tabletop, where plates can be put: "mesa" = "x,y,w,h" in its image's px, or just true (the upper part)
+    if (tp.mesa) {
+      const [mx, my, mw, mh] = typeof tp.mesa === 'string' ? tp.mesa.split(',').map(Number) : [2, 2, iw - 4, Math.round(ih * 0.5)];
+      out.mesa = [x0 + mx * sx, y0 + my * sy, mw * sx, mh * sy];
+    }
     // a door: "puerta" = "x,y,w,h" in its image's px, "destino" = the map it leads to
     if (tp.puerta && tp.destino) {
       const [dx, dy, dw, dh] = String(tp.puerta).split(',').map(Number);
@@ -286,7 +297,8 @@ for (const L of tmj.layers as TmjLayer[]) {
     // behind the object, through it.
     const rects = (t.objectgroup?.objects ?? []).filter((c) => c.width > 0 && c.height > 0)
       .map((c) => (scaled ? [o.x + (c.x - iw / 2) * sx, o.y + (c.y - ih) * sy, c.width * sx, c.height * sy] : [x0 + c.x, y0 + c.y, c.width, c.height]) as [number, number, number, number]);
-    if (tp.mesa && !out.flat) tables.push({ rect: [x0, y0, iw * sx, ih * sy], y: out.sortY ?? o.y });
+    if (tp.mesa && !out.flat) tables.push({ rect: [x0, y0, iw * sx, ih * sy], y: out.sortY ?? o.y, ...(typeof tp.mesa === 'string' && { top: true as const }) });
+    if (tp.orden_y !== undefined) furniture.add(out);
     const mine = byHand.get(o.id!);
     if (mine) rects.splice(0, rects.length, ...mine);
     else if (rects.length && !out.flat) {
@@ -301,7 +313,7 @@ for (const L of tmj.layers as TmjLayer[]) {
 // what is on a table: its base is on the tabletop, above the table's own base line; it goes right after the table
 for (const o of objects) {
   if (o.flat || tables.some((t) => t.y === o.y && t.rect[0] === o.x0)) continue;
-  const t = tables.find(({ rect: [x, y, w], y: line }) => o.x >= x && o.x <= x + w && o.y >= y - 6 && o.y < line - 2);
+  const t = tables.find(({ rect: [x, y, w], y: line, top }) => !(top && furniture.has(o)) && o.x >= x && o.x <= x + w && o.y >= y - 6 && o.y < line - 2);
   if (t) o.sortY = t.y + 0.1 + (o.y - t.rect[1]) / 1000;
 }
 // the nearest loose shadow of the same image, if it is close to the food (moved or resized by hand is fine)
@@ -322,8 +334,10 @@ console.log(`${mapName}: ${MW}x${MH} casillas de ${TW} px, ${objects.length} obj
 return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, blocks, ice, exits, garlands, shadows, telesilla, carreras: carreras.length ? carreras : undefined, objects };
 }
 
+/** Interiors kept as files but out of the game: the first café, now the restaurant (take it out of here to bring it back). */
+const PUT_AWAY = new Set(['cafeteria']);
 const dir = join(ROOT, 'interiores');
-const files = [join(ROOT, 'mapa.tmj'), ...(existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.tmj')).sort().map((f) => join(dir, f)) : [])];
+const files = [join(ROOT, 'mapa.tmj'), ...(existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.tmj') && !PUT_AWAY.has(basename(f, '.tmj'))).sort().map((f) => join(dir, f)) : [])];
 const maps = files.map((f) => [basename(f, '.tmj'), readMap(f)] as const);
 mapName = 'puertas';
 for (const [name, m] of maps) {
@@ -360,6 +374,12 @@ const lines = [
   '  door?: [number, number, number, number]; destino?: string;',
   '  /** Clicking it gives you this instrument (tile property "instrumento": "guitarra"). */',
   '  instrument?: string;',
+  '  /** Something of the kitchen you use with a click (tile property "uso": "horno", "estante-1"…, see cocina.ts). */',
+  '  uso?: string;',
+  '  /** A table or a counter: the world rectangle [x, y, w, h] of its top, where plates can be put (tile property "mesa"). */',
+  '  mesa?: [number, number, number, number];',
+  '  /** A stool: how many px over its base point its seat is; you sit up there (tile property "asiento"). */',
+  '  asiento?: number;',
   '}',
   '',
   'export interface GameMap {',

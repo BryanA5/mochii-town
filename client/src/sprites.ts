@@ -1,5 +1,5 @@
 import { renderCharacter, PAD_X, PAD_TOP, ANCHOR_X, ANCHOR_Y, poseHeadTop, poseHeadCenter, expressionFace, eyesOpen, BLINK_EYES, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
-import { WALK_FRAMES } from '../../shared/src/poses.gen.ts';
+import { POSE_BITMAPS, WALK_FRAMES } from '../../shared/src/poses.gen.ts';
 
 const cache = new WeakMap<Appearance, Map<string, HTMLCanvasElement>>();
 
@@ -10,6 +10,7 @@ const cache = new WeakMap<Appearance, Map<string, HTMLCanvasElement>>();
  * it, just the 80x80 frame (thumbnails crop it).
  */
 export function getFrame(app: Appearance, pose: PoseName, headFlip = false, gaze = 0, face: FaceOverride = {}, full = false): HTMLCanvasElement {
+  if (face.legs && full) return mixFrame(app, pose, headFlip, gaze, face);
   let m = cache.get(app);
   if (!m) cache.set(app, (m = new Map()));
   // every field separated: "walk1" + gaze 2 must not read as "walk12" with the eyes centered
@@ -22,6 +23,114 @@ export function getFrame(app: Appearance, pose: PoseName, headFlip = false, gaze
     cv.getContext('2d')!.putImageData(new ImageData(fr.data, fr.width, fr.height), 0, 0);
     m.set(key, cv);
   }
+  return cv;
+}
+
+/** How much a pose of the arms moves to sit on the legs of another one (px of the frame). */
+export function mixShift(arms: PoseName, legs: PoseName): [number, number] {
+  const a = POSE_BITMAPS[arms], l = POSE_BITMAPS[legs];
+  return [l.hx - a.hx, l.hy - a.hy];
+}
+/** A dressed frame's pixels, read once (reading a canvas back is slow, above all on a phone). */
+const pixelCache = new WeakMap<HTMLCanvasElement, Uint32Array>();
+function pixels(cv: HTMLCanvasElement): Uint32Array {
+  let p = pixelCache.get(cv);
+  if (!p) pixelCache.set(cv, (p = new Uint32Array(cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data.buffer)));
+  return p;
+}
+/**
+ * Of a pose, by its tags, each pixel that is: an arm or a sleeve next to it (raised: only the raised one); and what is not
+ * hair hanging free (notHair). Found once per pose.
+ */
+interface ArmMasks { arms: Uint8Array; raised: Uint8Array; notHair: Uint8Array }
+const armCache = new Map<string, ArmMasks>();
+function armMasks(pose: PoseName, W: number, H: number): ArmMasks {
+  const key = `${pose}/${W}x${H}`;
+  let got = armCache.get(key);
+  if (got) return got;
+  const p = POSE_BITMAPS[pose], N = W * H, ox = PAD_X + p.ox, oy = PAD_TOP + p.oy;
+  const some = (set: string) => {
+    const m = new Uint8Array(N);
+    p.tags.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const x = i + ox, y = j + oy; if (x >= 0 && y >= 0 && x < W && y < H && set.includes(row[i])) m[y * W + x] = 1; } });
+    return m;
+  };
+  /** Grown d px to every side. */
+  const grow = (m: Uint8Array, d: number) => {
+    const o = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x])
+      for (let j = Math.max(0, y - d); j <= Math.min(H - 1, y + d); j++) o.fill(1, j * W + Math.max(0, x - d), j * W + Math.min(W - 1, x + d) + 1);
+    return o;
+  };
+  const free = new Uint8Array(N).fill(1); // no tag there
+  p.tags.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const x = i + ox, y = j + oy; if (row[i] !== '.' && x >= 0 && y >= 0 && x < W && y < H) free[y * W + x] = 0; } });
+  const body = grow(some('pLlKkFft'), 1);
+  const arm = (set: string) => { const m = some(set), g = grow(m, 2); for (let i = 0; i < N; i++) if (free[i] && g[i] && !body[i]) m[i] = 1; return m; };
+  const low = grow(some('abc'), 4), notHair = new Uint8Array(N);
+  for (let i = 0; i < N; i++) if (!free[i] || body[i] || low[i]) notHair[i] = 1;
+  armCache.set(key, (got = { arms: arm('abcABC'), raised: arm('ABC'), notHair }));
+  return got;
+}
+/**
+ * Where each pixel of a mixed frame comes from: it depends only on the two poses, not on the clothes or the eyes, and
+ * finding it out is slow, so it is done once per pair. first: a pixel of the arms' frame; then: the one used if that one
+ * is empty (from W * H on, of the legs' frame); -1: none.
+ */
+const plans = new Map<string, { first: Int32Array; then: Int32Array }>();
+function mixPlan(arms: PoseName, legs: PoseName, both: boolean, W: number, H: number) {
+  const key = `${arms}/${legs}/${both ? 1 : 0}/${W}x${H}`;
+  let plan = plans.get(key);
+  if (plan) return plan;
+  const N = W * H, first = new Int32Array(N).fill(-1), then = new Int32Array(N).fill(-1);
+  const pu = POSE_BITMAPS[arms], pl = POSE_BITMAPS[legs], [dx, dy] = mixShift(arms, legs);
+  const mu = armMasks(arms, W, H), ml = armMasks(legs, W, H);
+  const hip = PAD_TOP + pl.hp[1], neck = PAD_TOP + pl.nk[1] - 1, mid = PAD_X + pu.nk[0];
+  const at = (a: number, b: number) => (a >= 0 && b >= 0 && a < W && b < H ? b * W + a : -1);
+  const has = (m: Uint8Array, a: number, b: number) => a >= 0 && b >= 0 && a < W && b < H && m[b * W + a] === 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ux = x - dx, uy = y - dy, i = y * W + x;
+    if (both) {
+      // the left half is the right one in a mirror, from the shoulders down; over them, only the raised arm
+      const mx = 2 * mid - ux - 1;
+      if (y >= neck && y < hip) first[i] = ux < mid ? at(mx, uy) : at(ux, uy);
+      else if (y < neck) { first[i] = at(ux, uy); if (ux < mid && has(mu.raised, mx, uy)) then[i] = at(mx, uy); }
+      else if (has(mu.raised, ux, uy)) first[i] = at(ux, uy);
+      else if (ux < mid && has(mu.raised, mx, uy)) first[i] = at(mx, uy);
+    } else if (y < hip || has(mu.arms, ux, uy)) first[i] = at(ux, uy);
+    if (y >= hip) {
+      if (!ml.arms[i]) then[i] = N + i;
+      // behind the arm taken out: the hair (or whatever hangs there) of the other frame
+      else if (!has(mu.notHair, ux, uy)) then[i] = at(ux, uy);
+    }
+  }
+  plans.set(key, (plan = { first, then }));
+  return plan;
+}
+/**
+ * One pose from the waist up with the legs of another one (face.legs): walking with a plate in the hand, or
+ * running with the arms up (face.both: the raised arm on both sides). Made from the two frames already
+ * dressed, so it works with any clothes: the arms of the legs' frame are taken out by its tags.
+ */
+function mixFrame(app: Appearance, arms: PoseName, headFlip: boolean, gaze: number, face: FaceOverride): HTMLCanvasElement {
+  let m = cache.get(app);
+  if (!m) cache.set(app, (m = new Map()));
+  const { legs, both, ...rest } = face;
+  const key = `mix/${arms}/${legs}/${both ? 1 : 0}/${headFlip ? 1 : 0}/${gaze}/${JSON.stringify(rest)}`;
+  const hit = m.get(key);
+  if (hit) return hit;
+  const top = getFrame(app, arms, headFlip, gaze, rest, true), low = getFrame(app, legs!, headFlip, gaze, rest, true);
+  const W = low.width, H = low.height;
+  const u = pixels(top), l = pixels(low), out = new ImageData(W, H), o = new Uint32Array(out.data.buffer);
+  const { first, then } = mixPlan(arms, legs!, !!both, W, H), N = W * H;
+  for (let i = 0; i < N; i++) {
+    let c = first[i] >= 0 ? u[first[i]] : 0;
+    // see-through there: what the plan says goes next (N and up: a pixel of the legs' frame)
+    if (!(c >>> 24) && then[i] >= 0) c = then[i] >= N ? l[then[i] - N] : u[then[i]];
+    o[i] = c;
+  }
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  cv.getContext('2d')!.putImageData(out, 0, 0);
+  m.set(key, cv);
   return cv;
 }
 

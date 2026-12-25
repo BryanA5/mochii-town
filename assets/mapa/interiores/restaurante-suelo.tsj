@@ -1,0 +1,302 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "name": "restaurante-suelo",
+ "tilewidth": 32,
+ "tileheight": 32,
+ "tilecount": 19,
+ "columns": 8,
+ "margin": 0,
+ "spacing": 0,
+ "image": "restaurante-suelo.png",
+ "imagewidth": 256,
+ "imageheight": 96,
+ "tiles": [
+  {
+   "id": 0,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-restaurante-1"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-restaurante-2"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-cocina-1"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-cocina-2"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-salon-arriba"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-salon-medio"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-salon-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-cocina-arriba"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-cocina-medio"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-cocina-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "remate-izq"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "0011001100110011"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "remate-izq-fin"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "0011001100110011"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "remate-der"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1100110011001100"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "remate-der-fin"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1100110011001100"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "remate-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111110000"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esquina-abajo-izq"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "0011001100110000"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esquina-abajo-der"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1100110011000000"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "entrada-izq"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111110011"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "entrada-der"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111100"
+    }
+   ]
+  }
+ ]
+}

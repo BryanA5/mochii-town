@@ -49,7 +49,7 @@ export function statusMark(st: Status) {
 }
 const ST_TEXT: Record<Status, string> = { online: 'Online', away: 'Away', busy: 'Busy' };
 /** Where a friend is, in the list (over their status). */
-const PLACE: Record<string, string> = { mapa: 'Mapa principal', cafeteria: 'Cafetería', cima: 'Montaña' };
+const PLACE: Record<string, string> = { mapa: 'Mapa principal', cafeteria: 'Cafetería', restaurante: 'Restaurante', cima: 'Montaña' };
 
 /** A face in a circle (the friends list, requests, the player card). */
 const faceCircle = (app: Appearance, cls = '') => h('span.fface' + cls, {}, faceIcon(app));

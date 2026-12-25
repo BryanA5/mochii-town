@@ -1,9 +1,43 @@
 // Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.
 export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[] } = {
-  "id": "2026-12-24T13:18:54.617Z",
+  "id": "2026-12-25T19:59:02.841Z",
   "version": "0.1.4-beta",
   "titulo": "¡Bienvenido a la v0.1.4-beta!",
   "bloques": [
+    {
+      "t": "video",
+      "file": "cocina.mp4",
+      "alt": "Cocinar una pizza en el restaurante de Mochii Town"
+    },
+    {
+      "t": "p",
+      "html": "<b>¡Abrió el restaurante de Mochii Town, con cocina incluida!</b>"
+    },
+    {
+      "t": "p",
+      "html": "🍕 La cafetería ahora es un <b>restaurante</b>. Entra a la cocina, busca las recetas en el libro, saca los ingredientes de los estantes y prepáralos: corta, amasa, bate, fríe y llévalos al <b>horno especial</b>. Hay 11 platos para descubrir."
+    },
+    {
+      "t": "video",
+      "file": "restaurante.mp4",
+      "alt": "Servir y comer en las mesas del restaurante"
+    },
+    {
+      "t": "p",
+      "html": "🍝 Lleva tu plato a la mesa, siéntate con tus amigos y compártelo: cualquiera puede recogerlo y comérselo."
+    },
+    {
+      "t": "video",
+      "file": "cocina-quemado.mp4",
+      "alt": "Un jugador en llamas por equivocarse de receta"
+    },
+    {
+      "t": "p",
+      "html": "🔥 Eso sí: el horno siempre te pregunta si estás seguro. Si la receta está mal, ¡sales corriendo en llamas!"
+    },
+    {
+      "t": "hr"
+    },
     {
       "t": "video",
       "file": "anunciodibujo2.mp4",
@@ -49,7 +83,9 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
         "🎀 Nuevos <b>peinados</b> y <b>ropa</b>",
         "🎒 Se añadió la <b>mochila</b> para cada jugador, ahora puedes llevar instrumentos, comida, dibujos u objetos y sacarlos cuando gustes.",
         "🎶 Instrumentos musicales <b>flauta</b>, <b>piano</b>,  <b>guitarra</b>, <b>violín</b> y <b>trompeta</b>",
-        "☕ Cafetería aún en remodelación de diseños"
+        "🍽️ La cafetería se convirtió en <b>restaurante</b>, con música propia",
+        "👩‍🍳 <b>Cocina</b> con libro de recetas, horno especial y 11 platos para preparar",
+        "🪑 Ahora puedes sentarte encima de los taburetes, y las piernas pasan por debajo de las mesas"
       ]
     },
     {

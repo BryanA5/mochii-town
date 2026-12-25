@@ -11,18 +11,23 @@
  */
 import z1Url from '../../assets/efectos/z-1.png?url';
 import z2Url from '../../assets/efectos/z-2.png?url';
+import { COOK_ITEMS, cookItem } from '../../shared/src/cocina.ts';
 import { ANCHOR_X, ANCHOR_Y, poseHeadCenter, poseHeadTop, type Anim, type PoseName } from '../../shared/src/character.ts';
 
 interface FoodInfo { w: number; h: number; agarre: [number, number]; boca: [number, number]; migajas: string[] }
 interface Hands { mano: Record<string, [number, number]>; boca: Record<string, [number, number]> }
 
 const JSON_FILES = import.meta.glob('../../assets/sprites/comida/*.json', { eager: true, import: 'default' }) as Record<string, unknown>;
-const FOODS = (JSON_FILES['../../assets/sprites/comida/comida.json'] ?? {}) as Record<string, FoodInfo>;
+/** The kitchen's ingredients and dishes (assets/sprites/cocina/): same files; grande/ has them big, for the kitchen's windows. */
+const COOK_JSON = import.meta.glob('../../assets/sprites/cocina/cocina.json', { eager: true, import: 'default' }) as Record<string, Record<string, FoodInfo>>;
+const COOK_PNG = import.meta.glob('../../assets/sprites/cocina/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const BIG_PNG = import.meta.glob('../../assets/sprites/cocina/grande/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const FOODS = { ...(JSON_FILES['../../assets/sprites/comida/comida.json'] as object), ...Object.values(COOK_JSON)[0] } as Record<string, FoodInfo>;
 const HANDS = (JSON_FILES['../../assets/sprites/comida/manos.json'] ?? { mano: {}, boca: {} }) as Hands;
 const PNG = import.meta.glob('../../assets/sprites/comida/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 /** Every image of assets/sprites/comida/, by file name without .png, loaded right away (they are small). */
-const images = new Map<string, HTMLImageElement>(Object.entries(PNG).map(([path, url]) => {
+const images = new Map<string, HTMLImageElement>(Object.entries({ ...PNG, ...COOK_PNG }).map(([path, url]) => {
   const im = new Image();
   im.src = url;
   return [path.slice(path.lastIndexOf('/') + 1, -4), im];
@@ -38,6 +43,12 @@ const Z_SMALL = loadImg(z1Url), Z_BIG = loadImg(z2Url);
 /** The middle of the hand in a pose, in the 80×80 frame. */
 export const handOf = (pose: PoseName): [number, number] => HANDS.mano[pose] ?? HANDS.mano.stand ?? [ANCHOR_X + 9, ANCHOR_Y - 14];
 export const isFood = (name: string | null | undefined): name is string => !!name && !!FOODS[name];
+/** Can it be eaten as it is? (flour or a raw egg can't) */
+export const isEdible = (name: string | null | undefined): name is string => isFood(name) && (cookItem(name) ? !!cookItem(name)!.edible : true);
+/** Its picture as it is in the hand, once loaded (for the plates on the tables). */
+export const foodImage = (name: string) => img(name);
+/** Its big picture, for the kitchen's windows. */
+export const bigUrl = (name: string) => BIG_PNG[`../../assets/sprites/cocina/grande/${name}.png`] ?? foodUrl(name);
 
 // ---------------- eating
 /** The poses of each mode: [hand at the chest, hand under the chin]. */
@@ -77,7 +88,7 @@ export function eatFrame(e: Eating, now: number): { pose: PoseName; bites: numbe
  * bites: 0 whole, 1 or 2 bitten. atMouth: in the "hand under the chin" frames the food's mouth point goes
  * on the character's mouth (one pixel ahead) instead of its grip on the hand.
  */
-export function drawHeldFood(ctx: CanvasRenderingContext2D, food: string, bites: number, pose: PoseName, x: number, y: number, scale: number, face: 1 | -1, atMouth = false) {
+export function drawHeldFood(ctx: CanvasRenderingContext2D, food: string, bites: number, pose: PoseName, x: number, y: number, scale: number, face: 1 | -1, atMouth = false, shift: [number, number] = [0, 0]) {
   const info = FOODS[food];
   const im = img(bites > 0 ? `${food}-${bites}` : food);
   if (!info || !im) return;
@@ -85,8 +96,8 @@ export function drawHeldFood(ctx: CanvasRenderingContext2D, food: string, bites:
   const hand = HANDS.mano[pose] ?? HANDS.mano.stand;
   if (!mouth && !hand) return;
   // top-left of the food in the frame
-  const fx = mouth ? Math.round(mouth[0] + 1 - info.boca[0]) : Math.round(hand[0] - info.agarre[0]);
-  const fy = mouth ? Math.round(mouth[1] - info.boca[1]) : Math.round(hand[1] - info.agarre[1]);
+  const fx = mouth ? Math.round(mouth[0] + 1 - info.boca[0]) : Math.round(hand[0] - info.agarre[0]) + shift[0];
+  const fy = mouth ? Math.round(mouth[1] - info.boca[1]) : Math.round(hand[1] - info.agarre[1]) + shift[1];
   const top = Math.round(y - ANCHOR_Y * scale);
   if (face === 1) {
     ctx.drawImage(im, Math.round(x - ANCHOR_X * scale) + fx * scale, top + fy * scale, im.width * scale, im.height * scale);
@@ -200,12 +211,13 @@ export class Zzz {
 /** The URL of a food's whole image (for buttons). */
 /** The instruments: their picture on the map. */
 const OBJ = import.meta.glob('../../assets/mapa/objetos/{guitarra,trompeta,violin,flauta,piano}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-export const foodUrl = (name: string) => PNG[`../../assets/sprites/comida/${name}.png`] ?? OBJ[`../../assets/mapa/objetos/${name}.png`] ?? '';
+export const foodUrl = (name: string) => PNG[`../../assets/sprites/comida/${name}.png`] ?? COOK_PNG[`../../assets/sprites/cocina/${name}.png`] ?? OBJ[`../../assets/mapa/objetos/${name}.png`] ?? '';
 
 /** How a food is called in messages ("te quiere dar una manzana"). */
 const FOOD_NAMES: Record<string, string> = {
   manzana: 'una manzana', naranja: 'una naranja', pera: 'una pera', platano: 'un plátano', palta: 'una palta',
   'sandia-tajada': 'una tajada de sandía', uvas: 'unas uvas', arvejas: 'unas arvejas', zanahoria: 'una zanahoria',
+  ...Object.fromEntries(Object.entries(COOK_ITEMS).map(([k, v]) => [k, v.name])),
   pan: 'un pan', pretzel: 'un pretzel', pastel: 'un pastel', 'caramelo-palo': 'un caramelo', guitarra: 'una guitarra', trompeta: 'una trompeta', violin: 'un violín', flauta: 'una flauta', piano: 'un piano',
 };
 export const foodName = (f: string) => FOOD_NAMES[f] ?? f.replace(/-/g, ' ');

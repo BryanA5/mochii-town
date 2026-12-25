@@ -1,5 +1,6 @@
 import type { Anim, Appearance, Expression } from './character.ts';
 import type { BagClientMsg, BagServerMsg, Painting } from './mochila.ts';
+import type { CookClientMsg, CookServerMsg } from './cocina.ts';
 import type { LiftClientMsg, LiftServerMsg, RaceClientMsg, RaceServerMsg } from './trineos.ts';
 
 export const NET_ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie', 'skate'];
@@ -15,6 +16,8 @@ export type Rank = 'supporter' | 'tiktoker';
 export type Gesture = 'saludar' | 'si' | 'no';
 export const GESTURES: readonly Gesture[] = ['saludar', 'si', 'no'];
 
+/** Busy with a window: some menu, or something of the kitchen (another icon over the head). */
+export type MenuOpen = boolean | 'cocina';
 export interface PlayerState {
   id: string;
   /** The map they are on (map.gen.ts MAPS): only those on the same one see each other. */
@@ -35,7 +38,7 @@ export interface PlayerState {
   fid: string | null;
   rank?: Rank;
   /** In a menu (the editor or the expressions): an icon over the head says they may not be looking. */
-  ui?: boolean;
+  ui?: MenuOpen;
   /** Asleep (/zzz): eyes closed and z's over the head, until they move or write something else. */
   sleep?: boolean;
   /** Crying (an action that stays on until they turn it off). */
@@ -44,6 +47,8 @@ export interface PlayerState {
   pinta?: Painting; cara?: 1 | -1; hoja?: boolean;
   /** What the hand holds: a food (its name in assets/sprites/comida/), SNOWBALL, an instrument, or nothing. */
   food?: string | null;
+  /** On fire until then (ms since 1970, the server's clock): a mistake in the kitchen. */
+  fuego?: number;
 }
 
 /** A friend (or someone asking to be one), with the character they last played. */
@@ -80,7 +85,7 @@ export type ClientMsg =
   | { t: 'chat'; text: string }
   | { t: 'status'; st: Status }
   /** Opened or closed a menu (the editor, the expressions). */
-  | { t: 'ui'; on: boolean }
+  | { t: 'ui'; on: MenuOpen }
   | { t: 'whisper'; to: string; text: string }
   /** Writing a message not sent yet (to: a whisper, only that person sees the dots). */
   | { t: 'typing'; on: boolean; to?: string }
@@ -116,7 +121,9 @@ export type ClientMsg =
   /** The chairlift and the sled race (trineos.ts). */
   | LiftClientMsg | RaceClientMsg
   /** The backpack, drawing and the easels (mochila.ts). */
-  | BagClientMsg;
+  | BagClientMsg
+  /** The kitchen, and the plates put on the tables (cocina.ts). */
+  | CookClientMsg;
 
 export type ServerMsg =
   /** time: the server's clock (ms since 1970), for day and night (see clock.ts). */
@@ -133,7 +140,7 @@ export type ServerMsg =
   | { t: 'look'; id: string; name: string; appearance: Appearance }
   | { t: 'chat'; id: string; text: string }
   | { t: 'status'; id: string; st: Status }
-  | { t: 'ui'; id: string; on: boolean }
+  | { t: 'ui'; id: string; on: MenuOpen }
   /** A whisper: to you (from someone) or yours echoed back (to someone). */
   | { t: 'whisper'; from: string; fromName: string; to: string; toName: string; text: string }
   /** Your friends, the requests waiting for your answer, those you asked, and who you blocked. */
@@ -166,7 +173,9 @@ export type ServerMsg =
   /** The chairlift and the sled race (trineos.ts). */
   | LiftServerMsg | RaceServerMsg
   /** The backpack, drawing and the easels (mochila.ts). */
-  | BagServerMsg;
+  | BagServerMsg
+  /** The kitchen, and the plates put on the tables (cocina.ts). */
+  | CookServerMsg;
 
 /** World pixels per second: walking (Shift held) and running (the default). */
 export const WALK_SPEED = 92;

@@ -1,7 +1,11 @@
 import { ask, h, toast } from './dom.ts';
 import { checkForUpdate, holdUpdates } from './update.ts';
 import { VoteFx, playVote } from './votos.ts';
-import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf } from './sprites.ts';
+import { kitchenUI } from './cocina.ts';
+import { loopCook, playCook } from './cocina-sonidos.ts';
+import { drawFire, drawFright, panicArms } from './fuego.ts';
+import { FIRE_SPEED, PICK_REACH, cookItem, isDish, nearUse, servingSpot, useName, type Served } from '../../shared/src/cocina.ts';
+import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf, mixShift } from './sprites.ts';
 import { expressionBar } from './expressions.ts';
 import { gestureFace, gestureNow, startGesture, type Action, type Gesturing } from './gestos.ts';
 import { Conejos } from './conejos.ts';
@@ -22,13 +26,13 @@ import { drawBrush, drawEasel, drawGhost, easelBox, onEasel, paintPose, seedOf, 
 import { easelProblem, EASEL_DEEP, EASEL_HALF, type Easel, type Painting } from '../../shared/src/mochila.ts';
 import './pintar.css';
 import { SmokeFx } from './smoke.ts';
-import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
+import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, foodImage, foodName, isEdible, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
 import { MAPS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
 import { MAIN_MAP, isMap, worldOf, type Door } from '../../shared/src/world.ts';
 import { SnowFx, SNOWBALL, AIM_CURSOR, LIFT, snowballButtonUrl, skatePose, drawSkateShadow, drawBlades, drawHeldSnowball, handPoint, throwMode, throwPose, releasePose, playSfx, volumeAt, THROW_BACK_MS, type Throwing } from './winter.ts';
 import { allUp, loadNotes, noteDown, noteOfKey, notePanel, noteUp, noteVolume, playPose, strum, updateVoices, wakeNotes, type Strum } from './instruments.ts';
-import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, isInstrument, type ClientMsg, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
+import { CHAT_MAX, WALK_SPEED, RUN_SPEED, SKATE_MAX, SKATE_ACCEL, TAKE_REACH, isInstrument, type ClientMsg, type MenuOpen, type PlayerState, type Rank, type ServerMsg, type Status } from '../../shared/src/protocol.ts';
 import { ANCHOR_Y, BLINK_EYES, poseHead, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
 import type { Character } from './store.ts';
 
@@ -37,7 +41,9 @@ import type { Character } from './store.ts';
 interface Bubble { text: string; w: boolean; until: number; rank?: Rank }
 /** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
 /** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
-interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; tunes: Zzz; throwing?: Throwing | null; gesture?: Gesturing | null; strum?: Strum }
+interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; tunes: Zzz; throwing?: Throwing | null; gesture?: Gesturing | null; strum?: Strum; /** On fire until then (performance.now()). */ fire?: number }
+/** The oven of the kitchen while it cooks (your own: the others see it off). */
+const OVEN_ON = Object.values(import.meta.glob('../../assets/mapa/objetos/coc-horno-fuego-*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map((url) => { const im = new Image(); im.src = url; return im; });
 /** Each message stays over the head this long; at most this many are stacked. */
 const BUBBLE_MS = 10000, BUBBLE_MAX = 3, BUBBLE_FADE = 600;
 /** Adds a message to a player's stack (the oldest goes when there are already 3). */
@@ -140,6 +146,23 @@ const MENU_ICON = pixelIcon([
   'oDDDDDDDDDDo',
   '.oooooooooo.',
 ], { o: '#2a2226', L: '#e9dfd6', D: '#5a4c52' });
+/** Busy with something of the kitchen: a spoon and a fork, crossed. */
+const COOK_ICON = pixelIcon([
+  '.ooo....o.o.o',
+  'oLLLo..oLoLoL',
+  'oLLLLo.oLLLLL',
+  'oLLLLo..oLLLo',
+  '.oLLLo.oLDoo.',
+  '..oooLoLDo...',
+  '....oLLDo....',
+  '....oLDLo....',
+  '...oLDoLLo...',
+  '..oLDo.oLLo..',
+  '.oLDo...oLLo.',
+  'oLDo.....oLLo',
+  'oLo.......oLo',
+  '.o.........o.',
+], { o: '#2a2226', L: '#f4f6fb', D: '#b9c2d4' });
 /** Drawing: a brush; with the sheet lowered, an eye too (they can see you). */
 const BRUSH_ICON = pixelIcon([
   '.........ooo',
@@ -198,10 +221,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let snow: Snow | null = null;
   let snowOut: Snow | null = null;
   /** Changes to a map: its collisions now, its art as soon as it is loaded. Interiors have no snow. */
+  const music = new Music();
   async function useMap(name: string) {
     world = worldOf(name);
     map = null; snow = null;
     lighting.night = world.map.night;
+    music.setPlace(name);
     mountain.setMap(world);
     try {
       const m = await loadMap(name);
@@ -258,6 +283,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** ex: the face expression shown (null = the character's own face). */
   const self = { x: world.spawn.x, y: world.spawn.y, anim: 'idle' as Anim, hf: false, g: 0, ex: null as Expression | null, bubbles: [] as Bubble[], typing: '' as Typing,
     /** food: what the hand holds. sleep: /zzz. eating: the eating animation playing (ate: the food is already gone). */
+    /** On fire until then (performance.now()). */
+    fire: 0,
     food: null as string | null, sleep: false, cry: false, gesture: null as Gesturing | null, eating: null as Eating | null, ate: false,
     /** Skating: the velocity (px/s), which builds up and glides. throwing: a snowball throw playing. */
     svx: 0, svy: 0, throwing: null as Throwing | null,
@@ -290,7 +317,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let myId = '';
   /** Where this player was last time (read before anything saves the new position). */
   let lastPos: [number, number] | undefined, lastMap = MAIN_MAP;
-  try { const v = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); if (Array.isArray(v) && v.length >= 2) { lastPos = [Number(v[0]), Number(v[1])]; if (isMap(v[2])) lastMap = v[2]; } } catch { /* none saved */ }
+  try { const v = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); if (Array.isArray(v) && v.length >= 2) { lastPos = [Number(v[0]), Number(v[1])]; if (isMap(v[2])) lastMap = v[2]; else if (v[2] === 'cafeteria' && isMap('restaurante')) { lastMap = 'restaurante'; lastPos = [...MAPS.restaurante.spawn]; } } } catch { /* none saved */ }
   const savePos = () => localStorage.setItem(POS_KEY, JSON.stringify([Math.round(self.x), Math.round(self.y), world.name]));
   const others = new Map<string, Remote>();
   /** The chairlift, and the sled race at the top of the mountain. */
@@ -318,6 +345,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     seePicture: (id, t) => void showSheet(gameEl(), pictureUrl(id), t, 'regalo para ti'),
   });
   const keys = new Set<string>();
+  /** Keys held since before a door: they don't count until let go (else you would walk back through it). */
+  const stale = new Set<string>();
 
   const animator = new Animator();
   /** X: stand -> sit -> lie.  C: lie -> sit -> stand. Each step plays its transition. */
@@ -361,7 +390,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const head = h('button.abtn.headbtn', { title: 'Girar la cabeza (H)', onclick: () => turnHead() }, hc);
     // eat: only with food in the hand
     const apple = h('img.pixel', { src: foodUrl('manzana'), alt: '' });
-    const hasFood = isFood(self.food);
+    const hasFood = isEdible(self.food);
     const eat = h('button.abtn.eatbtn' + (hasFood ? '' : '.off'), { title: hasFood ? 'Comer (E)' : 'Comer (E): recoge comida del mapa primero', disabled: !hasFood, onclick: () => startEat() }, apple);
     // snowball: only standing on snow (not on the path or the ice)
     snowBtn = h('button.abtn.snowbtn' + (snowHere ? '' : '.off'), { title: snowHere ? 'Bola de nieve (T)' : 'Bola de nieve (T): párate sobre la nieve', disabled: !snowHere, onclick: () => grabSnowball() },
@@ -472,9 +501,15 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     toast('Primero desequípate el instrumento', 2000);
     return true;
   }
+  /** An ingredient or a plate in the hand is not lost for something else: it is used, given or put down first. */
+  function handFull() {
+    if (!cookItem(self.food)) return false;
+    toast(`Ya llevas ${foodName(self.food!)} en la mano: úsalo o quítalo de tu mano`, 3000);
+    return true;
+  }
   /** T or the snowball button: a snowball in the hand (it replaces the food it held). */
   function grabSnowball() {
-    if (handsBusy()) return;
+    if (handsBusy() || handFull()) return;
     if (!world.onSnow(self.x, self.y)) { toast('Párate sobre la nieve para hacer una bola', 2000); return; }
     if (self.food === SNOWBALL || self.throwing) return;
     self.food = SNOWBALL; self.eating = null;
@@ -505,7 +540,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   function startEat() {
     const now = performance.now();
     const mode = eatMode(self.anim);
-    if (!isFood(self.food) || self.eating || !mode || animator.busy(now)) return;
+    if (!isEdible(self.food)) { if (isFood(self.food)) toast('Eso no se puede comer así', 1800); return; }
+    if (self.eating || !mode || animator.busy(now)) return;
     setSleep(false);
     self.eating = { start: now, mode, food: self.food }; self.ate = false;
     send({ t: 'eat' });
@@ -529,6 +565,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   function takeFood(i: number) {
     const o = world.objects[i];
     if (handsBusy()) return; // also another instrument: one at a time
+    if (!o.instrument && handFull()) return;
     if (Math.hypot(self.x - o.x, self.y - o.y) > TAKE_REACH) { toast(`Acércate más para ${o.instrument === 'violin' || o.instrument === 'piano' ? 'tomarlo' : o.instrument ? 'tomarla' : 'recogerla'}`, 1500); return; }
     send({ t: 'take', i });
   }
@@ -697,6 +734,73 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     placeBar.classList.toggle('mal', !!why);
     if (putBtn.disabled !== !!why) putBtn.disabled = !!why;
   }
+  // ---------------- the kitchen: its things on the map, your oven, and the plates put on the tables
+  const kitchen = kitchenUI({ host: () => gameEl(), send: (m) => send(m), held: () => (isFood(self.food) || isInstrument(self.food) ? self.food : null) });
+  /** Everything put down on this map. */
+  let served: Served[] = [];
+  /** What the pointer is over: something of the kitchen ("uso") or a plate; on a phone, what was touched last. */
+  let hoverUse: string | null = null, hoverServed: string | null = null, markUntil = 0;
+  const useSprites = () => (map?.sprites ?? []).filter((sp) => sp.o.uso);
+  /** The kitchen's thing under a screen point: what stands on a counter goes before the counter. */
+  function useAt(clientX: number, clientY: number): string | null {
+    const [wx, wy] = toWorld(clientX, clientY);
+    const hit = useSprites().filter(({ o, frames }) => wx >= o.x0 - 3 && wx <= o.x0 + frames[0].width + 3 && wy >= o.y0 - 3 && wy <= o.y0 + frames[0].height + 3);
+    return hit.sort((a, b) => (b.o.sortY ?? b.o.y) - (a.o.sortY ?? a.o.y))[0]?.o.uso ?? null;
+  }
+  /** Where a plate's picture goes, in world px. */
+  function servedBox(s: Served): { im: HTMLImageElement; x: number; y: number } | null {
+    const im = foodImage(s.n);
+    return im && { im, x: Math.round(s.x - im.width / 2), y: Math.round(s.y - s.up) - im.height + (isDish(s.n) ? 5 : 3) };
+  }
+  function servedAt(clientX: number, clientY: number): Served | null {
+    const [wx, wy] = toWorld(clientX, clientY);
+    return served.filter((s) => { const b = servedBox(s); return b && wx >= b.x - 3 && wx <= b.x + b.im.width + 3 && wy >= b.y - 3 && wy <= b.y + b.im.height + 3; }).sort((a, b) => b.y - a.y)[0] ?? null;
+  }
+  function pickServed(s: Served) {
+    if (handsBusy()) return;
+    if (isFood(self.food)) { toast(`Ya llevas ${foodName(self.food)} en la mano: úsalo o quítalo de tu mano`, 3000); return; }
+    if (Math.hypot(self.x - s.x, self.y - s.y) > PICK_REACH) { toast('Acércate más para recogerlo', 1500); return; }
+    send({ t: 'levantar', id: s.id });
+    playCook('plato-levantar', 0.7);
+  }
+  /** Something of the kitchen pressed. On a phone the first touch only marks it, with its name. */
+  function useThing(u: string) {
+    if (lastPointer !== 'mouse' && (hoverUse !== u || performance.now() > markUntil)) { hoverUse = u; markUntil = performance.now() + 5000; return; }
+    if (!nearUse(world, self.x, self.y, u)) { toast(`Acércate más: ${useName(u)}`, 1500); return; }
+    if (self.fire > performance.now()) { toast('¡Estás en llamas! Espera a que se apague', 1800); return; }
+    keys.clear(); bag.toggle(false); setSleep(false);
+    kitchen.use(u);
+  }
+  /** Puts what the hand holds where you pressed: a table, a counter or the floor. */
+  function serveAt(clientX: number, clientY: number) {
+    const [wx, wy] = toWorld(clientX, clientY), at = servingSpot(world, self.x, self.y, wx, wy, served);
+    if (at === 'lejos') toast('Muy lejos: acércate para dejarlo ahí', 1600);
+    else if (at === 'ocupado') toast('Ahí no se puede dejar', 1400);
+    else { send({ t: 'servir', x: Math.round(wx), y: Math.round(wy) }); playCook('plato-poner', 0.7); animator.turn(wx - self.x); }
+  }
+  /** Its white line: the pixels around the picture. */
+  const rings = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+  function ringOf(im: HTMLImageElement) {
+    let c = rings.get(im);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = im.width + 2; c.height = im.height + 2;
+    const g = c.getContext('2d')!;
+    for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(im, x, y);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'destination-out'; g.drawImage(im, 1, 1);
+    rings.set(im, c);
+    return c;
+  }
+  /** The arms of whoever carries a plate, or runs on fire: the pose, and the legs it goes on (none: the pose's own). */
+  function carryPose(food: string | null | undefined, burning: boolean, an: Animator, now: number): { pose: PoseName; legs?: PoseName; both?: boolean } | null {
+    const p = an.pose(now), up = p === 'stand' || p.startsWith('walk');
+    if (burning) return up ? { pose: panicArms(now), legs: p, both: true } : null;
+    if (!isDish(food)) return null;
+    return p === 'stand' ? { pose: 'throw2' } : up ? { pose: 'throw2', legs: p } : p === 'sit' ? { pose: 'sitThrow2' } : p === 'lie' ? { pose: 'lieThrow2' } : null;
+  }
+  /** The sound of the fire, while someone near burns. */
+  let fireSound: { stop: () => void; volume: (v: number) => void } | null = null;
   /** The easel under a screen point (the one in front), or null. */
   function easelAt(clientX: number, clientY: number): Easel | null {
     const [wx, wy] = toWorld(clientX, clientY);
@@ -735,7 +839,6 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const turnHead = () => { self.hf = !self.hf; renderActions(); };
 
   // ---------------- the gear menu (zoom, music volume, settings, leave) and the settings window
-  const music = new Music();
   /** A volume slider with its speaker (the speaker mutes / unmutes). Kept in step with every other one. */
   const volBeforeMute = new Map<VolumeControl, number>();
   function volumeRow(of: VolumeControl = music) {
@@ -1055,10 +1158,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     for (const ms of [3000, 15000, 40000, 90000]) setTimeout(() => void checkForUpdate(), ms);
   };
   ws.onerror = () => (status.textContent = 'No se pudo conectar con el servidor.');
+  /** Someone who was already on fire when you met. */
+  const burningFor = (p: PlayerState) => { const left = (p.fuego ?? 0) - (Date.now() + clockOffset); return left > 0 ? { fire: performance.now() + left } : {}; };
   /** Everyone else on this map, and its food that is gone now. */
   function setPlayers(players: PlayerState[], gone: number[]) {
     others.clear();
-    for (const p of players) if (p.id !== myId) others.set(p.id, { ...p, rx: p.x, ry: p.y, animator: new Animator(p.anim), blink: new Blinker(), zzz: new Zzz(), tunes: new Zzz(true) });
+    for (const p of players) if (p.id !== myId) others.set(p.id, { ...p, ...burningFor(p), rx: p.x, ry: p.y, animator: new Animator(p.anim), blink: new Blinker(), zzz: new Zzz(), tunes: new Zzz(true) });
     foodGone.clear(); for (const i of gone) foodGone.add(i);
   }
 
@@ -1084,9 +1189,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   function endTravel() { clearTimeout(travelTimer); travel = null; fade.classList.remove('on'); }
   function arrive(m: Extract<ServerMsg, { t: 'map' }>) {
     clearTimeout(travelTimer);
+    for (const k of keys) stale.add(k);
+    keys.clear(); dropTouch();
     self.x = m.x; self.y = m.y; self.svx = self.svy = 0;
     self.throwing = null; self.eating = null; self.gesture = null;
     stopPlacing(); stopGiving(); easelMenu.classList.add('hidden');
+    kitchen.close(); served = []; hoverUse = hoverServed = null;
     doorReady = false;
     doorLook = travel && travel.mapa === m.mapa ? [0, travel.look === 'up' ? -100 : 100] : null;
     voteFx.clear();
@@ -1102,6 +1210,14 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data) as ServerMsg;
     if (mountain.onMessage(m)) return;
+    if (m.t === 'servidos') { served = m.list; return; }
+    if (m.t === 'fuego') {
+      const p = m.id === myId ? self : others.get(m.id);
+      if (p) p.fire = performance.now() + m.ms;
+      if (m.id === myId) { kitchen.close(); setSleep(false); if (self.anim === 'sit' || self.anim === 'lie') setPose('idle'); }
+      return;
+    }
+    if ((m.t === 'horno' || m.t === 'plato') && kitchen.onMessage(m)) return;
     if (m.t === 'bolsa') {
       bag.onBag(m);
       if (m.que === 'vuelve') { dropNotice?.(); dropNotice = null; const say = `Tu dibujo «${m.titulo}» fue recogido y guardado en tu mochila.`; social.notify(say); toast(say, 4000); }
@@ -1147,7 +1263,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     } else if (m.t === 'clock') {
       clockOffset = m.time - Date.now();
     } else if (m.t === 'add') {
-      others.set(m.p.id, { ...m.p, rx: m.p.x, ry: m.p.y, animator: new Animator(m.p.anim), blink: new Blinker(), zzz: new Zzz(), tunes: new Zzz(true) });
+      others.set(m.p.id, { ...m.p, ...burningFor(m.p), rx: m.p.x, ry: m.p.y, animator: new Animator(m.p.anim), blink: new Blinker(), zzz: new Zzz(), tunes: new Zzz(true) });
     } else if (m.t === 'remove') {
       const gone = others.get(m.id);
       others.delete(m.id);
@@ -1172,7 +1288,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     } else if (m.t === 'food') {
       if (m.on) foodGone.delete(m.i); else foodGone.add(m.i);
     } else if (m.t === 'held') {
-      if (m.id === myId) { if (m.food !== self.food) releaseAll(); self.food = m.food; if (m.food) self.eating = null; aimCursor(); renderActions(); social.renderCard(); }
+      if (m.id === myId) { if (m.food !== self.food) releaseAll(); self.food = m.food; if (m.food) self.eating = null; aimCursor(); renderActions(); social.renderCard(); kitchen.refresh(); }
       else { const p = others.get(m.id); if (p) { if (m.food !== p.food) allUp(p.id); p.food = m.food; if (m.food) p.eating = null; } }
     } else if (m.t === 'note') {
       const p = others.get(m.id);
@@ -1287,7 +1403,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // a note held is let go wherever the key is released (the chat may have opened meanwhile)
     if (e.type === 'keyup') { const n = noteOfKey(e); if (n && pressed.has(n)) { letGo(n); keys.delete(e.key.toLowerCase()); return; } }
     if (editing || settingsBg) return; // the editor over the game (or the settings) takes the keys
-    const mesa = table && !table.isHidden();
+    const mesa = (table && !table.isHidden()) || kitchen.isOpen();
     if (document.activeElement === input) {
       if (e.type === 'keydown' && e.key === 'Enter') sendChat();
       if (e.type === 'keydown' && e.key === 'Escape') closeChat();
@@ -1296,7 +1412,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
     // drawing: the table has its own keys; with the sheet lowered, only the zoom
-    if (e.type === 'keydown' && table && (mesa || (k !== 'p' && k !== 'o'))) return;
+    if (e.type === 'keydown' && (table || kitchen.isOpen()) && k !== 'enter' && (mesa || (k !== 'p' && k !== 'o'))) return;
     // Ctrl+C (copying from the chat) and the browser's other shortcuts are not game keys
     if (e.type === 'keydown' && (e.ctrlKey || e.metaKey)) return;
     // loading (black screen): no actions either, only the chat
@@ -1322,10 +1438,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); exBar.close(); social.toggleFriends(false); social.select(null);
       }
       if (/^[0-9]$/.test(k) && !e.repeat) exBar.pick((Number(k) + 9) % 10);
-      keys.add(k);
+      if (!e.repeat) stale.delete(k);
+      if (!stale.has(k)) keys.add(k);
       if (k.startsWith('arrow')) e.preventDefault();
     } else {
-      keys.delete(k);
+      keys.delete(k); stale.delete(k);
     }
   };
   window.addEventListener('keydown', onKey);
@@ -1359,7 +1476,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let dpr = 1;
   // clicking the world closes the chat and popups; clicking a player shows their card (top left)
   const tapWorld = (x: number, y: number) => {
-    if (travel || !map) return;
+    if (travel || !map || kitchen.isOpen()) return;
+    // a click that closes something does only that: it doesn't also put down what the hand holds
+    const closes = !popup.classList.contains('hidden') || !chatbar.classList.contains('hidden') || !swapPanel.classList.contains('hidden') || !gearMenu.classList.contains('hidden') || !!social.selected;
     closeChat();
     popup.classList.add('hidden');
     toggleSwap(false);
@@ -1379,6 +1498,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // an easel (whoever stands in front of it is chosen first)
     const easel = who ? null : easelAt(x, y);
     if (easel) { openEasel(easel); return; }
+    // a plate on a table, something of the kitchen; and with food in the hand, the place to put it
+    const plate = who && who !== 'me' ? null : servedAt(x, y), use = who && who !== 'me' ? null : useAt(x, y);
+    if (plate) { pickServed(plate); return; }
+    if (use) { useThing(use); return; }
+    hoverUse = null;
+    if (!who && !closes && isFood(self.food) && !self.eating && !(self.fire > performance.now())) { serveAt(x, y); return; }
     social.select(who);
   };
   /**
@@ -1389,6 +1514,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const JOY_R = 52, JOY_DEAD = 8, JOY_WALK = 30, TAP_MOVE = 10;
   let touch: { id: number; x0: number; y0: number; x: number; y: number; joy: boolean } | null = null;
   let lastTap = { t: 0, x: 0, y: 0 };
+  /** The finger that was moving you lets go (it must be put down again). */
+  function dropTouch() { touch = null; joyEl.classList.add('hidden'); joyKnob.style.transform = ''; }
   let lastPointer = 'mouse';
   /** Putting an easel: the pointer carries it. */
   let carrying: number | null = null;
@@ -1421,7 +1548,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (e.pointerType !== 'mouse') return;
     hoverId = playerAt(e.clientX, e.clientY, true);
     hoverEasel = hoverId || placing ? null : easelAt(e.clientX, e.clientY)?.id ?? null;
-    canvas.style.cursor = self.food === SNOWBALL ? AIM_CURSOR : (hoverId && hoverId !== 'me') || !!hoverEasel || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
+    hoverServed = (hoverId && hoverId !== 'me') || placing ? null : servedAt(e.clientX, e.clientY)?.id ?? null;
+    hoverUse = (hoverId && hoverId !== 'me') || placing || hoverServed ? null : useAt(e.clientX, e.clientY);
+    canvas.style.cursor = self.food === SNOWBALL ? AIM_CURSOR : (hoverId && hoverId !== 'me') || !!hoverEasel || !!hoverServed || !!hoverUse || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
   };
   const touchEnd = (e: PointerEvent) => {
     if (carrying === e.pointerId) { carrying = null; return; }
@@ -1448,7 +1577,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const dx = touch.x - touch.x0, dy = touch.y - touch.y0, d = Math.hypot(dx, dy);
     return d < JOY_DEAD ? null : { x: dx / d, y: dy / d, walk: d < JOY_WALK };
   };
-  canvas.onpointerleave = () => { hoverId = hoverEasel = null; canvas.style.cursor = ''; };
+  canvas.onpointerleave = () => { hoverId = hoverEasel = hoverServed = null; if (lastPointer === 'mouse') hoverUse = null; canvas.style.cursor = ''; };
   /** The player under a screen point (the one in front), or null. withSelf: your own character counts too ('me'). */
   function playerAt(clientX: number, clientY: number, withSelf = false): string | null {
     const r = canvas.getBoundingClientRect();
@@ -1456,12 +1585,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     let best: Remote | null = null;
     const now = performance.now();
     for (const p of others.values()) {
-      const top = p.ry - headTopOf(p.animator.pose(now)) - 6;
-      if (Math.abs(wx - p.rx) <= 12 && wy >= top && wy <= p.ry + 3 && (!best || p.ry > best.ry)) best = p;
+      const at = p.ry - liftOf(p.rx, p.ry, p.anim), top = at - headTopOf(p.animator.pose(now)) - 6;
+      if (Math.abs(wx - p.rx) <= 12 && wy >= top && wy <= at + 3 && (!best || p.ry > best.ry)) best = p;
     }
     if (withSelf) {
-      const top = self.y - headTopOf(animator.pose(now)) - 6;
-      if (Math.abs(wx - self.x) <= 12 && wy >= top && wy <= self.y + 3 && (!best || self.y > best.ry)) return 'me';
+      const at = self.y - liftOf(self.x, self.y, self.anim), top = at - headTopOf(animator.pose(now)) - 6;
+      if (Math.abs(wx - self.x) <= 12 && wy >= top && wy <= at + 3 && (!best || self.y > best.ry)) return 'me';
     }
     return best?.id ?? null;
   }
@@ -1505,6 +1634,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
   // ---------------- snowball throws, for you and the others
   /** Skating now: on ice, in a pose with skates. */
+  const seated = (a: Anim) => a === 'sit' || a === 'lie';
+  /** How high (px) over its feet's place someone is drawn: sitting on a stool. */
+  const liftOf = (x: number, y: number, a: Anim) => (seated(a) ? world.seatLift(Math.round(x), Math.round(y)) : 0);
   const skating = (x: number, y: number, pose: PoseName) => skatePose(pose) && world.isOnIce(x, y);
   /** The throwing pose this frame (null: not throwing); lets the ball go when the arm comes forward. */
   function throwTick(w: { throwing?: Throwing | null }, x: number, y: number, face: 1 | -1, now: number): PoseName | null {
@@ -1566,7 +1698,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let sentState = '';
   let raf = 0;
   let lastAnim: Anim = 'idle';
-  let inMenu = false;
+  let inMenu: MenuOpen = false, wasSeated = false;
   let lastPosSave = 0;
   let fpsFrames = 0, fpsAt = performance.now();
 
@@ -1588,11 +1720,17 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // or the steps would be taken on a map that is not the one shown (and end up outside its walls)
     const frozen = !!travel || !map || !myId;
     if (frozen) { self.svx = self.svy = 0; }
-    if (frozen || mountain.busy || table || opening) vx = vy = 0;
+    if (frozen || mountain.busy || table || opening || kitchen.isOpen()) vx = vy = 0;
     if (vx || vy) doorLook = null;
     const walking = joy ? joy.walk : keys.has('shift');
     let resting = self.anim === 'sit' || self.anim === 'lie';
     const onIce = world.isOnIce(self.x, self.y);
+    // sitting down next to a stool: onto it (unless someone is there)
+    if (resting && !wasSeated && !onIce) {
+      const s = world.seatNear(self.x, self.y);
+      if (s && ![...others.values()].some((p) => seated(p.anim) && Math.hypot(p.x - s.x, p.y - s.y) < 4)) { self.x = Math.round(s.x); self.y = Math.round(s.y); }
+    }
+    wasSeated = resting;
     // getting up on the ice: keeps the speed it was sliding with
     if (resting && onIce && (vx || vy)) { self.anim = 'idle'; resting = false; }
     /** Moves by the skating speed, in steps of at most 2 px; hitting something bounces that part of it back a little. */
@@ -1628,7 +1766,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       self.anim = len && speed < SKATE_MAX * 0.97 ? 'skate' : 'idle';
       if (len || speed) { setSleep(false); self.eating = null; }
     } else if (vx || vy) {
-      const len = Math.hypot(vx, vy), speed = walking ? WALK_SPEED : RUN_SPEED;
+      const len = Math.hypot(vx, vy), speed = self.fire > now ? RUN_SPEED * FIRE_SPEED : walking ? WALK_SPEED : RUN_SPEED;
       const sx = (vx / len) * speed * dt, sy = (vy / len) * speed * dt;
       // stepping onto the ice keeps some of this speed
       self.svx = (vx / len) * speed * 0.6; self.svy = (vy / len) * speed * 0.6;
@@ -1668,7 +1806,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const still = !vx && !vy && !self.svx && !self.svy;
     const myGuitar = guitarPose(self, self.anim, animator, !still, now);
     const myGesture = gestureNow(self, self.anim, now);
-    const myPose = self.pinta ? paintPose(seedOf(myId), self.pinta === 2 ? 0 : now) : myThrow ?? myEat?.pose ?? myGesture?.pose ?? myGuitar ?? animator.pose(now);
+    const myMix = self.pinta || myThrow || myEat || myGesture || myGuitar ? null : carryPose(self.food, self.fire > now, animator, now);
+    const myPose = self.pinta ? paintPose(seedOf(myId), self.pinta === 2 ? 0 : now) : myThrow ?? myEat?.pose ?? myGesture?.pose ?? myGuitar ?? myMix?.pose ?? animator.pose(now);
+    kitchen.tick(!!travel || !map || editing || !!table || opening || mountain.busy);
     // not on a sled (nor while it asks): the notes' buttons would be under the race's
     bag.setHolding((isFood(self.food) && !self.eating) || isInstrument(self.food) ? self.food : null);
     placeTick();
@@ -1684,7 +1824,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     self.g = look ? gazeToward(look[0], look[1], animator.face, self.hf) : 0;
 
     // a menu open (the editor over the game, the expressions): the others see an icon over the head
-    const menuNow = editing || exBar.isOpen();
+    const menuNow: MenuOpen = kitchen.isOpen() ? 'cocina' : editing || exBar.isOpen();
     if (menuNow !== inMenu) { inMenu = menuNow; send({ t: 'ui', on: inMenu }); }
     // doing nothing: Ausente by itself after a while (never over Ocupado), and out of the game later
     const idle = now - lastActive;
@@ -1821,12 +1961,36 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     /** A character's box: its whole frame (both ways), the outline, the skates' lift. */
     const charBox = (x: number, y: number): Box => [Math.round(x) - 68, Math.round(y) - 106, 136, 116];
     let ordP = ORD_PEOPLE;
-    const charItem = (x: number, y: number, draw: () => void): D => {
-      const box = charBox(x, y), ord = ordP++;
+    /** The flames in front of a character, and its eyes over them. */
+    const fright = (sx: number, sy: number, face: 1 | -1, pose: PoseName, seed: number, left: number) => {
+      drawFire(ctx, 'frente', sx, sy, scale, now, seed, Math.min(1, left / 1200));
+      const [, hy] = headCenterOf(pose, face);
+      if (left > 500) drawFright(ctx, sx, sy + Math.round(hy - 2) * scale, scale, face, now);
+    };
+    const charItem = (x: number, y: number, draw: () => void, feet = y): D => {
+      const box = charBox(x, feet), ord = ordP++;
       if (stx) for (const bl of stx.bulbsOver(box, y, ord)) listed.add(bl);
       return { y, ord, box, front: stx?.front(box, y, ord), draw };
     };
-    const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: boolean; pinta?: Painting }[] = [];
+    /** Someone with the legs stretched out (lying back) beside a table: what reaches over it from the hips down (the legs) goes under its top, the rest over it. */
+    const pushChar = (x: number, y: number, lift: number, stretched: boolean, draw: () => void) => {
+      const LEGS = 16, foot = y - lift;
+      const t = stretched ? world.objects.find((o) => o.mesa && y <= o.y + 2 && foot > o.y0 + 4 && foot - LEGS < o.y && (x < o.mesa[0] ? o.mesa[0] - x : x - o.mesa[0] - o.mesa[2]) > 0 && (x < o.mesa[0] ? o.mesa[0] - x : x - o.mesa[0] - o.mesa[2]) < 60) : undefined;
+      if (!t?.mesa) { list.push(charItem(x, y, draw, foot)); return; }
+      const line = t.sortY ?? t.y, right = x < t.mesa[0];
+      const [rx, ry] = toScreen(right ? t.mesa[0] : t.mesa[0] + t.mesa[2] - 90, foot - LEGS), rw = 90 * scale, rh = (LEGS + 12) * scale;
+      const cut = (legs: boolean) => () => {
+        ctx.save();
+        ctx.beginPath();
+        if (!legs) ctx.rect(0, 0, W, H);
+        ctx.rect(rx, ry, rw, rh);
+        ctx.clip('evenodd');
+        draw();
+        ctx.restore();
+      };
+      list.push(charItem(x, Math.min(y, line - 0.01), cut(true), foot), charItem(x, Math.max(y, line + 0.2), cut(false), foot));
+    };
+    const people: { id: string; x: number; y: number; name: string; bubbles?: Bubble[]; typing?: Typing; pose: PoseName; st: Status; ui: MenuOpen; pinta?: Painting }[] = [];
     // the little rabbits: everyone sees the same ones (the server's clock moves them); they run from whoever comes close
     if (map) for (const r of conejos.items(world, Date.now() + clockOffset, [[self.x, self.y], ...[...others.values()].map((p): [number, number] => [p.rx, p.ry])])) {
       if (r.box[0] > cam.x + vw || r.box[0] + r.box[2] < cam.x || r.box[1] > cam.y + vh || r.box[1] + r.box[3] < cam.y) continue;
@@ -1849,6 +2013,24 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (stx) for (const bl of stx.bulbsOver(box, y, ord)) listed.add(bl);
       list.push({ y, ord, box, front: stx?.front(box, y, ord), draw: () => { const [sx, sy] = toScreen(x, y); draw(sx, sy); } });
     };
+    // the plates and the food put on the tables or the floor
+    for (const s of served) {
+      const b = servedBox(s);
+      if (!b || b.x > cam.x + vw || b.x + b.im.width < cam.x || b.y > cam.y + vh || b.y + b.im.height < cam.y) continue;
+      const ord = ordP++, box: Box = [b.x - 1, b.y - 1, b.im.width + 2, b.im.height + 2];
+      list.push({ y: s.y, ord, box, front: stx?.front(box, s.y, ord), draw: () => {
+        const [sx, sy] = toScreen(b.x, b.y);
+        if (!s.up) { ctx.globalAlpha = 0.22; ctx.fillStyle = '#2a1c24'; ctx.fillRect(sx + 2 * scale, sy + (b.im.height - 2) * scale, (b.im.width - 4) * scale, 3 * scale); ctx.globalAlpha = 1; }
+        if (hoverServed === s.id) ctx.drawImage(ringOf(b.im), sx - scale, sy - scale, (b.im.width + 2) * scale, (b.im.height + 2) * scale);
+        ctx.drawImage(b.im, sx, sy, b.im.width * scale, b.im.height * scale);
+      } });
+    }
+    // your oven, cooking: only you see it on
+    const baking = kitchen.progress(), ovenSp = baking === null ? undefined : useSprites().find((sp) => sp.o.uso === 'horno');
+    if (ovenSp) {
+      const { o } = ovenSp, im = OVEN_ON[Math.floor(now / 130) % OVEN_ON.length], y = (o.sortY ?? o.y) + 0.01, ord = ordP++, box: Box = [o.x0 - 1, o.y0 - 2, im.width + 2, im.height + 3];
+      if (im.complete && im.naturalWidth) list.push({ y, ord, box, front: stx?.front(box, y, ord), draw: () => { const [sx, sy] = toScreen(o.x0, o.y0 - (Math.floor(now / 90) % 3 === 0 ? 1 : 0)); ctx.drawImage(im, sx, sy, im.width * scale, im.height * scale); } });
+    }
     for (const e of easels) easelItem(e.x, e.y, (sx, sy) => drawEasel(ctx, sx, sy, scale, !!e.giro, { url: pictureUrl(e.dib) }, now));
     /** The easel in front of someone drawing. */
     const painterEasel = (id: string, x: number, y: number, face: 1 | -1, hoja: boolean, t: number) => {
@@ -1862,7 +2044,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         continue;
       }
       if (!inView(p.rx, p.ry)) continue;
-      const [sx, sy] = toScreen(p.rx, p.ry);
+      const lift = liftOf(p.rx, p.ry, p.anim), [sx, sy] = toScreen(p.rx, p.ry - lift);
       const eat = eatTick(p, false, p.anim, p.rx, p.ry, p.animator.face, now);
       const thr = throwTick(p, p.rx, p.ry, p.animator.face, now);
       const guitar = guitarPose(p, p.anim, p.animator, p.rx !== p.x || p.ry !== p.y, now);
@@ -1870,43 +2052,50 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const gest = gestureNow(p, p.anim, now);
       const paints = !!p.pinta && p.anim === 'idle';
       if (paints) { if (p.cara) p.animator.face = p.cara; painterEasel(p.id, p.rx, p.ry, p.animator.face, !!p.hoja, now); }
-      const pose = paints ? paintPose(seedOf(p.id), now) : thr ?? eat?.pose ?? gest?.pose ?? guitar ?? p.animator.pose(now);
+      const burning = (p.fire ?? 0) > now, mix = paints || thr || eat || gest || guitar ? null : carryPose(p.food, burning, p.animator, now);
+      const pose = paints ? paintPose(seedOf(p.id), now) : thr ?? eat?.pose ?? gest?.pose ?? guitar ?? mix?.pose ?? p.animator.pose(now);
       const sk = skating(p.rx, p.ry, pose);
       const look0 = gestureFace(faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth), gest, p.cry, now);
-      const look = sk || guitar ? { ...look0, noShadow: sk, item: guitar ? p.food! : undefined } : look0;
-      const held = paints ? null : heldNow(p, eat), ball = !paints && p.food === SNOWBALL && !p.throwing;
+      // in flames the eyes are covered: the same face all the time, so that hardly any picture has to be made
+      const look = burning && mix?.legs ? { noShadow: sk, legs: mix.legs, both: mix.both } : sk || lift || guitar || mix?.legs ? { ...look0, noShadow: sk || lift > 0, item: guitar ? p.food! : undefined, ...(mix?.legs && { legs: mix.legs, both: mix.both }) } : look0;
+      const held = paints || burning ? null : heldNow(p, eat), ball = !paints && p.food === SNOWBALL && !p.throwing;
       // the player you clicked: a thick white outline
       const picked = social.selected === p.id;
-      list.push(charItem(p.rx, p.ry, () => {
+      pushChar(p.rx, p.ry, lift, p.anim === 'lie', () => {
         const by = sk ? sy - LIFT * scale : sy;
         if (sk) { drawSkateShadow(ctx, sx, sy, scale); drawBlades(ctx, pose, sx, by, scale, p.animator.face); }
         if (picked) drawCharacterOutline(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, p.g, look);
-        drawCharacter(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, p.g, look);
-        if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, by, scale, p.animator.face, eat?.atMouth);
+        if (burning) drawFire(ctx, 'atras', sx, by, scale, now, seedOf(p.id) % 7, Math.min(1, ((p.fire ?? 0) - now) / 1200));
+        drawCharacter(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, burning ? 0 : p.g, look);
+        if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, by, scale, p.animator.face, eat?.atMouth, mix?.legs && mixShift(pose, mix.legs));
+        if (burning) fright(sx, by, p.animator.face, p.animator.pose(now), seedOf(p.id) % 7, (p.fire ?? 0) - now);
         if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, p.animator.face);
         if (paints) drawBrush(ctx, pose, sx, by, scale, p.animator.face);
-      }));
-      people.push({ id: p.id, x: p.rx, y: p.ry, name: p.name, bubbles: p.bubbles, typing: p.typing, pose, st: p.st, ui: !!p.ui, pinta: p.pinta });
+      });
+      people.push({ id: p.id, x: p.rx, y: p.ry - lift, name: p.name, bubbles: p.bubbles, typing: p.typing, pose, st: p.st, ui: p.ui ?? false, pinta: p.pinta });
     }
     if (mountain.hides(myId, now)) people.push({ id: 'me', x: eye.x, y: eye.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose: 'sit', st: myStatus, ui: inMenu });
     else {
-      const [sx, sy] = toScreen(self.x, self.y);
+      const lift = liftOf(self.x, self.y, self.anim), [sx, sy] = toScreen(self.x, self.y - lift);
       const pose = myPose;
       const g = self.g, look = gestureFace(faceNow(blink.face(me.appearance, self.ex, now), self.sleep, myEat?.mouth), myGesture, self.cry, now);
       const held = heldNow(self, myEat), bites = myEat?.bites ?? 0, atMouth = myEat?.atMouth;
       const sk = skating(self.x, self.y, pose), ball = self.food === SNOWBALL && !self.throwing;
-      const lookS = sk || myGuitar ? { ...look, noShadow: sk, item: myGuitar ? self.food! : undefined } : look;
+      const lookS = self.fire > now && myMix?.legs ? { noShadow: sk, legs: myMix.legs, both: myMix.both } : sk || lift || myGuitar || myMix?.legs ? { ...look, noShadow: sk || lift > 0, item: myGuitar ? self.food! : undefined, ...(myMix?.legs && { legs: myMix.legs, both: myMix.both }) } : look;
+      const burning = self.fire > now;
       if (self.pinta) painterEasel(myId, self.x, self.y, animator.face, self.hoja, self.pinta === 2 ? 40_000 : now);
       ordP = ORD_PEOPLE * 2;
-      list.push(charItem(self.x, self.y, () => {
+      pushChar(self.x, self.y, lift, self.anim === 'lie', () => {
         const by = sk ? sy - LIFT * scale : sy;
         if (sk) { drawSkateShadow(ctx, sx, sy, scale); drawBlades(ctx, pose, sx, by, scale, animator.face); }
-        drawCharacter(ctx, me.appearance, pose, sx, by, scale, animator.face, self.hf, g, lookS);
-        if (held) drawHeldFood(ctx, held, bites, pose, sx, by, scale, animator.face, atMouth);
+        if (burning) drawFire(ctx, 'atras', sx, by, scale, now, 1, Math.min(1, (self.fire - now) / 1200));
+        drawCharacter(ctx, me.appearance, pose, sx, by, scale, animator.face, self.hf, burning ? 0 : g, lookS);
+        if (held && !burning) drawHeldFood(ctx, held, bites, pose, sx, by, scale, animator.face, atMouth, myMix?.legs && mixShift(pose, myMix.legs));
+        if (burning) fright(sx, by, animator.face, animator.pose(now), 1, self.fire - now);
         if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, animator.face);
         if (self.pinta) drawBrush(ctx, pose, sx, by, scale, animator.face);
-      }));
-      people.push({ id: 'me', x: self.x, y: self.y, name: me.name, bubbles: self.bubbles, typing: self.typing, pose, st: myStatus, ui: inMenu, pinta: self.pinta });
+      });
+      people.push({ id: 'me', x: self.x, y: self.y - lift, name: me.name, bubbles: self.bubbles, typing: self.typing, pose, st: myStatus, ui: inMenu, pinta: self.pinta });
     }
     const bulbs: Bulb[] = [];
     if (map && stx) {
@@ -1928,6 +2117,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       if (stx && d.front?.length) stx.redraw(ctx, d.front, d.box!, cam.x, cam.y, scale);
     }
     voteFx.draw(ctx, toScreen, scale, now);
+    // the kitchen's thing under the pointer: a white line around it
+    if (hoverUse && lastPointer !== 'mouse' && now > markUntil) hoverUse = null;
+    const marked = hoverUse && !kitchen.isOpen() ? useSprites().find((sp) => sp.o.uso === hoverUse) : undefined;
+    if (marked) { const im = marked.frames[0], [sx, sy] = toScreen(marked.o.x0 - 1, marked.o.y0 - 1); ctx.drawImage(ringOf(im), sx, sy, (im.width + 2) * scale, (im.height + 2) * scale); }
     // the easel in your hands: over everything, green or red
     if (placing) { const [sx, sy] = toScreen(placing.x, placing.y); drawGhost(ctx, sx, sy, scale, placing.giro, { url: pictureUrl(placing.id) }, placing.ok, now); }
     // the falling snow, over the whole world (before the night's lightmap: dark, except near a light)
@@ -2006,7 +2199,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       }
       // over the name: the status (away, busy: only with the name, like on hover) and the menu icon
       // (in the editor or the expressions: always, they may not be looking)
-      const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? MENU_ICON : null, p.pinta ? BRUSH_ICON : null, p.pinta === 2 ? EYE_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
+      const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? (p.ui === 'cocina' ? COOK_ICON : MENU_ICON) : null, p.pinta ? BRUSH_ICON : null, p.pinta === 2 ? EYE_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
       let by = sy - (named ? nameSize + 4 * hdpr : 2 * hdpr);
       if (marks.length) {
         const gap = 2 * bu, w = marks.reduce((t, m) => t + m.width * bu, 0) + gap * (marks.length - 1);
@@ -2043,6 +2236,33 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       hctx.lineWidth = Math.max(3 * hdpr, nameSize / 4.5); hctx.strokeStyle = '#000'; hctx.fillStyle = '#fff';
       hctx.strokeText(`Dibujo de ${he.due}`, sx, sy); hctx.fillText(`Dibujo de ${he.due}`, sx, sy);
     }
+    // the kitchen: what the pointer is over, and how long your oven still needs
+    const label = (text: string, x: number, y: number) => {
+      let [sx, sy] = toHud(x, y);
+      hudDirty = true;
+      hctx.font = `bold ${nameSize}px "Segoe UI", sans-serif`; hctx.textAlign = 'center';
+      hctx.lineWidth = Math.max(3 * hdpr, nameSize / 4.5); hctx.strokeStyle = '#000'; hctx.fillStyle = '#fff';
+      // never cut by the edge of the screen
+      const half = hctx.measureText(text).width / 2 + 6 * hdpr;
+      sx = Math.max(half, Math.min(hw - half, sx)); sy = Math.max(nameSize + 4 * hdpr, sy);
+      hctx.strokeText(text, sx, sy); hctx.fillText(text, sx, sy);
+    };
+    if (marked) label(useName(marked.o.uso!) + (lastPointer === 'mouse' ? '' : ' · toca otra vez'), marked.o.x0 + marked.frames[0].width / 2, marked.o.y0 - 4);
+    const overPlate = hoverServed ? served.find((s) => s.id === hoverServed) : undefined, plateBox = overPlate && servedBox(overPlate);
+    if (overPlate && plateBox) { const t = foodName(overPlate.n).replace(/^(una?|unos|unas) /, ''); label(t[0].toUpperCase() + t.slice(1), overPlate.x, plateBox.y - 3); }
+    if (ovenSp && baking !== null) {
+      const w = 60, [bx, by] = toHud(ovenSp.o.x - w / 2, ovenSp.o.y0 - 12), [ex] = toHud(ovenSp.o.x + w / 2, 0), hh2 = Math.max(6, Math.round(6 * hs)), u = Math.max(1, Math.round(hs));
+      hudDirty = true;
+      hctx.fillStyle = '#1b1220'; hctx.fillRect(bx - u * 2, by - u * 2, ex - bx + u * 4, hh2 + u * 4);
+      hctx.fillStyle = '#ffffff'; hctx.fillRect(bx - u, by - u, ex - bx + u * 2, hh2 + u * 2);
+      hctx.fillStyle = '#3a2b38'; hctx.fillRect(bx, by, ex - bx, hh2);
+      // red, then yellow in the middle, then green
+      hctx.fillStyle = `hsl(${Math.round(baking * 125)} 78% 48%)`; hctx.fillRect(bx, by, Math.round((ex - bx) * baking), hh2);
+    }
+    // someone on fire near you is heard
+    let burnVol = self.fire > now ? 0.7 : 0;
+    for (const p of others.values()) if ((p.fire ?? 0) > now) burnVol = Math.max(burnVol, 0.5 * volumeAt(Math.hypot(p.rx - self.x, p.ry - self.y)));
+    if (burnVol > 0.02) { fireSound ??= loopCook('fuego', burnVol); fireSound.volume(burnVol); } else if (fireSound) { fireSound.stop(); fireSound = null; }
     if (menuEasel && !easelMenu.classList.contains('hidden')) {
       easelMenu.style.left = `${Math.round((menuEasel.x - cam.x) * c)}px`; easelMenu.style.top = `${Math.round((menuEasel.y - 58 - cam.y) * c)}px`;
     }
@@ -2053,7 +2273,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   return () => {
     holdUpdates(null); clearInterval(restartTimer);
     if (myId) savePos();
-    table?.stop(); barSize.disconnect();
+    table?.stop(); barSize.disconnect(); kitchen.stop(); fireSound?.stop();
     clearTimeout(travelTimer);
     cancelAnimationFrame(raf);
     ws.close();

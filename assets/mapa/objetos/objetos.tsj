@@ -8288,30 +8288,18 @@
      "name": "sombra_y",
      "type": "int",
      "value": -6
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "asiento",
+     "type": "int",
+     "value": 18
     }
-   ],
-   "objectgroup": {
-    "type": "objectgroup",
-    "draworder": "index",
-    "name": "",
-    "opacity": 1,
-    "visible": true,
-    "x": 0,
-    "y": 0,
-    "objects": [
-     {
-      "id": 1,
-      "name": "choque",
-      "type": "",
-      "x": 3,
-      "y": 20,
-      "width": 14,
-      "height": 6,
-      "rotation": 0,
-      "visible": true
-     }
-    ]
-   }
+   ]
   },
   {
    "id": 163,
@@ -9971,7 +9959,7 @@
     {
      "name": "destino",
      "type": "string",
-     "value": "cafeteria"
+     "value": "restaurante"
     }
    ],
    "objectgroup": {

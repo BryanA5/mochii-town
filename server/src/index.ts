@@ -19,6 +19,8 @@ import { cleanChat } from './filter.ts';
 import * as social from './social.ts';
 import { Bags } from './bolsa.ts';
 import { flushBags } from './mochila.ts';
+import { Kitchen } from './cocina.ts';
+import { FIRE_SPEED, cookItem } from '../../shared/src/cocina.ts';
 import { restartIn, watchRestart } from './reinicio.ts';
 
 const PORT = Number(process.env.PORT ?? 2567);
@@ -90,6 +92,8 @@ function apart(a: Client, b: Client) {
 }
 /** The backpacks, the drawings and the easels on the map. */
 const bags = new Bags<Client>({ send, broadcast: (m, except) => broadcast(m, except), online, endOffer: (c) => endOffer(c, 'failed'), apart });
+/** The restaurant's kitchen, and the plates on the tables. */
+const kitchen = new Kitchen<Client>({ send, broadcast: (m, except, mapa) => broadcast(m, except, mapa), endOffer: (c) => endOffer(c, 'failed') });
 const sameMap = (a: Client, b: Client) => a.p!.mapa === b.p!.mapa;
 /** Takes a and b off each other's screen, or puts them back. by: the one who hid or blocked. */
 function syncPair(a: Client, b: Client, by?: Client) {
@@ -238,6 +242,7 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   broadcast({ t: 'add', p: c.p }, c);
   sendQueues(c);
   void bags.join(c, m.bolsa);
+  kitchen.arrive(c);
   if (restartIn()) send(c, { t: 'reinicio', ms: restartIn() });
   if (c.userId) {
     social.touch(c.userId, c.p.name, c.p.appearance);
@@ -256,7 +261,7 @@ function onMove(c: Client, m: Extract<ClientMsg, { t: 'move' }>) {
   const dt = Math.min(1, (now - c.lastMoveAt) / 1000);
   c.lastMoveAt = now;
   // anti-teleport: allow running distance plus some latency slack
-  const maxDist = (isOnIce(p.x, p.y) || isOnIce(m.x, m.y) ? SKATE_MAX : RUN_SPEED) * dt * 1.5 + 24;
+  const maxDist = (isOnIce(p.x, p.y) || isOnIce(m.x, m.y) ? SKATE_MAX : (p.fuego ?? 0) > now ? RUN_SPEED * FIRE_SPEED : RUN_SPEED) * dt * 1.5 + 24;
   const dx = m.x - p.x, dy = m.y - p.y, dist = Math.hypot(dx, dy);
   const k = dist > maxDist ? maxDist / dist : 1;
   // same collisions as the client; the client checks unrounded positions, so a step that rounds
@@ -295,6 +300,7 @@ function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
   }
   send(c, { t: 'map', mapa: p.mapa, x: p.x, y: p.y, players: seenBy(c), gone: goneOn(p.mapa) });
   bags.sendEasels(c);
+  kitchen.arrive(c);
   sendQueues(c);
   // came on the chairlift: they arrive on a chair
   if (lift && worldOf(p.mapa).map.telesilla) broadcast({ t: 'silla', id: p.id, llega: 1 });
@@ -319,8 +325,9 @@ function onStatus(c: Client, m: Extract<ClientMsg, { t: 'status' }>) {
 }
 
 function onUi(c: Client, m: Extract<ClientMsg, { t: 'ui' }>) {
-  if (!c.p || !!m.on === !!c.p.ui) return;
-  c.p.ui = !!m.on;
+  const on = m.on === 'cocina' ? m.on : !!m.on;
+  if (!c.p || on === (c.p.ui ?? false)) return;
+  c.p.ui = on;
   broadcast({ t: 'ui', id: c.p.id, on: c.p.ui }, c);
 }
 
@@ -363,7 +370,7 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
     broadcast({ t: 'held', id: p.id, food: p.food });
     return;
   }
-  if (isInstrument(p.food)) return; // it must be put away first
+  if (isInstrument(p.food) || cookItem(p.food)) return; // it must be put away first
   const i = m.i;
   foodGone.add(key);
   setTimeout(() => { foodGone.delete(key); broadcast({ t: 'food', i, on: true }, undefined, mapa); }, (o.respawn ?? 20) * 1000);
@@ -374,7 +381,7 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
 /** A snowball in the hand: only on plain snow (a little room: the position here may be one update behind). */
 function onSnowball(c: Client) {
   const p = c.p;
-  if (!p || p.food === SNOWBALL || isInstrument(p.food)) return;
+  if (!p || p.food === SNOWBALL || isInstrument(p.food) || cookItem(p.food)) return;
   const { onSnow } = worldOf(p.mapa);
   if (![[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([dx, dy]) => onSnow(p.x + dx, p.y + dy))) return;
   p.food = SNOWBALL;
@@ -409,15 +416,17 @@ function onNote(c: Client, m: Extract<ClientMsg, { t: 'note' }>) {
 }
 /** Can what the hand holds be eaten or given? */
 const isFoodHeld = (held: string | null | undefined) => !!held && held !== SNOWBALL && !isInstrument(held);
+/** Flour, a raw egg… can't be eaten. */
+const canEat = (held: string | null | undefined) => isFoodHeld(held) && (!cookItem(held) || !!cookItem(held)!.edible);
 function onEat(c: Client) {
-  if (!c.p || !isFoodHeld(c.p.food)) return;
+  if (!c.p || !canEat(c.p.food)) return;
   const now = Date.now();
   if (now - c.lastEatAt < 1500) return;
   c.lastEatAt = now;
   broadcast({ t: 'eat', id: c.p.id }, c);
 }
 function onEaten(c: Client) {
-  if (!c.p || !isFoodHeld(c.p.food)) return;
+  if (!c.p || !canEat(c.p.food)) return;
   c.p.food = null;
   endOffer(c, 'failed'); // what it offered is gone
   broadcast({ t: 'held', id: c.p.id, food: null }, c);
@@ -573,6 +582,7 @@ wss.on('connection', (ws) => {
     try { m = JSON.parse(String(raw)); } catch { return; }
     if (m.t === 'hello') void onHello(c, m);
     else if (m.t === 'bolsa' || m.t === 'pinta' || m.t === 'poner' || m.t === 'recoger' || m.t === 'regalar' || m.t === 'regaloCancelar' || m.t === 'regaloResp' || m.t === 'votar') bags.onMessage(c, m);
+    else if (m.t === 'cocina' || m.t === 'servir' || m.t === 'levantar') kitchen.onMessage(c, m);
     else if (m.t === 'getSocial') { if (c.userId) sendSocial(c.userId); }
     else if (m.t === 'snowball') onSnowball(c);
     else if (m.t === 'throw') onThrow(c, m);
@@ -609,6 +619,7 @@ wss.on('connection', (ws) => {
     if (c.p) {
       sleds.leave(c.p.id);
       bags.leave(c);
+      kitchen.leave(c);
       broadcast({ t: 'remove', id: c.p.id });
       for (const o of clients) o.cut.delete(c.p.id);
       console.log(`- ${c.p.name}`);

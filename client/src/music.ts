@@ -7,6 +7,15 @@
  * Browsers only allow sound after a click or a key: start() is called on the first one.
  */
 
+import restaurante from '../../assets/musica/restaurante.mp3?url';
+
+/**
+ * Places with their own music (by map) instead of the piano: a recording, downloaded the first time you go in. from and
+ * loop (s): the round it repeats; the file goes on a little after it with its own beginning, so the seam is not heard.
+ */
+const THEMES: Record<string, { url: string; from: number; loop: number; gain: number }> = {
+  restaurante: { url: restaurante, from: 0.2, loop: 64, gain: 0.8 },
+};
 const VOL_KEY = 'ht.vol';
 const BPM = 64;
 const BEAT = 60 / BPM;
@@ -37,6 +46,11 @@ const LITE = matchMedia('(pointer: coarse)').matches;
 export class Music {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** The piano's own volume, under the master: down while a place's music plays. */
+  private piano: GainNode | null = null;
+  private theme: string | null = null;
+  private playing: { name: string; src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private tapes = new Map<string, Promise<AudioBuffer>>();
   private timer = 0;
   private nextTime = 0;
   private step = 0;
@@ -78,11 +92,16 @@ export class Music {
     master.gain.value = 0;
     master.gain.setTargetAtTime(this.gainFor(this.vol), ctx.currentTime, 1.5); // fade in
     this.master = master;
-    if (LITE) { master.connect(ctx.destination); void this.prerender(ctx, master); return; }
+    const piano = ctx.createGain();
+    piano.gain.value = this.theme ? 0 : 1;
+    piano.connect(master);
+    this.piano = piano;
+    void this.playTheme();
+    if (LITE) { master.connect(ctx.destination); void this.prerender(ctx, piano); return; }
     // warm: the highs rolled off, like an old recording
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass'; tone.frequency.value = 2600; tone.Q.value = 0.3;
-    tone.connect(master);
+    tone.connect(piano);
     master.connect(ctx.destination);
     // a long, soft reverb (made from decaying noise)
     const verb = ctx.createConvolver();
@@ -98,6 +117,40 @@ export class Music {
     this.step = 0;
     this.timer = window.setInterval(() => this.schedule(), 400);
     this.schedule();
+  }
+  /** The music of this map: its own, or the piano. One fades out while the other comes in. */
+  setPlace(map: string) {
+    const theme = Object.hasOwn(THEMES, map) ? map : null;
+    if (theme === this.theme) return;
+    this.theme = theme;
+    void this.playTheme();
+  }
+  private async playTheme() {
+    const ctx = this.ctx, master = this.master, piano = this.piano, name = this.theme;
+    if (!ctx || !master || !piano) return; // start() calls it again
+    const old = this.playing;
+    if (old && old.name !== name) {
+      this.playing = null;
+      old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.35);
+      old.src.stop(ctx.currentTime + 2.5);
+    }
+    if (!name) { piano.gain.setTargetAtTime(1, ctx.currentTime, 0.8); return; }
+    if (this.playing) return;
+    const th = THEMES[name];
+    let tape = this.tapes.get(name);
+    if (!tape) this.tapes.set(name, (tape = fetch(th.url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b))));
+    let buffer: AudioBuffer;
+    // it could not be downloaded: the piano goes on
+    try { buffer = await tape; } catch { this.tapes.delete(name); if (this.ctx === ctx) piano.gain.setTargetAtTime(1, ctx.currentTime, 0.8); return; }
+    if (this.ctx !== ctx || this.theme !== name || this.playing) return; // left meanwhile
+    piano.gain.setTargetAtTime(0, ctx.currentTime, 0.35);
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = buffer; src.loop = true; src.loopStart = th.from; src.loopEnd = th.from + th.loop;
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(th.gain, ctx.currentTime, 0.5);
+    src.connect(gain).connect(master);
+    src.start();
+    this.playing = { name, src, gain };
   }
   private dry: GainNode | null = null;
   /** The context notes are made in: the live one, or the offline one while pre-rendering. */
@@ -137,6 +190,7 @@ export class Music {
   stop() {
     clearInterval(this.timer);
     void this.ctx?.close();
+    this.playing = null; this.tapes.clear(); this.piano = null;
     this.ctx = null; this.master = null; this.dry = null; this.nctx = null;
     this.listeners.clear();
   }
@@ -146,7 +200,7 @@ export class Music {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
     while (this.nextTime < ctx.currentTime + 2.5) {
-      this.beat(this.step, this.nextTime);
+      if (!this.playing) this.beat(this.step, this.nextTime); // nobody hears the piano under a place's own music
       this.nextTime += BEAT;
       this.step++;
     }
