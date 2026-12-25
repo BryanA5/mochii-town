@@ -3,6 +3,7 @@
 // este comando, todos lo ven de nuevo con lo nuevo. Si no cambió nada, no se vuelve a mostrar.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
 const DIR = path.join(ROOT, 'assets', 'novedades');
@@ -92,6 +93,14 @@ const data = { id, version, titulo, bloques };
 fs.writeFileSync(OUT,
   '// Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.\n' +
   `export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[] } = ${JSON.stringify(data, null, 2)};\n`);
+// la primera imagen de cada video: es lo que se ve hasta darle play (así el video no se descarga antes)
+for (const b of bloques) {
+  if (b.t !== 'video' || !b.file) continue;
+  const video = path.join(DIR, b.file), foto = video + '.jpg';
+  if (fs.existsSync(foto) && fs.statSync(foto).mtimeMs >= fs.statSync(video).mtimeMs) continue;
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', '1', '-i', video, '-frames:v', '1', '-vf', "scale='min(960,iw)':-2", '-q:v', '5', foto]);
+  if (r.status !== 0 || !fs.existsSync(foto)) console.log(`  (sin foto previa para ${b.file}: se verá igual al darle play)`);
+}
 // con npm run dev abierto: que vuelva a mirar qué imágenes y videos hay en assets/novedades
 const now = new Date();
 fs.utimesSync(path.join(ROOT, 'client', 'src', 'anuncio.ts'), now, now);

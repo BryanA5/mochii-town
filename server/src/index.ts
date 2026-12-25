@@ -1,8 +1,8 @@
 import { WebSocketServer, type WebSocket } from 'ws';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
-import { join, normalize, extname, sep } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { sanitizeAppearance, sanitizeExpression, GAZES, type Anim } from '../../shared/src/character.ts';
@@ -14,6 +14,7 @@ import {
   isInstrument, isNote, NOTE_DIST, NOTE_MARGIN,
   type ClientMsg, type FriendInfo, type PlayerState, type Rank, type ServerMsg, type Status,
 } from '../../shared/src/protocol.ts';
+import { sendFile } from './archivos.ts';
 import { cleanChat } from './filter.ts';
 import * as social from './social.ts';
 import { Bags } from './bolsa.ts';
@@ -53,11 +54,6 @@ const clients = new Set<Client>();
 
 // The built game (npm run build -> client/dist) is served from here too, so one address (and one
 // tunnel, to share it) gives the page and the game connection. /status: how many are playing.
-const DIST = fileURLToPath(new URL('../../client/dist/', import.meta.url));
-const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
-  '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webp': 'image/webp',
-};
 const http = createServer(async (req, res) => {
   const path = decodeURIComponent((req.url ?? '/').split('?')[0]);
   if (path === '/status') {
@@ -66,18 +62,7 @@ const http = createServer(async (req, res) => {
     return;
   }
   if (await bags.onHttp(req, res, path)) return;
-  // only files inside client/dist; anything else (or a missing file) gets the page itself
-  let file = normalize(join(DIST, path));
-  if (!file.startsWith(normalize(DIST)) || !(await stat(file).then((st) => st.isFile(), () => false))) file = join(DIST, 'index.html');
-  try {
-    const body = await readFile(file);
-    const immutable = file.includes(`${sep}assets${sep}`);
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache' });
-    res.end(body);
-  } catch {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end('Falta compilar el juego: npm run build');
-  }
+  await sendFile(req, res, path);
 });
 const wss = new WebSocketServer({ server: http, maxPayload: 16 * 1024 });
 

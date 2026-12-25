@@ -19,8 +19,11 @@ function block(b: any): HTMLElement {
     case 'ul': return h('ul', {}, ...b.items.map((it: string) => { const li = h('li', {}); li.innerHTML = it; return li; }));
     case 'img': return h('img.nmedia', { src: b.file ? media(b.file) : b.src, alt: b.alt ?? '', loading: 'lazy' });
     case 'video': {
-      const v = h('video.nmedia', { autoplay: true, muted: true, loop: true, playsinline: true, controls: true }) as HTMLVideoElement;
-      v.muted = true; // the property too: browsers only autoplay a muted video
+      // nothing is downloaded until they press play: meanwhile, its first picture (npm run anuncio makes it)
+      const poster = b.file ? media(b.file + '.jpg') : '';
+      const v = h('video.nmedia', { loop: true, playsinline: true, controls: true, preload: poster ? 'none' : 'metadata' }) as HTMLVideoElement;
+      v.muted = true;
+      if (poster) v.poster = poster;
       v.src = b.file ? media(b.file) : b.src;
       return v;
     }
