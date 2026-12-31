@@ -1,0 +1,80 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.12.2",
+ "name": "cocina-extra",
+ "objectalignment": "bottom",
+ "columns": 0,
+ "margin": 0,
+ "spacing": 0,
+ "tilewidth": 28,
+ "tileheight": 40,
+ "tilecount": 1,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "tiles": [
+  {
+   "id": 0,
+   "image": "coc-basurero.png",
+   "imagewidth": 28,
+   "imageheight": 40,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "coc-basurero"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "basurero"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "coc-basurero-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -14.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 2,
+      "y": 26,
+      "width": 24,
+      "height": 14,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  }
+ ]
+}

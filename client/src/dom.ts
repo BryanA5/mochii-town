@@ -44,3 +44,10 @@ export function modal(build: (close: () => void) => HTMLElement, onClose?: () =>
   document.body.append(bg);
   return close;
 }
+
+/** On a phone, the finger that opens a window also sends it a click when it lifts: only presses that began in it count. */
+export function ownPresses(el: HTMLElement) {
+  let began = false;
+  el.addEventListener('pointerdown', () => { began = true; }, true);
+  el.addEventListener('click', (e) => { if (!began && e.detail > 0) { e.stopPropagation(); e.preventDefault(); } }, true);
+}

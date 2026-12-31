@@ -4,10 +4,10 @@
  * the hand work is in cocina-juegos.ts, the things of the map and the plates in game.ts.
  */
 import './cocina.css';
-import { h, modal, toast } from './dom.ts';
+import { h, modal, ownPresses, toast } from './dom.ts';
 import { bigUrl, foodName } from './food.ts';
 import { nameOf } from './mochila.ts';
-import { cookArt, cutGame, mixGame, ownPresses, panGame, rollGame, type Done, type Work } from './cocina-juegos.ts';
+import { cookArt, cutGame, mixGame, panGame, rollGame, type Done, type Work } from './cocina-juegos.ts';
 import { loopCook, playCook } from './cocina-sonidos.ts';
 import { COOK_MS, MAKES, OVEN_SLOTS, RECIPES, STORES, isDish, isIngredient, type CookClientMsg, type CookServerMsg } from '../../shared/src/cocina.ts';
 

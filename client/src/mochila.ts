@@ -6,7 +6,7 @@ import bagUrl from '../../assets/pintar/mochila.png?url';
 import paletteUrl from '../../assets/pintar/paleta.png?url';
 import pictureUrl from '../../assets/pintar/dibujo.png?url';
 import draftUrl from '../../assets/pintar/borrador.png?url';
-import { ask, h, toast } from './dom.ts';
+import { ask, h, ownPresses, toast } from './dom.ts';
 import { foodName, foodUrl } from './food.ts';
 import { voteBar } from './votos.ts';
 import { BAG_SLOTS, type BagClientMsg, type BagServerMsg, type Slot, type Tally, type Vote } from '../../shared/src/mochila.ts';
@@ -29,8 +29,8 @@ export interface BagApi {
 /** "una guitarra" → "Guitarra". */
 export const nameOf = (n: string) => { const t = foodName(n).replace(/^(una?|unos|unas) /, ''); return t[0].toUpperCase() + t.slice(1); };
 
-/** A sheet shown big over the game: who made it and its name on top, its votes under it (onVote null: only the counts). */
-export function showSheet(host: HTMLElement, url: string, title: string, owner: string, votes?: { n: Tally; mine?: Vote; onVote: ((v: Vote | null) => void) | null }) {
+/** A sheet shown big over the game: who made it and its name on top, its votes under it (onVote null: only the counts). onBlock: asked to stop seeing this person's drawings. */
+export function showSheet(host: HTMLElement, url: string, title: string, owner: string, votes?: { n: Tally; mine?: Vote; onVote: ((v: Vote | null) => void) | null }, onBlock?: () => void) {
   const bar = votes && voteBar(votes.n, votes.mine, votes.onVote);
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const close = () => {
@@ -46,6 +46,9 @@ export function showSheet(host: HTMLElement, url: string, title: string, owner: 
     h('div.vcab', {}, h('div', {}, h('b', {}, title), h('span', {}, `de ${owner}`)),
       h('button.vx', { title: 'Cerrar (Esc)', onclick: close }, '✕')),
     sheet, bar?.el ?? null);
+  if (onBlock) (bar?.el ?? el).append(h('button.vbloq', { title: 'No ver los dibujos de esta persona por 5 horas', 'aria-label': 'Bloquear sus dibujos', onclick: onBlock }, '🚫', h('span', {}, 'Bloquear')));
+  // on a phone, the tap that opened it also ends in a click over it: that one must not close it
+  ownPresses(el);
   window.addEventListener('keydown', esc, true);
   host.append(el);
   /** votes: new counts, while it is open. */

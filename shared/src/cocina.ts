@@ -80,7 +80,7 @@ export const STORES: Record<string, { name: string; about: string; shelves: stri
   nevera: { name: 'Refrigeradora', about: 'Productos fríos', shelves: [['hielo', 'agua'], ['leche', 'queso', 'mantequilla'], ['huevo', 'carne', 'salchicha']] },
 };
 /** The other things of the kitchen you can use, and what they are called. */
-export const TOOLS: Record<string, string> = { libro: 'Libro de cocina', horno: 'Horno especial', sarten: 'Sartén', tabla: 'Tabla de cortar', batidora: 'Batidora' };
+export const TOOLS: Record<string, string> = { libro: 'Libro de cocina', horno: 'Horno especial', sarten: 'Sartén', tabla: 'Tabla de cortar', batidora: 'Batidora', basurero: 'Basurero' };
 export const useName = (u: string) => STORES[u]?.name ?? TOOLS[u] ?? u;
 /** How near (world px, from the feet to the nearest point of its base) you must be to use one of them. */
 export const USE_REACH = 100;
@@ -130,8 +130,8 @@ export const FIRE_SPEED = 1.45;
 export interface Served { id: string; n: string; x: number; y: number; up: number }
 /** How near your feet you can put something down, and pick it up again. */
 export const SERVE_REACH = 96, PICK_REACH = 104;
-/** It stays there this long; and this many per player and per map at most (the oldest one goes). */
-export const SERVE_MS = 5 * 60_000, SERVE_EACH = 6, SERVE_MAX = 60;
+/** It stays there this long (on a table; on the floor, only FLOOR_MS, on every map); and this many per player and per map at most (the oldest one goes). */
+export const SERVE_MS = 5 * 60_000, FLOOR_MS = 60_000, SERVE_EACH = 6, SERVE_MAX = 60;
 /** Two things this close are in the same place. */
 const APART = 11;
 export type Spot = { x: number; y: number; up: number };
@@ -158,6 +158,8 @@ export type CookClientMsg =
   | { t: 'cocina'; op: 'sacar'; i: number }
   | { t: 'cocina'; op: 'cocinar' }
   | { t: 'cocina'; op: 'recoger' }
+  /** Throws what the hand holds into the bin (not a finished dish). */
+  | { t: 'cocina'; op: 'botar' }
   /** Puts what the hand holds down at the world point (x, y); takes one that is there. */
   | { t: 'servir'; x: number; y: number }
   | { t: 'levantar'; id: string };

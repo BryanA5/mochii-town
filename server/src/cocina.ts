@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { worldOf } from '../../shared/src/world.ts';
 import { SNOWBALL, isInstrument, type PlayerState, type ServerMsg } from '../../shared/src/protocol.ts';
 import {
-  COOK_MS, FIRE_MS, MAKES, OVEN_SLOTS, PICK_REACH, SERVE_EACH, SERVE_MAX, SERVE_MS, STORES, isBurnt, isIngredient, nearUse, recipeOf, servingSpot, type CookClientMsg, type Served,
+  COOK_MS, FIRE_MS, FLOOR_MS, MAKES, OVEN_SLOTS, PICK_REACH, SERVE_EACH, SERVE_MAX, SERVE_MS, STORES, isBurnt, isDish, isIngredient, nearUse, recipeOf, servingSpot, type CookClientMsg, type Served,
 } from '../../shared/src/cocina.ts';
 
 interface Who { p: PlayerState | null }
@@ -60,6 +60,7 @@ export class Kitchen<C extends Who & object> {
       if (isBurnt(n)) this.burn(c);
       return;
     }
+    if (m.op === 'botar') { if (p.food && !isDish(p.food) && near('basurero')) this.hold(c, null); return; }
     // the oven: only its owner's
     const o = this.oven(c);
     if (!near('horno') || o.done) return this.tellOven(c);
@@ -95,7 +96,7 @@ export class Kitchen<C extends Who & object> {
     if (mine.length >= SERVE_EACH) this.remove(mine[0].id);
     else if (here.length >= SERVE_MAX) this.remove(here[0].id);
     const id = randomUUID().slice(0, 8);
-    this.served.push({ id, n, ...at, mapa: p.mapa, of: c, timer: setTimeout(() => this.remove(id), SERVE_MS) });
+    this.served.push({ id, n, ...at, mapa: p.mapa, of: c, timer: setTimeout(() => this.remove(id), at.up ? SERVE_MS : FLOOR_MS) });
     this.hold(c, null);
     this.tellServed(p.mapa);
   }

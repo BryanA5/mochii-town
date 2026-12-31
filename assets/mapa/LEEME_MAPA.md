@@ -263,3 +263,7 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 - **Arte de la carrera:** `assets/trineos/` (trineos de 4 colores en dos capas, rocas, tronco, rampa, montículos, hielo, salida, meta, pista, fondo). Todo sigue una diagonal 2:1.
 - **Scripts** (`tools/trineos/`): `trineo.py`, `pista.py <carpeta> client/src/trineos.gen.ts` y `fondo_carrera.py` hacen `assets/trineos/`; `telesilla.py <carpeta>` hace la estación, la silla y los carteles; `poner.py <carpeta> assets/mapa` los agrega al tileset; `sonidos.py` los sonidos.
   - `cima.py assets/mapa` repinta el paisaje. Con `--mapa` también rehace `cima.tmj` y se pierde lo que movieras en Tiled.
+
+## Basurero de la cocina
+- `coc-basurero` (tileset `cocina-extra`, propiedad `uso` = `basurero`): al hacerle clic se elimina lo que el jugador lleva en la mano, menos los platos preparados. Lo dibuja `python tools/mapa/basurero.py`. Se puede mover en Tiled como cualquier mueble.
+- Lo que se deja en el suelo dura 1 minuto (`FLOOR_MS` en `shared/src/cocina.ts`); sobre una mesa, 5 (`SERVE_MS`).

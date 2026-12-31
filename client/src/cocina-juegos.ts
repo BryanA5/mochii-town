@@ -3,7 +3,7 @@
  * its handle, the board where you cut slice by slice, the rolling pin and the blender. Mouse or finger.
  * done(what came out), done(null): it fell out of the pan; done(undefined): closed, nothing changes.
  */
-import { h } from './dom.ts';
+import { h, ownPresses } from './dom.ts';
 import { bigUrl } from './food.ts';
 import { loopCook, playCook } from './cocina-sonidos.ts';
 
@@ -17,12 +17,6 @@ function pic(url: string): HTMLImageElement {
 }
 const art = (n: string) => pic(cookArt(n));
 const W = 320, H = 220;
-/** On a phone, the finger that opens a window also sends it a click when it lifts: only presses that began in it count. */
-export function ownPresses(el: HTMLElement) {
-  let began = false;
-  el.addEventListener('pointerdown', () => { began = true; }, true);
-  el.addEventListener('click', (e) => { if (!began && e.detail > 0) { e.stopPropagation(); e.preventDefault(); } }, true);
-}
 export type Done = (made: string | null | undefined) => void;
 export interface Work { close: () => void }
 

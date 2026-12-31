@@ -23,15 +23,15 @@ if (db) {
 }
 console.log(`mochila: ${db ? 'Supabase' : 'archivo local'}`);
 
-/** A slot as it is kept: a drawing carries who voted for it (backpack key: vote). Only the counts leave the server. */
-export type Kept = Exclude<Slot, { k: 'dibujo' }> | (Extract<Slot, { k: 'dibujo' }> & { votos?: Record<string, Vote> });
+/** A slot as it is kept: a drawing carries who voted for it (backpack key: vote) and, if it was a present, the backpack key of who drew it (ak). Only the counts leave the server. */
+export type Kept = Exclude<Slot, { k: 'dibujo' }> | (Extract<Slot, { k: 'dibujo' }> & { votos?: Record<string, Vote>; ak?: string });
 export const tally = (s: Kept): Tally => {
   const n: Tally = [0, 0, 0];
   if (s?.k === 'dibujo' && s.votos) for (const v of Object.values(s.votos)) n[VOTES.indexOf(v)]++;
   return n;
 };
 /** The slots as their owner sees them. */
-export const shown = (slots: Kept[]): Slot[] => slots.map((s) => { if (s?.k !== 'dibujo') return s; const { votos: _, ...rest } = s; return { ...rest, n: tally(s) }; });
+export const shown = (slots: Kept[]): Slot[] => slots.map((s) => { if (s?.k !== 'dibujo') return s; const { votos: _, ak: _ak, ...rest } = s; return { ...rest, n: tally(s) }; });
 const cleanVotes = (v: unknown) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([, k]) => VOTES.includes(k as Vote))) as Record<string, Vote>;
 interface Saved { slots: Kept[]; visto: number }
 /** The backpacks on the disk: every one without Supabase, only the guests' with it. */
@@ -43,6 +43,9 @@ const isGuest = (k: string) => k.startsWith('inv:');
 /** The key of a guest's backpack, from the secret their browser keeps. */
 export const guestKey = (secret: string) => 'inv:' + createHash('sha256').update('ht-bolsa:' + secret).digest('hex').slice(0, 32);
 
+/** What the players get instead of a backpack's key. */
+export const publicKey = (k: string) => createHash('sha256').update('ht-dibujante:' + k).digest('hex').slice(0, 16);
+
 /** Whatever was saved, in BAG_SLOTS good slots. Easels don't survive a restart: their drawings are back in the backpack. */
 function clean(list: unknown): Kept[] {
   const src = Array.isArray(list) ? list : [];
@@ -50,7 +53,7 @@ function clean(list: unknown): Kept[] {
     const s = src[i] as Kept;
     if (!s) return null;
     if (s.k === 'cosa' && typeof s.n === 'string') return { k: 'cosa', n: s.n };
-    if (s.k === 'dibujo' && typeof s.id === 'string') return { k: 'dibujo', id: s.id, t: String(s.t ?? ''), ...(typeof s.a === 'string' && { a: s.a }), ...(s.votos && { votos: cleanVotes(s.votos) }) };
+    if (s.k === 'dibujo' && typeof s.id === 'string') return { k: 'dibujo', id: s.id, t: String(s.t ?? ''), ...(typeof s.a === 'string' && { a: s.a }), ...(typeof s.ak === 'string' && { ak: s.ak }), ...(s.votos && { votos: cleanVotes(s.votos) }) };
     if (s.k === 'borrador' && typeof s.id === 'string') return { k: 'borrador', id: s.id, t: String(s.t ?? '') };
     return null;
   });
@@ -99,11 +102,6 @@ export async function flushBags() {
   }
   if (dirty.size) timer ??= setTimeout(() => void flushBags(), 15_000);
 }
-// guests who did not come back
-for (const [k, s] of Object.entries(disk)) if (isGuest(k) && Date.now() - s.visto > GUEST_DAYS * 86_400_000) {
-  for (const x of s.slots) if (x && x.k !== 'cosa') void dropPic(x.id, k);
-  delete disk[k];
-}
 
 // ---------------- the drawings
 /** A finished drawing (one image) or a draft (its layers, only for its owner). */
@@ -148,4 +146,10 @@ export async function dropPic(id: string, de: string) {
   recent.delete(id);
   if (db && !isGuest(de)) await db.from('dibujos').delete().eq('id', id);
   else await rm(join(PICS, id + '.json'), { force: true });
+}
+
+// guests who did not come back (down here: dropPic needs okId and recent ready)
+for (const [k, s] of Object.entries(disk)) if (isGuest(k) && Date.now() - s.visto > GUEST_DAYS * 86_400_000) {
+  for (const x of s.slots) if (x && x.k !== 'cosa') void dropPic(x.id, k);
+  delete disk[k];
 }

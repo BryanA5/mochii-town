@@ -11,7 +11,7 @@
  */
 import z1Url from '../../assets/efectos/z-1.png?url';
 import z2Url from '../../assets/efectos/z-2.png?url';
-import { COOK_ITEMS, cookItem } from '../../shared/src/cocina.ts';
+import { COOK_ITEMS, cookItem, isDish } from '../../shared/src/cocina.ts';
 import { ANCHOR_X, ANCHOR_Y, poseHeadCenter, poseHeadTop, type Anim, type PoseName } from '../../shared/src/character.ts';
 
 interface FoodInfo { w: number; h: number; agarre: [number, number]; boca: [number, number]; migajas: string[] }
@@ -95,9 +95,11 @@ export function drawHeldFood(ctx: CanvasRenderingContext2D, food: string, bites:
   const mouth = atMouth ? HANDS.boca[pose] : undefined;
   const hand = HANDS.mano[pose] ?? HANDS.mano.stand;
   if (!mouth && !hand) return;
+  // carried in the raised hand (throw2 and the like): it stands on the palm, away from the body
+  const agarre: [number, number] = pose.toLowerCase().endsWith('throw2') && !isDish(food) ? [info.w * 0.42, info.h - 1.5] : info.agarre;
   // top-left of the food in the frame
-  const fx = mouth ? Math.round(mouth[0] + 1 - info.boca[0]) : Math.round(hand[0] - info.agarre[0]) + shift[0];
-  const fy = mouth ? Math.round(mouth[1] - info.boca[1]) : Math.round(hand[1] - info.agarre[1]) + shift[1];
+  const fx = mouth ? Math.round(mouth[0] + 1 - info.boca[0]) : Math.round(hand[0] - agarre[0]) + shift[0];
+  const fy = mouth ? Math.round(mouth[1] - info.boca[1]) : Math.round(hand[1] - agarre[1]) + shift[1];
   const top = Math.round(y - ANCHOR_Y * scale);
   if (face === 1) {
     ctx.drawImage(im, Math.round(x - ANCHOR_X * scale) + fx * scale, top + fy * scale, im.width * scale, im.height * scale);

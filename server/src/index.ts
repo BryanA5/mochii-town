@@ -90,8 +90,14 @@ function apart(a: Client, b: Client) {
   if ((a.shunned.get(keyOf(b)) ?? 0) > now || (b.shunned.get(keyOf(a)) ?? 0) > now) return true;
   return !!(a.userId && b.userId && a.userId !== b.userId && (social.blockedEither(a.userId, b.userId) || social.hiddenEither(a.userId, b.userId)));
 }
+/** Did c hide or block them (or they c, between accounts)? They may have left already. */
+function shuns(c: Client, { key, uid }: { key?: string; uid?: string }) {
+  if (uid && uid === c.userId) return false;
+  if ((c.shunned.get(key ?? (uid ? social.fidOf(uid) : '')) ?? 0) > Date.now()) return true;
+  return !!(uid && c.userId && (social.blockedEither(c.userId, uid) || social.hiddenEither(c.userId, uid)));
+}
 /** The backpacks, the drawings and the easels on the map. */
-const bags = new Bags<Client>({ send, broadcast: (m, except) => broadcast(m, except), online, endOffer: (c) => endOffer(c, 'failed'), apart });
+const bags = new Bags<Client>({ send, broadcast: (m, except) => broadcast(m, except), online, endOffer: (c) => endOffer(c, 'failed'), apart, shuns, keyOf });
 /** The restaurant's kitchen, and the plates on the tables. */
 const kitchen = new Kitchen<Client>({ send, broadcast: (m, except, mapa) => broadcast(m, except, mapa), endOffer: (c) => endOffer(c, 'failed') });
 const sameMap = (a: Client, b: Client) => a.p!.mapa === b.p!.mapa;
@@ -522,6 +528,7 @@ function onBlock(c: Client, m: Extract<ClientMsg, { t: 'block' }>) {
     sendSocial(c.userId); sendSocial(other);
   }
   syncAll(c);
+  bags.sendEasels(c); // also those of someone who left
 }
 function onHide(c: Client, m: Extract<ClientMsg, { t: 'hide' }>) {
   if (!c.p || !Number.isFinite(m.min) || m.min <= 0) return;
@@ -529,6 +536,7 @@ function onHide(c: Client, m: Extract<ClientMsg, { t: 'hide' }>) {
   const other = shun(c, String(m.to), until);
   if (c.userId && other) { social.hide(c.userId, other, until); social.touch(c.userId); }
   syncAll(c);
+  bags.sendEasels(c);
 }
 /** Remembers on this connection who c blocked or hid (a player id or an account key). Returns their account, if any. */
 function shun(c: Client, id: string, until: number): string | null {

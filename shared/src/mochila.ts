@@ -25,6 +25,8 @@ export const SHEET = 900;
 export const TITLE_MAX = 30;
 /** An easel stays on the map this long; then its drawing goes back to the backpack. */
 export const EASEL_MS = 60_000;
+/** Blocking someone's drawings lasts this long. */
+export const NO_PICS_MS = 5 * 3600_000;
 /** How near your feet (world px) you must put it. */
 export const EASEL_REACH = 110;
 /** The easel takes this much room: to each side of its base, and up from it. */
@@ -36,6 +38,8 @@ export interface Easel {
   dib: string; t: string;
   /** The name to show (who drew it) and the player id of who put it. mio: yours. */
   due: string; de: string; mio?: 1;
+  /** Opaque keys of who put it and, when it was a present, of who drew it: to stop seeing someone's drawings. */
+  llaves: string[];
   x: number; y: number;
   /** Mirrored. */
   giro?: 1;

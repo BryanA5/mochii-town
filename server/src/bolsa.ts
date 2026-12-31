@@ -8,7 +8,7 @@ import { worldOf } from '../../shared/src/world.ts';
 import { SNOWBALL, type PlayerState, type ServerMsg } from '../../shared/src/protocol.ts';
 import { BAG_SLOTS, EASEL_MS, PRESENT_MS, VOTES, TITLE_MAX, easelProblem, type BagClientMsg, type Easel } from '../../shared/src/mochila.ts';
 import { cleanChat } from './filter.ts';
-import { dropPic, getPic, guestKey, openBag, putPic, samePlace, saveBag, shown, tally, type Bag, type Kept } from './mochila.ts';
+import { dropPic, getPic, guestKey, openBag, publicKey, putPic, samePlace, saveBag, shown, tally, type Bag, type Kept } from './mochila.ts';
 
 /** A connection, as this module sees it. */
 export interface Who { p: PlayerState | null; userId: string | null; cut: Set<string> }
@@ -22,9 +22,12 @@ export interface Host<C extends Who> {
   endOffer(c: C): void;
   /** Do a and b not see each other (blocked or hidden)? */
   apart(a: C, b: C): boolean;
+  /** The same, with someone who may have left: their key while they played (keyOf) or their account. */
+  shuns(c: C, who: { key?: string; uid?: string }): boolean;
+  keyOf(c: C): string;
 }
 interface Present<C> { id: string; t: string; from: C; to: C; bag: Bag; theirs: Bag; timer: ReturnType<typeof setTimeout> }
-interface Placed extends Omit<Easel, 'n' | 'yo'> { mapa: string; bag: Bag; timer: ReturnType<typeof setTimeout> }
+interface Placed extends Omit<Easel, 'n' | 'yo'> { /** Who put it (Host.keyOf), and the backpack key of who drew it. */ quien: string; autor: string; mapa: string; bag: Bag; timer: ReturnType<typeof setTimeout> }
 
 /** A finished drawing (one image) and a draft (its layers) at most, in characters of the request. */
 const MAX_PIC = 1_400_000, MAX_DRAFT = 7_000_000, MAX_LAYERS = 8;
@@ -146,7 +149,7 @@ export class Bags<C extends Who> {
     if (why) return no(why === 'lejos' ? 'Está muy lejos de ti.' : 'Ahí no se puede colocar.');
     for (const old of mine) this.takeBack(old, 'guardado');
     const e: Placed = {
-      id: randomUUID().slice(0, 8), dib: s.id, t: s.t, due: s.a ?? p.name, de: p.id, x, y, ...(m.giro && { giro: 1 as const }),
+      id: randomUUID().slice(0, 8), dib: s.id, t: s.t, due: s.a ?? p.name, de: p.id, quien: this.host.keyOf(c), autor: s.ak ?? bag.key, llaves: [...new Set([bag.key, s.ak ?? bag.key])].map(publicKey), x, y, ...(m.giro && { giro: 1 as const }),
       mapa: p.mapa, bag, timer: setTimeout(() => this.takeBack(e, 'vuelve'), EASEL_MS),
     };
     this.placed.set(e.id, e);
@@ -215,7 +218,7 @@ export class Bags<C extends Who> {
         if (apartKept) await dropPic(id, theirs.key); else await putPic(id, pic);
         return no(`${name} no tiene espacio en su mochila.`);
       }
-      theirs.slots[j] = { ...s, a: s.a ?? me };
+      theirs.slots[j] = { ...s, a: s.a ?? me, ...((s.ak || !s.a) && { ak: s.ak ?? bag.key }) };
       bag.slots[i] = null;
       this.changed(bag);
       this.changed(theirs, { que: 'regalo', titulo: s.t, de: me });
@@ -230,7 +233,7 @@ export class Bags<C extends Who> {
   // ---------------- votes: of those who see the drawing on the map, one each
   private vote(c: C, bag: Bag, m: Extract<BagClientMsg, { t: 'votar' }>) {
     const e = this.placed.get(String(m.id)), v = VOTES.find((k) => k === m.v) ?? null, now = Date.now();
-    if (!e || e.bag === bag || e.mapa !== c.p!.mapa || c.cut.has(e.de) || now - (this.votedAt.get(c) ?? 0) < 300) return;
+    if (!e || e.bag === bag || e.mapa !== c.p!.mapa || this.hidden(c, e) || now - (this.votedAt.get(c) ?? 0) < 300) return;
     const s = e.bag.slots.find((x) => x?.k === 'dibujo' && x.id === e.dib);
     if (s?.k !== 'dibujo' || (s.votos?.[bag.key] ?? null) === v) return;
     this.votedAt.set(c, now);
@@ -239,18 +242,24 @@ export class Bags<C extends Who> {
     this.changed(e.bag);
     this.tellMap(e.mapa);
     if (v) for (const o of this.host.online())
-      if (o.p!.mapa === e.mapa && !o.cut.has(e.de) && !o.cut.has(c.p!.id)) this.host.send(o, { t: 'voto', id: e.id, v, ...(o === c && { yo: 1 as const }) });
+      if (o.p!.mapa === e.mapa && !this.hidden(o, e) && !o.cut.has(c.p!.id)) this.host.send(o, { t: 'voto', id: e.id, v, ...(o === c && { yo: 1 as const }) });
   }
   private on(mapa: string) { return [...this.placed.values()].filter((e) => e.mapa === mapa); }
   private votesFor(e: Placed, viewer: Bag | undefined): Pick<Easel, 'n' | 'yo'> {
     const s = e.bag.slots.find((x) => x?.k === 'dibujo' && x.id === e.dib) ?? null, yo = viewer && s?.k === 'dibujo' ? s.votos?.[viewer.key] : undefined;
     return { n: tally(s), ...(yo && { yo }) };
   }
+  /** Is the easel of someone c hid or blocked (or who did it to c)? Also when they left, or when they only drew it. */
+  private hidden(c: C, e: Placed) {
+    if (this.bags.get(c) === e.bag) return false;
+    const uid = (k: string) => (k.startsWith('inv:') ? undefined : k);
+    return c.cut.has(e.de) || this.host.shuns(c, { key: e.quien, uid: uid(e.bag.key) }) || (e.autor !== e.bag.key && this.host.shuns(c, { uid: uid(e.autor) }));
+  }
   /** The easels of c's map, except those of someone hidden from them. */
   sendEasels(c: C) {
     const bag = this.bags.get(c);
-    const list = this.on(c.p!.mapa).filter((e) => !c.cut.has(e.de)).map((e): Easel => ({
-      id: e.id, dib: e.dib, t: e.t, due: e.due, de: e.de, x: e.x, y: e.y, ...(e.giro && { giro: 1 as const }), ...(e.bag === bag && { mio: 1 as const }), ...this.votesFor(e, bag),
+    const list = this.on(c.p!.mapa).filter((e) => !this.hidden(c, e)).map((e): Easel => ({
+      id: e.id, dib: e.dib, t: e.t, due: e.due, de: e.de, llaves: e.llaves, x: e.x, y: e.y, ...(e.giro && { giro: 1 as const }), ...(e.bag === bag && { mio: 1 as const }), ...this.votesFor(e, bag),
     }));
     this.host.send(c, { t: 'caballetes', list });
   }

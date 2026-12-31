@@ -19,7 +19,7 @@ export const PAINT_DX = 38;
 /** The world box of an easel standing at (x, y). */
 export const easelBox = (x: number, y: number): Box => [Math.round(x) - 21, Math.round(y) - BASE[1] - 1, 42, H + 3];
 /** Is the world point (wx, wy) on the easel at (x, y)? (a little room: it is small for a finger) */
-export const onEasel = (wx: number, wy: number, x: number, y: number) => Math.abs(wx - x) <= 19 && wy >= y - BASE[1] - 2 && wy <= y + 4;
+export const onEasel = (wx: number, wy: number, x: number, y: number, pad = 0) => Math.abs(wx - x) <= 19 + pad && wy >= y - BASE[1] - 2 - pad && wy <= y + 4 + pad;
 
 // ---------------- the drawings of the easels on the map, shrunk once
 const small = new Map<string, HTMLCanvasElement | null>();

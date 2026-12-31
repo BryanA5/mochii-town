@@ -1,6 +1,7 @@
 // npm run anuncio: toma assets/novedades/anuncio.md y lo deja listo para la próxima subida (npm run publicar).
 // Escribe client/src/anuncio.gen.ts. Cada jugador lo ve una sola vez; si el anuncio cambia y vuelves a correr
 // este comando, todos lo ven de nuevo con lo nuevo. Si no cambió nada, no se vuelve a mostrar.
+// Con --sin-aviso conserva el id del que está publicado: quien ya lo vio no lo ve saltar otra vez (queda en "changelog").
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -88,7 +89,13 @@ if (!titulo) titulo = `¡Bienvenido a la v${version}!`;
 let prev = null;
 try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8').match(/= (\{[\s\S]*\});/)[1]); } catch { /* primera vez */ }
 const same = prev && prev.id && JSON.stringify([prev.version, prev.titulo, prev.bloques]) === JSON.stringify([version, titulo, bloques]);
-const id = same ? prev.id : new Date().toISOString();
+const quiet = process.argv.includes('--sin-aviso');
+let pub = null;
+if (quiet) {
+  const g = spawnSync('git', ['show', 'HEAD:client/src/anuncio.gen.ts'], { cwd: ROOT, encoding: 'utf8' });
+  try { pub = JSON.parse(g.stdout.replace(/\r/g, '').match(/= (\{[\s\S]*\});/)[1]).id; } catch { fail('No encuentro el anuncio publicado: corre npm run anuncio sin --sin-aviso.'); }
+}
+const id = pub ?? (same ? prev.id : new Date().toISOString());
 const data = { id, version, titulo, bloques };
 fs.writeFileSync(OUT,
   '// Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.\n' +
@@ -106,7 +113,7 @@ const now = new Date();
 fs.utimesSync(path.join(ROOT, 'client', 'src', 'anuncio.ts'), now, now);
 
 const imgs = bloques.filter((b) => b.t === 'img' || b.t === 'video' || b.t === 'youtube').length;
-console.log(`\n${same ? '= El anuncio no cambió: quien ya lo vio no lo verá de nuevo.' : '✓ Anuncio listo.'}`);
+console.log(`\n${pub ? '✓ Anuncio listo, sin aviso: no le salta a quien ya vio el anterior.' : same ? '= El anuncio no cambió: quien ya lo vio no lo verá de nuevo.' : '✓ Anuncio listo.'}`);
 console.log(`  ${titulo}  (versión ${version}, ${bloques.length} bloques${imgs ? `, ${imgs} imagen/video` : ''})`);
 console.log('  Para verlo en tu computadora: npm run dev');
 console.log('  Para que lo vean los jugadores: npm run publicar');
