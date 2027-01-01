@@ -75,6 +75,7 @@ export function heldBar(api: HeldApi) {
       if (key === shown) return;
       shown = key;
       el.classList.toggle('hidden', !key);
+      el.classList.toggle('esquina', touch && n === BALL); // on a phone, out of the way of the player
       if (!key || !n) return;
       const drop = btn('Soltar', api.drop);
       el.replaceChildren(...(n === BALL ? [h('span.mnnota', {}, touch ? 'Mantén para apuntar, suelta para lanzar' : 'Apunta y haz clic para lanzar'), drop]
