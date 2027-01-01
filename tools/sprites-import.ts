@@ -13,7 +13,7 @@
 // grown from the previous version of the pose (or from parado for new walk frames), then set by
 // the part map (applyParts). A pose without a map gets its arms measured instead (fixArms).
 import { readdirSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs';
-import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, PIGTAIL_DIRS, TAIL_ART_DIR, PHONE_ART_DIR, INSTRUMENT_DIRS, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, readWide, toPalette, walkFile } from './sprites-lib.ts';
+import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, PIGTAIL_DIRS, HAIR_PART_DIRS, TAIL_ART_DIR, PHONE_ART_DIR, INSTRUMENT_DIRS, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, readWide, toPalette, walkFile } from './sprites-lib.ts';
 import { POSE_BITMAPS } from '../shared/src/poses.gen.ts';
 import { encodePng } from './png.ts';
 import { autoGarment, anchor, looseness, type GarmentConfig, type Part, type Parts, type Pixels, type PoseBody } from './ropa-auto.ts';
@@ -610,6 +610,8 @@ const hairs = hairFiles.map((f) => {
 // ---------------------------------------------------------------- pigtails (coletas/izquierda, derecha, atras)
 // In the hair palette (they take the hair color), aligned with parado; head-local like the hair, drawn
 // behind everything. Only the hair tones are kept (a body drawn under them is ignored).
+// The hair sections (peinados/secciones/) are read the same way. mascara/<same name>.png (optional): the pixels
+// the author painted in other colors; each color is one of the "Diseño original" pattern's (color 2, 3...).
 function pigtails(dir: URL, what: string) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => /^\d+-.+\.png$/i.test(f)).sort((a, b) => parseInt(a) - parseInt(b)).flatMap((f) => {
@@ -618,9 +620,19 @@ function pigtails(dir: URL, what: string) {
       if (ch in HAIR_PAL) { const [y, x] = k.split(',').map(Number); pts.push([x, y, ch]); }
     if (!pts.length) { warn.push(`${what}/${f}: no tiene píxeles de pelo (usa los 3 colores de la paleta: #6f5900, #cca712, #ffd117)`); return []; }
     const st = stamp(pts);
-    return [{ name: f.replace(/^\d+-/, '').replace(/\.png$/i, '').replace(/[_-]+/g, ' '), x: st.x, y: st.y, rows: st.rows }];
+    const mUrl = new URL('mascara/' + f, dir);
+    let mask: { colors: string[]; mask: string[] } | undefined;
+    if (existsSync(mUrl)) {
+      const px = readWide(mUrl);
+      const lum = (c: string) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
+      const colors = [...new Set(px.values())].sort((a, b) => lum(b) - lum(a) || (a < b ? -1 : 1)); // the lightest first
+      if (colors.length > 8) throw new Error(`${what}/mascara/${f}: demasiados colores (máx. 8)`);
+      mask = { colors, mask: st.rows.map((r, y) => [...r].map((ch, x) => { const c = ch === '.' ? undefined : px.get(st.y + standOut.hy + y + ',' + (st.x + standOut.hx + x)); return c ? String(colors.indexOf(c) + 1) : '.'; }).join('')) };
+    }
+    return [{ name: f.replace(/^\d+-/, '').replace(/\.png$/i, '').replace(/[_-]+/g, ' '), x: st.x, y: st.y, rows: st.rows, ...mask }];
   });
 }
+const hairParts = Object.entries(HAIR_PART_DIRS).map(([k, dir]) => [`HAIR_${({ atras: 'BACKS', base: 'BASES', flequillo: 'BANGS', mechones: 'LOCKS' } as Record<string, string>)[k]}`, pigtails(dir, 'peinados/secciones/' + k)] as const);
 const pigtailL = pigtails(PIGTAIL_DIRS.izquierda, 'coletas/izquierda');
 const pigtailR = pigtails(PIGTAIL_DIRS.derecha, 'coletas/derecha');
 const pigtailB = pigtails(PIGTAIL_DIRS.atras, 'coletas/atras');
@@ -694,7 +706,7 @@ function toStamp(px: Pixels, what: string, tinted: Set<string>): Stamp | null {
   const pal: string[] = [];
   for (const [, , c] of pts) {
     if (!pal.includes(c)) pal.push(c);
-    if (c.startsWith('!')) continue; // a fixed color: never tinted
+    if (c.startsWith('!') || c.startsWith('~')) continue; // a fixed color, never tinted, or the second color's gray
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
     if (r !== g || g !== b) tinted.add(c);
   }
@@ -764,6 +776,8 @@ function garments(root: URL, what: string, bodyOf: (p: Out) => PoseBody | null, 
           auto.push(pose);
           if (WRITE_AUTO) writeArt(new URL(file + '.png', dir), px);
         }
+        // the second color: grays marked '~' in the palette
+        if (cfg.color2) px = new Map([...px].map(([k, c]) => [k, cfg.color2![c] ? '~' + cfg.color2![c] : c]));
         const st = toStamp(px, `${what}/${d}/${file}.png`, tinted);
         if (st) stamps[pose] = st; else warn.push(`${what}/${d}/${file}.png: está vacío`);
       }
@@ -912,11 +926,13 @@ for (const h of hairs)
   s.push(`  {\n    name: '${h.name.replace(/'/g, "\\'")}', x: ${h.x}, y: ${h.y},\n    front: ${tsRows(h.front, '    ')},\n    back: ${tsRows(h.back, '    ')},\n  },`);
 s.push('];', '',
   '/** Pigtails (coletas/): hair tones like HAIR_STYLES, head-local; drawn behind everything in the hair color.',
-  ' *  PIGTAIL_LEFT/RIGHT: image-left/right ones; PIGTAIL_BACK: loose ponytails (in the left slot). */',
-  'export interface PigtailBitmap { name: string; x: number; y: number; rows: string[] }');
-for (const [nm, list] of [['PIGTAIL_LEFT', pigtailL], ['PIGTAIL_RIGHT', pigtailR], ['PIGTAIL_BACK', pigtailB]] as const) {
+  ' *  PIGTAIL_LEFT/RIGHT: image-left/right ones; PIGTAIL_BACK: loose ponytails (in the left slot).',
+  ' *  HAIR_BACKS/BASES/BANGS/LOCKS (peinados/secciones/): hair in sections, the same way.',
+  ' *  mask: the pixels its author painted in other colors (1..n: colors[n - 1]). */',
+  'export interface PigtailBitmap { name: string; x: number; y: number; rows: string[]; colors?: string[]; mask?: string[] }');
+for (const [nm, list] of [['PIGTAIL_LEFT', pigtailL], ['PIGTAIL_RIGHT', pigtailR], ['PIGTAIL_BACK', pigtailB], ...hairParts] as const) {
   s.push(`export const ${nm}: PigtailBitmap[] = [`);
-  for (const p of list) s.push(`  {\n    name: '${p.name.replace(/'/g, "\\'")}', x: ${p.x}, y: ${p.y},\n    rows: ${tsRows(p.rows, '    ')},\n  },`);
+  for (const p of list) s.push(`  {\n    name: '${p.name.replace(/'/g, "\\'")}', x: ${p.x}, y: ${p.y},\n    rows: ${tsRows(p.rows, '    ')},${p.mask ? `\n    colors: ${JSON.stringify(p.colors)}, mask: ${tsRows(p.mask, '    ')},` : ''}\n  },`);
   s.push('];');
 }
 s.push('',
@@ -968,7 +984,7 @@ for (const t of instruments) {
 s.push('};');
 s.push('');
 writeFileSync(GEN_FILE, s.join('\n'));
-console.log(`poses.gen.ts: ${poses.length} poses (${walkCount} de caminar), ${hairs.length} peinados, ${browLayers.length} cejas, ${mouthLayers.length} bocas, ${eyeLayers.length} ojos, ${pupilLayers.length} pupilas, ${topArt.length} prendas de torso (${topArt.reduce((n, t) => n + t.auto.length, 0)} poses automáticas), ${bottomArt.length} de piernas, ${sockArt.length} medias, ${shoeArt.length} calzados, ${headArt.length} accesorios de cabeza, ${neckArt.length} de cuello, ${hornArt.length} cuernos u orejas de animal, ${earArt.length} orejas, ${faceArt.length} de cara, ${glassesArt.length} lentes, ${pigtailL.length + pigtailB.length}+${pigtailR.length} coletas, ${tailArt.length} colas, ${phoneArt.length} audífonos`);
+console.log(`poses.gen.ts: ${poses.length} poses (${walkCount} de caminar), ${hairs.length} peinados y ${hairParts.reduce((n, [, l]) => n + l.length, 0)} partes de pelo, ${browLayers.length} cejas, ${mouthLayers.length} bocas, ${eyeLayers.length} ojos, ${pupilLayers.length} pupilas, ${topArt.length} prendas de torso (${topArt.reduce((n, t) => n + t.auto.length, 0)} poses automáticas), ${bottomArt.length} de piernas, ${sockArt.length} medias, ${shoeArt.length} calzados, ${headArt.length} accesorios de cabeza, ${neckArt.length} de cuello, ${hornArt.length} cuernos u orejas de animal, ${earArt.length} orejas, ${faceArt.length} de cara, ${glassesArt.length} lentes, ${pigtailL.length + pigtailB.length}+${pigtailR.length} coletas, ${tailArt.length} colas, ${phoneArt.length} audífonos`);
 console.log(`  cabeza de parado: ${HH} filas (${HY} a ${HY + HH - 1}), ${HW} de ancho`);
 for (const h of headInfo) console.log('  ' + h);
 for (const w of warn) console.log('  aviso: ' + w);

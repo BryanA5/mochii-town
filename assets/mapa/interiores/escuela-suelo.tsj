@@ -1,0 +1,482 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "name": "escuela-suelo",
+ "tilewidth": 32,
+ "tileheight": 32,
+ "tilecount": 32,
+ "columns": 8,
+ "margin": 0,
+ "spacing": 0,
+ "image": "escuela-suelo.png",
+ "imagewidth": 256,
+ "imageheight": 128,
+ "tiles": [
+  {
+   "id": 0,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-pasillo-1"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-pasillo-2"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-aula-1"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "madera"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-aula-2"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "madera"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-arte-1"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-arte-2"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-biblioteca-1"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "madera"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-biblioteca-2"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "madera"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-gimnasio-1"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "piso-gimnasio-2"
+    },
+    {
+     "name": "suelo",
+     "type": "string",
+     "value": "piedra"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-pasillo-arriba"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-pasillo-medio"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-pasillo-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-aula-arriba"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-aula-medio"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-aula-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-arte-arriba"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-arte-medio"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-arte-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-biblioteca-arriba"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-biblioteca-medio"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-biblioteca-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-cancha-arriba"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-cancha-medio"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-cancha-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "remate-izq"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "0111011101110111"
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "remate-der"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1110111011101110"
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "remate-abajo"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111110000"
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esquina-abajo-izq"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "0111011101110000"
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esquina-abajo-der"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1110111011100000"
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "muro-vertical"
+    },
+    {
+     "name": "bloqueo",
+     "type": "string",
+     "value": "1111111111111111"
+    }
+   ]
+  }
+ ]
+}

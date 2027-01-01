@@ -74,6 +74,24 @@ Las pupilas son la excepción: solo se ven sobre el blanco del ojo.
 - Todo esto lo escribe `python tools/comer/comida_mano.py`. Si redibujas una pose, corre otra vez ese script para que `manos.json` siga a la mano.
 - Prendas de torso en las poses de comer: `python tools/comer/ropa_comer.py assets/sprites` copia la prenda de la pose base (`parado`, `sentarse-3`, `acostarse-2`) y le dibuja una manga nueva siguiendo el brazo, con los mismos grises. No pisa una pose ya dibujada salvo con `--forzar`. Una prenda nueva: córrelo después de dibujarla (si no, `sprites:import` la hace con la ropa automática, que con la mano en la cara queda peor). Las prendas de piernas de esas poses son copias de las de la pose base.
 
+## Cabello por secciones (`peinados/secciones/`)
+
+- `base/`, `flequillo/`, `mechones/` y `atras/`: partes de pelo que se combinan entre sí, con un peinado completo y con las coletas. Un PNG por parte (`N-nombre.png`, 128×128, en los 3 amarillos del pelo), alineado con `parado.png`. `atras/` va detrás del cuerpo; las otras, delante, en este orden: peinado completo, base, mechones, flequillo. Las nuevas van **al final** de su carpeta.
+- `mascara/N-nombre.png` (opcional, también en `coletas/izquierda/` y `derecha/`): los píxeles que su autor pintó de otro color, con ese color (hasta 8). El editor los ofrece como patrón "Diseño original" y cada uno se puede cambiar.
+- Los de la comunidad salen de `peinados/secciones_peinados_referencia/` con `python tools/peinados/comunidad.py`. Para agregar otro, ponlo en `LISTA`.
+- Coletas nuevas: al final de `izquierda/` y `derecha/`. En la lista de la izquierda salen después de las colas sueltas, para que los personajes guardados no cambien.
+
+## Prendas de dos colores y uniformes
+
+- `prenda.json` con `"color2"` = `{"#color del PNG": "#gris"}`: esos píxeles son el segundo color de la prenda (Color 2 en el editor).
+- `python tools/ropa_uniformes.py assets/sprites` dibuja `parado.png` de las prendas 10 a 13 de torso, el pantalón 13, los zapatos 8, el gorro de chef, el corbatín y el lazo. Las demás poses ya están hechas; `--pasos` rehace el pantalón al caminar y `--mangas` las mangas del mesero.
+- Qué lleva cada uniforme y en qué colores: `shared/src/atuendos.ts`.
+
+## Escuela (`escuela/`)
+
+- Lo que se lleva en la mano: `cuaderno-<color>`, `firmado-<color>` (el ya firmado), `libro-<color>` (8 colores), `abierto-…` (cada uno, abierto), `balon` y `balon-1..4` (girando), `varita` y `varita-mano`.
+- De las ventanas y la barra: `tiza`, `borrador`, `robar`. Los hace `tools/mapa/escuela/mano.py`; el juego los usa en `client/src/escuela-mano.ts`.
+
 ## Conejos (`conejos/`)
 
 - `conejo.png`: una fila de 10 cuadros de 28×24 mirando a la derecha, con los pies en la fila 22 y el centro en la columna 13: sentado, parpadeo, oreja, parado-1 y -2 (se lava la cara), salto-1..3, sale-1 y -2 (sale de la nieve). Lo hace `python tools/conejos/conejos.py assets/sprites/conejos`; el juego los mueve en `client/src/conejos.ts`.

@@ -57,14 +57,37 @@
     Todo lo que esté entre  <!- -  y  - ->  (sin los espacios) no se muestra,
     como este bloque. Sirve para dejarte notas o esconder algo sin borrarlo.
 -->
-version: 0.1.5-beta
-titulo: Novedades de la v0.1.5-beta
+version: 0.1.6-beta
+titulo: ¡Abrió la escuela de Mochii Town!
 
-- 🗑️ Hay un **basurero** en la cocina: bota ahí lo que lleves en la mano (los platos preparados no)
-- ⏱️ Lo que se deja en el **suelo** desaparece después de 1 minuto
-- 🍎 La comida se lleva con la mano en alto
-- 🎨 En el celular, los dibujos de otros se abren con **un solo toque**
-- 🚫 Puedes **bloquear los dibujos** de alguien por 5 horas. Al ocultar o bloquear a un jugador, tampoco ves los suyos
-- 🗺️ Retoques en el pueblo y en el restaurante
+**🏫 ¡La escuela ya abrió sus puertas!** Búscala en el pueblo y entra con tus amigos: tiene salón de clases, biblioteca, salón de arte y una cancha de baloncesto.
+
+## ✏️ El salón de clases
+
+![Escribiendo en un cuaderno en el salón de clases](escuela-cuaderno.mp4)
+
+Siéntate en un pupitre, toma un **cuaderno** y pulsa **Escribir**. Puedes cambiar el color y el estilo de la letra, agregar hojas, guardarlo en tu **mochila** y **firmarlo** cuando lo termines.
+También puedes escribir y dibujar con tiza en la **pizarra**, a la vista de todos.
+
+## 📚 La biblioteca
+
+![Leyendo en la biblioteca de la escuela](escuela-biblioteca.mp4)
+
+Toca un **librero** para tomar un libro y ponte a leer donde más te guste: en un sillón, en la mesa o acostado en el suelo.
+
+## 🏀 La cancha de baloncesto
+
+![Un partido de baloncesto: robar el balón y encestar](escuela-baloncesto.mp4)
+
+Toma un balón de la cesta, apunta al aro y lanza. Si apuntas a un compañero, se lo pasas. ¡Gana el equipo que llegue primero a **10 puntos**!
+
+**¿Cómo se roba el balón?** Con la acción especial {morado}**Robar balón**{/}:
+- Toca el **lápiz** ✏️ de la barra de abajo y entra en **Acciones**
+- En **Acciones especiales**, busca {morado}**Robar balón**{/} y pulsa **Poner en la barra**
+- Acércate a quien lleva el balón: cuando el botón **se encienda**, ¡púlsalo rápido!
+
+---
+
+🎨 Y en el **salón de arte** te esperan los caballetes para pintar.
 
 ¿Ideas o problemas? Cuéntanos en [nuestro Discord](https://discord.gg/Q9uQ4dF4Vx).

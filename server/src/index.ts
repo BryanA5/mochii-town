@@ -21,6 +21,8 @@ import { Bags } from './bolsa.ts';
 import { flushBags } from './mochila.ts';
 import { Kitchen } from './cocina.ts';
 import { FIRE_SPEED, cookItem } from '../../shared/src/cocina.ts';
+import { School } from './escuela.ts';
+import { BALL, isNotebook, isSchool } from '../../shared/src/escuela.ts';
 import { restartIn, watchRestart } from './reinicio.ts';
 
 const PORT = Number(process.env.PORT ?? 2567);
@@ -48,6 +50,12 @@ interface Client {
   dirty: boolean;
   /** Who this one blocked or hid while connected, guests included: their key (keyOf) -> until when (ms). */
   shunned: Map<string, number>;
+  /** It already asked to come in. */
+  hello?: boolean;
+  /** The browser's own secret (the one of a guest's backpack): the same person in another tab. */
+  secret?: string;
+  /** Last sign of life. */
+  seenAt: number;
   /** Player ids taken off this one's screen (syncPair): it hears nothing about them. */
   cut: Set<string>;
 }
@@ -64,6 +72,7 @@ const http = createServer(async (req, res) => {
     return;
   }
   if (await bags.onHttp(req, res, path)) return;
+  if (await school.onHttp(req, res, path)) return;
   await sendFile(req, res, path);
 });
 const wss = new WebSocketServer({ server: http, maxPayload: 16 * 1024 });
@@ -97,7 +106,9 @@ function shuns(c: Client, { key, uid }: { key?: string; uid?: string }) {
   return !!(uid && c.userId && (social.blockedEither(c.userId, uid) || social.hiddenEither(c.userId, uid)));
 }
 /** The backpacks, the drawings and the easels on the map. */
-const bags = new Bags<Client>({ send, broadcast: (m, except) => broadcast(m, except), online, endOffer: (c) => endOffer(c, 'failed'), apart, shuns, keyOf });
+const bags = new Bags<Client>({ send, broadcast: (m, except) => broadcast(m, except), online, endOffer: (c) => endOffer(c, 'failed'), apart, shuns, keyOf, dropBall: (c) => school.dropBall(c), forget: (n) => void school.forget(n) });
+/** The school: the blackboard, the notebooks and the basketball court. */
+const school = new School<Client>({ send, broadcast: (m, except, mapa) => broadcast(m, except, mapa), online, endOffer: (c) => endOffer(c, 'failed'), shuns, keyOf, byKey: (k) => bags.byKey(k), bagOf: (c) => bags.bagOf(c) });
 /** The restaurant's kitchen, and the plates on the tables. */
 const kitchen = new Kitchen<Client>({ send, broadcast: (m, except, mapa) => broadcast(m, except, mapa), endOffer: (c) => endOffer(c, 'failed') });
 const sameMap = (a: Client, b: Client) => a.p!.mapa === b.p!.mapa;
@@ -116,6 +127,7 @@ function syncPair(a: Client, b: Client, by?: Client) {
       if (sameMap(a, b)) send(me, { t: 'add', p: other.p! });
     }
     bags.sendEasels(me);
+    school.tellBoards(me);
   }
   if (a.userId && b.userId) { sendSocial(a.userId); sendSocial(b.userId); }
 }
@@ -214,10 +226,20 @@ function onChair(c: Client) {
 const seenBy = (c: Client) => online().filter((x) => sameMap(c, x) && !c.cut.has(x.p!.id)).map((x) => x.p!);
 
 async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
-  if (c.p) return;
+  if (c.p || c.hello) return;
+  c.hello = true;
   const user = await verifyToken(m.token);
+  if (!clients.has(c)) return; // left meanwhile: nobody would ever take that player away
   c.userId = user?.id ?? null;
   if (REQUIRE_AUTH && !c.userId) return send(c, { t: 'error', msg: 'Debes iniciar sesión para jugar.' });
+  // only one of each: the one who comes in now stays; the other tab, or the player left behind by a lost connection, goes
+  c.secret = typeof m.bolsa === 'string' && m.bolsa.length >= 20 ? m.bolsa : undefined;
+  for (const o of [...clients]) if (o !== c && o.p && ((c.userId && o.userId === c.userId) || (c.secret && o.secret === c.secret))) {
+    send(o, { t: 'otraVentana' });
+    leaveGame(o);
+    o.ws.close();
+    setTimeout(() => o.ws.terminate(), 3000).unref(); // a dead connection never answers the closing
+  }
   if ([...clients].filter((x) => x.p).length >= MAX_PLAYERS) return send(c, { t: 'error', msg: 'El servidor está lleno.' });
   const name = cleanChat(String(m.name ?? '').trim().slice(0, NAME_MAX)) || 'Invitado';
   // where they were last time (a free spot near it), or around the spawn point
@@ -249,6 +271,7 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   sendQueues(c);
   void bags.join(c, m.bolsa);
   kitchen.arrive(c);
+  school.arrive(c);
   if (restartIn()) send(c, { t: 'reinicio', ms: restartIn() });
   if (c.userId) {
     social.touch(c.userId, c.p.name, c.p.appearance);
@@ -307,6 +330,7 @@ function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
   send(c, { t: 'map', mapa: p.mapa, x: p.x, y: p.y, players: seenBy(c), gone: goneOn(p.mapa) });
   bags.sendEasels(c);
   kitchen.arrive(c);
+  school.arrive(c);
   sendQueues(c);
   // came on the chairlift: they arrive on a chair
   if (lift && worldOf(p.mapa).map.telesilla) broadcast({ t: 'silla', id: p.id, llega: 1 });
@@ -331,7 +355,7 @@ function onStatus(c: Client, m: Extract<ClientMsg, { t: 'status' }>) {
 }
 
 function onUi(c: Client, m: Extract<ClientMsg, { t: 'ui' }>) {
-  const on = m.on === 'cocina' ? m.on : !!m.on;
+  const on = m.on === 'cocina' || m.on === 'pizarra' || m.on === 'cuaderno' ? m.on : !!m.on;
   if (!c.p || on === (c.p.ui ?? false)) return;
   c.p.ui = on;
   broadcast({ t: 'ui', id: c.p.id, on: c.p.ui }, c);
@@ -370,13 +394,13 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
   if (Math.hypot(p.x - o.x, p.y - o.y) > TAKE_REACH + 24) return;
   // an instrument: it stays there for the others too
   if (o.instrument) {
-    if (!isInstrument(o.instrument) || isInstrument(p.food)) return; // one at a time: the one held is put away first
+    if (!isInstrument(o.instrument) || isInstrument(p.food) || isSchool(p.food)) return; // one at a time: the one held is put away first
     p.food = o.instrument;
     endOffer(c, 'failed'); // what it offered is gone
     broadcast({ t: 'held', id: p.id, food: p.food });
     return;
   }
-  if (isInstrument(p.food) || cookItem(p.food)) return; // it must be put away first
+  if (isInstrument(p.food) || isSchool(p.food) || cookItem(p.food)) return; // it must be put away first
   const i = m.i;
   foodGone.add(key);
   setTimeout(() => { foodGone.delete(key); broadcast({ t: 'food', i, on: true }, undefined, mapa); }, (o.respawn ?? 20) * 1000);
@@ -387,7 +411,7 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
 /** A snowball in the hand: only on plain snow (a little room: the position here may be one update behind). */
 function onSnowball(c: Client) {
   const p = c.p;
-  if (!p || p.food === SNOWBALL || isInstrument(p.food) || cookItem(p.food)) return;
+  if (!p || p.food === SNOWBALL || isInstrument(p.food) || isSchool(p.food) || cookItem(p.food)) return;
   const { onSnow } = worldOf(p.mapa);
   if (![[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([dx, dy]) => onSnow(p.x + dx, p.y + dy))) return;
   p.food = SNOWBALL;
@@ -402,6 +426,8 @@ function onThrow(c: Client, m: Extract<ClientMsg, { t: 'throw' }>) {
 }
 function onDrop(c: Client) {
   if (!c.p?.food) return;
+  if (isNotebook(c.p.food)) void school.forget(c.p.food); // thrown away, with what was written
+  if (c.p.food === BALL) school.dropBall(c);
   c.p.food = null;
   endOffer(c, 'failed'); // what it offered is gone
   broadcast({ t: 'held', id: c.p.id, food: null });
@@ -421,7 +447,7 @@ function onNote(c: Client, m: Extract<ClientMsg, { t: 'note' }>) {
     if (o !== c && o.p && o.p.mapa === p.mapa && !o.cut.has(p.id) && Math.hypot(o.p.x - p.x, o.p.y - p.y) < NOTE_DIST + NOTE_MARGIN) send(o, m.off ? { t: 'note', id: p.id, n: m.n, off: true } : { t: 'note', id: p.id, n: m.n });
 }
 /** Can what the hand holds be eaten or given? */
-const isFoodHeld = (held: string | null | undefined) => !!held && held !== SNOWBALL && !isInstrument(held);
+const isFoodHeld = (held: string | null | undefined) => !!held && held !== SNOWBALL && !isInstrument(held) && !isSchool(held);
 /** Flour, a raw egg… can't be eaten. */
 const canEat = (held: string | null | undefined) => isFoodHeld(held) && (!cookItem(held) || !!cookItem(held)!.edible);
 function onEat(c: Client) {
@@ -453,7 +479,7 @@ function endOffer(giver: Client, result: 'accepted' | 'declined' | 'expired' | '
 }
 function onGive(c: Client, m: Extract<ClientMsg, { t: 'give' }>) {
   const p = c.p, to = byId(String(m.to));
-  if (!p?.food || p.food === SNOWBALL || offers.has(c) || !to?.p || to === c) return;
+  if (!p?.food || p.food === SNOWBALL || p.food === BALL || offers.has(c) || !to?.p || to === c) return;
   if (apart(c, to) || !sameMap(c, to) || Math.hypot(p.x - to.p.x, p.y - to.p.y) > GIVE_REACH + 24) return send(c, { t: 'giftEnd', to: to.p.id, name: '', result: 'failed' });
   const offer: Offer = { to, food: p.food, timer: setTimeout(() => endOffer(c, 'expired'), GIFT_MS) };
   offers.set(c, offer);
@@ -466,6 +492,9 @@ function onGiftAnswer(c: Client, m: Extract<ClientMsg, { t: 'giftAnswer' }>) {
   if (!m.ok) return endOffer(giver, 'declined');
   // the giver must still hold it
   if (giver.p.food !== o.food) return endOffer(giver, 'failed');
+  // their own notebook is not lost for it: to the backpack, or they make room and accept again
+  if (c.p.food === BALL) school.dropBall(c);
+  if (isNotebook(c.p.food) && !school.stow(c)) return send(c, { t: 'notice', msg: 'Tu mochila está llena: guarda o suelta tu cuaderno antes de aceptar.' });
   giver.p.food = null;
   c.p.food = o.food;
   endOffer(giver, 'accepted');
@@ -529,6 +558,7 @@ function onBlock(c: Client, m: Extract<ClientMsg, { t: 'block' }>) {
   }
   syncAll(c);
   bags.sendEasels(c); // also those of someone who left
+  school.tellBoards(c);
 }
 function onHide(c: Client, m: Extract<ClientMsg, { t: 'hide' }>) {
   if (!c.p || !Number.isFinite(m.min) || m.min <= 0) return;
@@ -537,6 +567,7 @@ function onHide(c: Client, m: Extract<ClientMsg, { t: 'hide' }>) {
   if (c.userId && other) { social.hide(c.userId, other, until); social.touch(c.userId); }
   syncAll(c);
   bags.sendEasels(c);
+  school.tellBoards(c);
 }
 /** Remembers on this connection who c blocked or hid (a player id or an account key). Returns their account, if any. */
 function shun(c: Client, id: string, until: number): string | null {
@@ -582,15 +613,45 @@ function onChat(c: Client, m: Extract<ClientMsg, { t: 'chat' }>) {
   for (const o of online()) if (o.ws.readyState === o.ws.OPEN && (o === c || (sameMap(c, o) && !apart(c, o)))) o.ws.send(data);
 }
 
+/** Out of the game: the others stop seeing it at once. */
+function leaveGame(c: Client) {
+  if (!clients.delete(c)) return;
+  // their offer ends, and offers to them too
+  endOffer(c, 'failed');
+  for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
+  if (!c.p) return;
+  sleds.leave(c.p.id);
+  school.leave(c);
+  bags.leave(c);
+  kitchen.leave(c);
+  broadcast({ t: 'remove', id: c.p.id });
+  for (const o of clients) o.cut.delete(c.p.id);
+  console.log(`- ${c.p.name}`);
+  // friends see them offline (unless the same account is still connected elsewhere)
+  if (c.userId && !byUser(c.userId)) { social.touch(c.userId); refreshAround(c.userId); }
+}
+
+// a connection lost without a goodbye (wifi, a phone that turned off): browsers answer pings by themselves, also in a
+// hidden tab, so whoever stays silent this long is gone
+const PING_MS = 10_000, SILENT_MS = 35_000;
+setInterval(() => {
+  const now = Date.now();
+  for (const c of [...clients]) if (now - c.seenAt > SILENT_MS) { leaveGame(c); c.ws.terminate(); } else c.ws.ping();
+}, PING_MS).unref();
+
 wss.on('connection', (ws) => {
-  const c: Client = { ws, p: null, userId: null, lastMoveAt: Date.now(), lastChatAt: 0, lastLookAt: 0, lastSocialAt: 0, lastTypingAt: 0, lastEatAt: 0, lastGestureAt: 0, notes: NOTE_BURST, lastNoteAt: 0, typingCount: 0, dirty: false, shunned: new Map(), cut: new Set() };
+  const c: Client = { ws, p: null, userId: null, lastMoveAt: Date.now(), lastChatAt: 0, lastLookAt: 0, lastSocialAt: 0, lastTypingAt: 0, lastEatAt: 0, lastGestureAt: 0, notes: NOTE_BURST, lastNoteAt: 0, typingCount: 0, dirty: false, shunned: new Map(), cut: new Set(), seenAt: Date.now() };
   clients.add(c);
+  ws.on('pong', () => { c.seenAt = Date.now(); });
   ws.on('message', (raw) => {
+    if (!clients.has(c)) return; // taken out: another tab is playing
+    c.seenAt = Date.now();
     let m: ClientMsg;
     try { m = JSON.parse(String(raw)); } catch { return; }
     if (m.t === 'hello') void onHello(c, m);
     else if (m.t === 'bolsa' || m.t === 'pinta' || m.t === 'poner' || m.t === 'recoger' || m.t === 'regalar' || m.t === 'regaloCancelar' || m.t === 'regaloResp' || m.t === 'votar') bags.onMessage(c, m);
     else if (m.t === 'cocina' || m.t === 'servir' || m.t === 'levantar') kitchen.onMessage(c, m);
+    else if (m.t === 'tomar' || m.t === 'firmar' || m.t === 'lanza' || m.t === 'agarra' || m.t === 'robar') school.onMessage(c, m);
     else if (m.t === 'getSocial') { if (c.userId) sendSocial(c.userId); }
     else if (m.t === 'snowball') onSnowball(c);
     else if (m.t === 'throw') onThrow(c, m);
@@ -619,22 +680,7 @@ wss.on('connection', (ws) => {
     else if (m.t === 'silla') onChair(c);
     else if (m.t === 'trineo') { if (c.p) sleds.on(c.p.id, m); }
   });
-  ws.on('close', () => {
-    clients.delete(c);
-    // their offer ends, and offers to them too
-    endOffer(c, 'failed');
-    for (const [giver, o] of offers) if (o.to === c) endOffer(giver, 'failed');
-    if (c.p) {
-      sleds.leave(c.p.id);
-      bags.leave(c);
-      kitchen.leave(c);
-      broadcast({ t: 'remove', id: c.p.id });
-      for (const o of clients) o.cut.delete(c.p.id);
-      console.log(`- ${c.p.name}`);
-      // friends see them offline (unless the same account is still connected elsewhere)
-      if (c.userId && !byUser(c.userId)) { social.touch(c.userId); refreshAround(c.userId); }
-    }
-  });
+  ws.on('close', () => leaveGame(c));
 });
 
 // hidden for a while: they see each other again when the time is up

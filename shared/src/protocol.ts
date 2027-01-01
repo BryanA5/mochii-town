@@ -1,6 +1,7 @@
 import type { Anim, Appearance, Expression } from './character.ts';
 import type { BagClientMsg, BagServerMsg, Painting } from './mochila.ts';
 import type { CookClientMsg, CookServerMsg } from './cocina.ts';
+import type { SchoolClientMsg, SchoolServerMsg } from './escuela.ts';
 import type { LiftClientMsg, LiftServerMsg, RaceClientMsg, RaceServerMsg } from './trineos.ts';
 
 export const NET_ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie', 'skate'];
@@ -16,8 +17,8 @@ export type Rank = 'supporter' | 'tiktoker';
 export type Gesture = 'saludar' | 'si' | 'no';
 export const GESTURES: readonly Gesture[] = ['saludar', 'si', 'no'];
 
-/** Busy with a window: some menu, or something of the kitchen (another icon over the head). */
-export type MenuOpen = boolean | 'cocina';
+/** Busy with a window: some menu, or something of the kitchen (another icon over the head), at the blackboard, or with a notebook open. */
+export type MenuOpen = boolean | 'cocina' | 'pizarra' | 'cuaderno';
 export interface PlayerState {
   id: string;
   /** The map they are on (map.gen.ts MAPS): only those on the same one see each other. */
@@ -123,7 +124,9 @@ export type ClientMsg =
   /** The backpack, drawing and the easels (mochila.ts). */
   | BagClientMsg
   /** The kitchen, and the plates put on the tables (cocina.ts). */
-  | CookClientMsg;
+  | CookClientMsg
+  /** The school (escuela.ts). */
+  | SchoolClientMsg;
 
 export type ServerMsg =
   /** time: the server's clock (ms since 1970), for day and night (see clock.ts). */
@@ -151,6 +154,8 @@ export type ServerMsg =
   /** w: the dots are a whisper to you (pink). */
   | { t: 'typing'; id: string; on: boolean; w?: 1 }
   | { t: 'error'; msg: string }
+  /** You came in from another tab or device (or came back): this one is out, so that there is only one of you. */
+  | { t: 'otraVentana' }
   | { t: 'sleep'; id: string; on: boolean }
   | { t: 'cry'; id: string; on: boolean }
   | { t: 'gesture'; id: string; g: Gesture }
@@ -175,7 +180,9 @@ export type ServerMsg =
   /** The backpack, drawing and the easels (mochila.ts). */
   | BagServerMsg
   /** The kitchen, and the plates put on the tables (cocina.ts). */
-  | CookServerMsg;
+  | CookServerMsg
+  /** The school (escuela.ts). */
+  | SchoolServerMsg;
 
 /** World pixels per second: walking (Shift held) and running (the default). */
 export const WALK_SPEED = 92;

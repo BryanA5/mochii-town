@@ -8,6 +8,7 @@ import pictureUrl from '../../assets/pintar/dibujo.png?url';
 import draftUrl from '../../assets/pintar/borrador.png?url';
 import { ask, h, ownPresses, toast } from './dom.ts';
 import { foodName, foodUrl } from './food.ts';
+import { isNotebook, isSigned, notebookTitle } from '../../shared/src/escuela.ts';
 import { voteBar } from './votos.ts';
 import { BAG_SLOTS, type BagClientMsg, type BagServerMsg, type Slot, type Tally, type Vote } from '../../shared/src/mochila.ts';
 
@@ -27,7 +28,7 @@ export interface BagApi {
 }
 
 /** "una guitarra" → "Guitarra". */
-export const nameOf = (n: string) => { const t = foodName(n).replace(/^(una?|unos|unas) /, ''); return t[0].toUpperCase() + t.slice(1); };
+export const nameOf = (n: string) => { const t = foodName(n).replace(/^(una?|unos|unas|el) /, ''); return t[0].toUpperCase() + t.slice(1); };
 
 /** A sheet shown big over the game: who made it and its name on top, its votes under it (onVote null: only the counts). onBlock: asked to stop seeing this person's drawings. */
 export function showSheet(host: HTMLElement, url: string, title: string, owner: string, votes?: { n: Tally; mine?: Vote; onVote: ((v: Vote | null) => void) | null }, onBlock?: () => void) {
@@ -122,6 +123,7 @@ export function bagUI(api: BagApi) {
       const el = h('div.bslot' + (s ? '.' + s.k : '') + (s?.k === 'dibujo' && s.puesto ? '.puesto' : ''), { title: s ? titleOf(s) : '', 'data-i': i },
         s ? h('img.pixel', { src: picOf(s), alt: '', draggable: 'false' }) : null,
         s && s.k !== 'cosa' ? h('span.btitle', {}, s.k === 'borrador' ? 'Borrador' : s.t) : null,
+        s?.k === 'cosa' && isSigned(s.n) ? h('span.btitle', {}, notebookTitle(s.n)) : null,
         s?.k === 'dibujo' && s.puesto ? h('span.bmap', {}, 'En el mapa') : null);
       if (s) el.onpointerdown = (e) => grab(e, i, el);
       return el;
@@ -136,7 +138,7 @@ export function bagUI(api: BagApi) {
     const opt = (label: string, fn: () => void, cls = '') => h('button' + cls, { onclick: () => { closeMenu(); fn(); } }, label);
     const remove = (what: string) => opt('Eliminar', () => ask(`¿Eliminar ${what}? No se puede recuperar.`, () => api.send({ t: 'bolsa', op: 'quitar', i, ...(s.k !== 'cosa' && { id: s.id }) })), '.bdel');
     const opts = s.k === 'cosa'
-      ? [opt('Usar', () => { if (!api.canUse()) return; api.send({ t: 'bolsa', op: 'usar', i }); toggle(false); }), remove(foodName(s.n))]
+      ? [opt('Usar', () => { if (!api.canUse()) return; api.send({ t: 'bolsa', op: 'usar', i }); toggle(false); }), remove(isNotebook(s.n) ? `${foodName(s.n)} con todo lo escrito` : foodName(s.n))]
       : s.k === 'borrador'
         ? [opt('Continuar borrador', () => { toggle(false); api.paint({ id: s.id, t: s.t }); }), remove('este borrador')]
         : [opt('Ver', () => { seen = { id: s.id, sheet: showSheet(win.parentElement!, api.picture(s.id), s.t, s.a ?? api.me(), { n: s.n ?? [0, 0, 0], onVote: null }) }; }),

@@ -4,7 +4,8 @@ import {
   EYE_STYLES, BROW_STYLES, MOUTH_STYLES, GAZES, BLINK_EYES, expressionFace, sanitizeExpression, poseHead,
   type Appearance, type Expression,
 } from '../../shared/src/character.ts';
-import { ACTIONS, ACTION_INFO, isAction, type Action } from './gestos.ts';
+import { ACTIONS, ACTION_INFO, SPECIALS, isAction, isSpecial, type Action } from './gestos.ts';
+import { schoolUrl } from './escuela-mano.ts';
 
 /** Slots in the bar; keys 1..9 and 0 pick the first ten. */
 const SLOTS = 10;
@@ -54,7 +55,8 @@ function arrow(c: CanvasRenderingContext2D, x: number, y: number, dx: number, dy
   }
 }
 /** An action's icon: your character doing it. */
-function actionIcon(app: Appearance, a: Action) {
+function actionIcon(app: Appearance, a: Action): HTMLElement {
+  if (a === 'robar') return h('img.pixel', { src: schoolUrl('robar'), alt: '', draggable: 'false' });
   const w = a === 'saludar' ? 40 : 38, hh = a === 'saludar' ? 36 : 34;
   const cv = h('canvas.pixel', { width: w, height: hh }) as HTMLCanvasElement, c = cv.getContext('2d')!;
   const face = a === 'llorar' ? { tears: 3 } : a === 'saludar' ? {} : { eyes: BLINK_EYES.closed };
@@ -75,6 +77,8 @@ export interface ExpressionBar {
   /** Redraws the icons (the character changed). */
   refresh: () => void;
   close: () => void;
+  /** The steal can be used now: its slots light up. */
+  setReady: (on: boolean) => void;
   /** The expression editor is open (others see a menu icon over the head). */
   isOpen: () => boolean;
 }
@@ -92,6 +96,7 @@ export function expressionBar(app: () => Appearance, current: () => Expression |
   const save = () => localStorage.setItem(STORE, JSON.stringify(slots));
   const same = (a: Slot, b: Expression | null) => !!a && !!b && !isAction(a) && a.every((v, i) => v === b[i]);
 
+  let ready = false;
   const bar = h('div.exbar', {});
   const panel = h('div.expanel.hidden', {});
   const el = h('div', {}, panel, bar);
@@ -101,7 +106,7 @@ export function expressionBar(app: () => Appearance, current: () => Expression |
     const cur = current();
     bar.replaceChildren(
       ...slots.map((e, i) => {
-        const b = h('button.exslot' + (isAction(e) ? '.act' : '') + (same(e, cur) || (isAction(e) && acting(e)) ? '.on' : ''), {
+        const b = h('button.exslot' + (isAction(e) ? '.act' : '') + (isSpecial(e) ? '.esp' + (ready ? '.listo' : '') : '') + (same(e, cur) || (isAction(e) && acting(e)) ? '.on' : ''), {
           title: isAction(e) ? `${ACTION_INFO[e].name} (acción; clic derecho para quitar)` : e ? `Expresión ${(i + 1) % 10} (clic derecho para quitar)` : 'Arrastra aquí una expresión',
           draggable: e ? 'true' : null,
           // blur: Enter must open the chat, not press the slot again
@@ -154,6 +159,14 @@ export function expressionBar(app: () => Appearance, current: () => Expression |
     h('button.acts' + (page === 'acciones' ? '.on' : ''), { onclick: () => { page = 'acciones'; renderEditor(); } }, 'Acciones'),
     h('button.pclose', { onclick: () => toggleEditor(false) }, '✕'));
 
+  /** Puts an action in the bar: in a free slot, or else in the last one that is not an action. */
+  function equip(k: Action) {
+    if (slots.includes(k)) return;
+    let i = slots.indexOf(null);
+    if (i < 0) for (let k = SLOTS - 1; k >= 0 && i < 0; k--) if (!isAction(slots[k])) i = k;
+    slots[i < 0 ? SLOTS - 1 : i] = k;
+    save(); render(); renderEditor();
+  }
   function renderActions() {
     const a = app();
     panel.replaceChildren(title(),
@@ -163,7 +176,15 @@ export function expressionBar(app: () => Appearance, current: () => Expression |
           ondragstart: (ev: DragEvent) => { ev.dataTransfer!.setData(DRAG_NEW, JSON.stringify(k)); ev.dataTransfer!.effectAllowed = 'copy'; },
           onclick: (ev: MouseEvent) => { (ev.currentTarget as HTMLElement).blur(); act(k); render(); renderEditor(); },
         }, actionIcon(a, k)),
-        h('div', {}, h('b', {}, ACTION_INFO[k].name), h('span.muted', {}, ACTION_INFO[k].info))))),
+        h('div', {}, h('b', {}, ACTION_INFO[k].name), h('span.muted', {}, ACTION_INFO[k].info)))),
+        h('div.exesp', {}, 'Acciones especiales'),
+        ...SPECIALS.map((k) => h('div.exact.esp', {},
+          h('button.exslot.act.esp.exdrag2', {
+            draggable: 'true', title: 'Arrástrala a la barra de abajo',
+            ondragstart: (ev: DragEvent) => { ev.dataTransfer!.setData(DRAG_NEW, JSON.stringify(k)); ev.dataTransfer!.effectAllowed = 'copy'; },
+          }, actionIcon(a, k)),
+          h('div', {}, h('b', {}, ACTION_INFO[k].name), h('span.muted', {}, ACTION_INFO[k].info),
+            h('button.exequipa', { disabled: slots.includes(k), onclick: () => equip(k) }, slots.includes(k) ? 'Ya está en tu barra' : 'Poner en la barra'))))),
       h('div.exfoot', {}, h('span.muted', {}, 'Arrastra una acción a la casilla que quieras de la barra de abajo'),
         h('button.btn.exclose', { onclick: () => toggleEditor(false) }, 'Cerrar')));
   }
@@ -171,7 +192,7 @@ export function expressionBar(app: () => Appearance, current: () => Expression |
   /** The face in a card: the character's head without hair or hats, with this expression. */
   const bare = (a: Appearance): Appearance => {
     const none = { id: 0, c: [] };
-    return { ...a, hairFront: none, hairBack: none, head: none, horns: none };
+    return { ...a, hairFront: none, hairBack: none, hairBase: none, hairLocks: none, hairBangs: none, head: none, horns: none };
   };
   function card(a: Appearance, e: Expression, crop: [number, number, number, number]) {
     return icon(bare(a), e, crop);
@@ -289,6 +310,7 @@ export function expressionBar(app: () => Appearance, current: () => Expression |
     pick,
     refresh: () => { render(); if (!panel.classList.contains('hidden')) renderEditor(); },
     close: () => toggleEditor(false),
+    setReady: (on) => { if (on === ready) return; ready = on; for (const b of bar.querySelectorAll('.esp')) b.classList.toggle('listo', on); },
     isOpen: () => !panel.classList.contains('hidden'),
   };
 }

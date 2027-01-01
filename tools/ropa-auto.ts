@@ -145,7 +145,8 @@ function distTo(pts: Iterable<string>, maxd: number): Map<string, number> {
 }
 
 /** The garment's prenda.json (optional). */
-export interface GarmentConfig { tipo?: 'holgada' | 'ajustada' | 'falda'; holgura?: number }
+/** color2: the colors of the garment's second color -> the gray each one is (they are drawn in other tones to tell them apart). */
+export interface GarmentConfig { tipo?: 'holgada' | 'ajustada' | 'falda'; holgura?: number; color2?: Record<string, string> }
 /** How far the garment may stick out of the body in other poses (0 = tight). */
 export function looseness(G: Pixels, standParts: Parts, cfg: GarmentConfig = {}): number {
   if (cfg.tipo === 'ajustada') return 0;

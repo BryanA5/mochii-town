@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { worldOf } from '../../shared/src/world.ts';
+import { isNotebook, isSchool } from '../../shared/src/escuela.ts';
 import { SNOWBALL, isInstrument, type PlayerState, type ServerMsg } from '../../shared/src/protocol.ts';
 import {
   COOK_MS, FIRE_MS, FLOOR_MS, MAKES, OVEN_SLOTS, PICK_REACH, SERVE_EACH, SERVE_MAX, SERVE_MS, STORES, isBurnt, isDish, isIngredient, nearUse, recipeOf, servingSpot, type CookClientMsg, type Served,
@@ -60,7 +61,7 @@ export class Kitchen<C extends Who & object> {
       if (isBurnt(n)) this.burn(c);
       return;
     }
-    if (m.op === 'botar') { if (p.food && !isDish(p.food) && near('basurero')) this.hold(c, null); return; }
+    if (m.op === 'botar') { if (p.food && !isDish(p.food) && !isNotebook(p.food) && near('basurero')) this.hold(c, null); return; }
     // the oven: only its owner's
     const o = this.oven(c);
     if (!near('horno') || o.done) return this.tellOven(c);
@@ -89,7 +90,7 @@ export class Kitchen<C extends Who & object> {
 
   private serve(c: C, x: number, y: number) {
     const p = c.p!, n = p.food;
-    if (!n || n === SNOWBALL || isInstrument(n) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (!n || n === SNOWBALL || isInstrument(n) || isSchool(n) || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const at = servingSpot(worldOf(p.mapa), p.x, p.y, x, y, this.listOf(p.mapa), SLACK);
     if (typeof at === 'string') return;
     const mine = this.served.filter((s) => s.of === c), here = this.served.filter((s) => s.mapa === p.mapa);

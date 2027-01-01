@@ -267,3 +267,18 @@ Abre `mapa.tmj` con Tiled (https://www.mapeditor.org). Todo está a 1x y las cas
 ## Basurero de la cocina
 - `coc-basurero` (tileset `cocina-extra`, propiedad `uso` = `basurero`): al hacerle clic se elimina lo que el jugador lleva en la mano, menos los platos preparados. Lo dibuja `python tools/mapa/basurero.py`. Se puede mover en Tiled como cualquier mueble.
 - Lo que se deja en el suelo dura 1 minuto (`FLOOR_MS` en `shared/src/cocina.ts`); sobre una mesa, 5 (`SERVE_MS`).
+
+## Escuela
+- **Fachada** `escuela` (tileset `objetos/escuela.tsj`), en la capa `objetos` de `mapa.tmj`. Su puerta lleva a `interiores/escuela.tmj`. La puso `node tools/mapa/escuela/poner_fachada.mjs`: si ya está, no hace nada. Se puede mover en Tiled junto con su sombra.
+- **Interior** `interiores/escuela.tmj`: pasillo arriba, salón de clases, salón de arte, biblioteca y cancha. Los muebles son 72 piezas sueltas `esc-…`.
+- **Propiedades nuevas** (en el tileset, sirven en cualquier mapa):
+  - `cosa` = lo que se toma con un clic: `cuaderno-rosa`, `cuaderno-celeste`, `cuaderno-verde`, `varita`…
+  - `uso` = `pizarra`, `librero` (da un libro), `caballete` (abre la mesa de dibujo) o `cesta-balones`.
+  - `pizarra` y `marcador` = la zona de su imagen donde se ve lo escrito o los números.
+  - `aro` = `x,y del aro,x,y del piso debajo`.
+  - `asientos` = `dx,dy,alto;…` para bancas de varios puestos (`asiento` sigue siendo para uno).
+- **Punto `balon`** (capa `marcas`): donde aparece el balón del centro.
+- **Scripts** (`tools/mapa/escuela/`): `arma.py` dibuja los muebles y escribe el tileset. Con `--mapa` también rehace `escuela.tmj` y se pierde lo que movieras en Tiled.
+
+## Percheros de uniformes
+- `perchero-chef`, `perchero-mesero`, `perchero-profesor` y `perchero-escolar` (tileset `objetos/percheros.tsj`, propiedad `uso` = su nombre): al tocarlos ofrecen ese uniforme. Sirven en cualquier mapa y se pueden mover en Tiled. Los dibuja `python tools/mapa/percheros.py`; `node tools/mapa/poner_percheros.mjs` los puso en `restaurante.tmj` y `escuela.tmj` (si ya están, no hace nada).

@@ -3,10 +3,14 @@ import { BLINK_EYES, TEAR_FRAMES } from '../../shared/src/character.ts';
 import type { Gesture } from '../../shared/src/protocol.ts';
 
 /** What the special slots of the expression bar can do: a gesture (played once) or crying (on until it is turned off). */
-export type Action = 'llorar' | Gesture;
+/** robar: takes the ball from whoever is right there; it only works then (a purple slot, to be put in the bar by hand). */
+export type Action = 'llorar' | 'robar' | Gesture;
 export const ACTIONS: readonly Action[] = ['llorar', 'saludar', 'si', 'no'];
-export const isAction = (v: unknown): v is Action => typeof v === 'string' && (ACTIONS as readonly string[]).includes(v);
+export const SPECIALS: readonly Action[] = ['robar'];
+export const isSpecial = (a: unknown) => (SPECIALS as readonly unknown[]).includes(a);
+export const isAction = (v: unknown): v is Action => typeof v === 'string' && ([...ACTIONS, ...SPECIALS] as readonly string[]).includes(v);
 export const ACTION_INFO: Record<Action, { name: string; info: string }> = {
+  robar: { name: 'Robar balón', info: 'Se enciende cuando estás encima de alguien que lleva el balón: púlsalo rápido, aunque estés corriendo.' },
   llorar: { name: 'Llorar', info: 'Sigue activo mientras caminas o haces otra cosa. Tócalo otra vez para parar.' },
   saludar: { name: 'Saludar', info: 'Saluda con la mano.' },
   si: { name: 'Sí', info: 'Mueve la cabeza de arriba a abajo.' },

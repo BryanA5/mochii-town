@@ -121,7 +121,7 @@ if (giw !== gs.columns * TW) warn(`${groundImage} mide ${giw} px de ancho; con $
 const kinds = Array.from({ length: gs.tilecount }, (_, id) => String(props(tileInfo(gs, id).properties).suelo ?? ''));
 
 // ---------------- objects
-interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number, number?, number?]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string; instrument?: string; uso?: string; mesa?: [number, number, number, number]; asiento?: number }
+interface ObjOut { name: string; x: number; y: number; x0: number; y0: number; flat: boolean; frames: string[]; ms: number[]; shadow?: [string, number, number, number?, number?]; scale?: [number, number]; sortY?: number; lights?: [number, number, number, string, number][]; food?: string; respawn?: number; door?: [number, number, number, number]; destino?: string; instrument?: string; uso?: string; mesa?: [number, number, number, number]; asiento?: number; cosa?: string; asientos?: [number, number, number][]; pizarra?: [number, number, number, number]; marcador?: [number, number, number, number][]; aro?: [number, number, number, number] }
 /** How far below an object's base point its collision reaches (see the "choque" rectangles below). */
 const FRONT = 4;
 /**
@@ -154,6 +154,8 @@ const tables: { rect: [number, number, number, number]; y: number; top?: true }[
 const furniture = new Set<unknown>();
 const objects: ObjOut[] = [];
 let spawn: [number, number] | null = null;
+/** Point "balon" (layer marcas): where the ball waits when nobody has it. */
+let balon: [number, number] | undefined;
 /** Layer "telesilla": the chairlift's cable (polyline: the wheel, the posts' heads, where it leaves the map; "altos": px of each point over the ground). */
 let telesilla: { pts: [number, number][]; altos: number[] } | undefined;
 /** Layer "carreras": the sled race's places (rectangles with "cupo" = riders and "lugares" = "x,y;x,y", where each sled waits). */
@@ -216,6 +218,7 @@ for (const L of tmj.layers as TmjLayer[]) {
   }
   for (const o of L.objects ?? []) {
     if (o.name === 'spawn') { spawn = [Math.round(o.x), Math.round(o.y)]; continue; }
+    if (o.name === 'balon' && !o.gid) { balon = [Math.round(o.x), Math.round(o.y)]; continue; }
     const op = props(o.properties);
     if (!o.gid && op.destino && o.width && o.height) {
       exits.push({ rect: [o.x, o.y, o.width, o.height], destino: String(op.destino), puerta: String(op.puerta ?? '') });
@@ -265,6 +268,17 @@ for (const L of tmj.layers as TmjLayer[]) {
     if (tp.uso) out.uso = String(tp.uso);
     // a stool: "asiento" = how many px over its base point its seat is; whoever sits next to it sits up there
     if (tp.asiento) out.asiento = Math.round(Number(tp.asiento) * sy);
+    // something you take with a click and carry (tile property "cosa", see shared/src/escuela.ts); there is always another one there
+    if (tp.cosa) out.cosa = String(tp.cosa);
+    // a bench: several places to sit, "asientos" = "dx,dy,alto;…" from its base point (alto: px over the ground)
+    if (tp.asientos) out.asientos = String(tp.asientos).split(';').filter(Boolean).map((a) => { const [dx, dy, k] = a.split(',').map(Number); return [Math.round(o.x + dx * sx), Math.round(o.y + dy * sy), Math.round(k * sy)] as [number, number, number]; });
+    /** "x,y,w,h" of its image, in the world. */
+    const inside = (v: unknown) => { const [a, b, c, e] = String(v).split(',').map(Number); return [x0 + a * sx, y0 + b * sy, c * sx, e * sy] as [number, number, number, number]; };
+    // a blackboard: where it is written on; a scoreboard: the boxes of red and blue
+    if (tp.pizarra) out.pizarra = inside(tp.pizarra);
+    if (tp.marcador) out.marcador = String(tp.marcador).split(';').filter(Boolean).map(inside);
+    // a basket: "aro" = "x,y,gx,gy" of its image: the middle of the ring, and the ground under it
+    if (tp.aro) { const [a, b, c, e] = String(tp.aro).split(',').map(Number); out.aro = [x0 + a * sx, y0 + b * sy, x0 + c * sx, y0 + e * sy]; }
     // its tabletop, where plates can be put: "mesa" = "x,y,w,h" in its image's px, or just true (the upper part)
     if (tp.mesa) {
       const [mx, my, mw, mh] = typeof tp.mesa === 'string' ? tp.mesa.split(',').map(Number) : [2, 2, iw - 4, Math.round(ih * 0.5)];
@@ -331,7 +345,7 @@ const fondo = mp.fondo ? color(mp.fondo, '') : undefined;
 const night = { color: color(mp.noche_color, '#2d3a5f'), darkness: Number(mp.noche_oscuridad ?? 1) };
 
 console.log(`${mapName}: ${MW}x${MH} casillas de ${TW} px, ${objects.length} objetos (${objects.filter((o) => o.flat).length} en el suelo), ${blocks.length} zonas de choque, ${shadows.length} sombras sueltas, spawn ${spawn.join(',')}`);
-return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, blocks, ice, exits, garlands, shadows, telesilla, carreras: carreras.length ? carreras : undefined, objects };
+return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, balon, blocks, ice, exits, garlands, shadows, telesilla, carreras: carreras.length ? carreras : undefined, objects };
 }
 
 /** Interiors kept as files but out of the game: the first café, now the restaurant (take it out of here to bring it back). */
@@ -380,6 +394,16 @@ const lines = [
   '  mesa?: [number, number, number, number];',
   '  /** A stool: how many px over its base point its seat is; you sit up there (tile property "asiento"). */',
   '  asiento?: number;',
+  '  /** Clicking it gives you this (tile property "cosa": "cuaderno", "varita"…, see escuela.ts); it stays there for the others. */',
+  '  cosa?: string;',
+  '  /** The places to sit of a bench: x, y (world) and how high over the ground (tile property "asientos"). */',
+  '  asientos?: [x: number, y: number, up: number][];',
+  '  /** A blackboard: the world rectangle [x, y, w, h] that is written on (tile property "pizarra"). */',
+  '  pizarra?: [number, number, number, number];',
+  '  /** A scoreboard: the boxes of the red and the blue points (tile property "marcador"). */',
+  '  marcador?: [number, number, number, number][];',
+  '  /** A basket: the middle of its ring and the ground under it (tile property "aro"). */',
+  '  aro?: [x: number, y: number, gx: number, gy: number];',
   '}',
   '',
   'export interface GameMap {',
@@ -395,6 +419,8 @@ const lines = [
   '  /** The color around an interior (only interiors have it). */',
   '  fondo?: string;',
   '  spawn: [number, number];',
+  '  /** Where the basketball waits when nobody has it (point "balon"). */',
+  '  balon?: [number, number];',
   '  /** Blocked rectangles in world pixels: the objects\' "choque", the walls and the blocked ice. */',
   '  blocks: [number, number, number, number][];',
   '  /** Ice: world rectangles [x, y, w, h] where the feet skate. */',

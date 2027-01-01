@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { worldOf } from '../../shared/src/world.ts';
 import { SNOWBALL, type PlayerState, type ServerMsg } from '../../shared/src/protocol.ts';
 import { BAG_SLOTS, EASEL_MS, PRESENT_MS, VOTES, TITLE_MAX, easelProblem, type BagClientMsg, type Easel } from '../../shared/src/mochila.ts';
+import { BALL, isNotebook } from '../../shared/src/escuela.ts';
 import { cleanChat } from './filter.ts';
 import { dropPic, getPic, guestKey, openBag, publicKey, putPic, samePlace, saveBag, shown, tally, type Bag, type Kept } from './mochila.ts';
 
@@ -25,6 +26,10 @@ export interface Host<C extends Who> {
   /** The same, with someone who may have left: their key while they played (keyOf) or their account. */
   shuns(c: C, who: { key?: string; uid?: string }): boolean;
   keyOf(c: C): string;
+  /** The ball in the hand goes to the floor (it is never put away). */
+  dropBall(c: C): void;
+  /** A notebook was thrown away: what was written in it goes too. */
+  forget(n: string): void;
 }
 interface Present<C> { id: string; t: string; from: C; to: C; bag: Bag; theirs: Bag; timer: ReturnType<typeof setTimeout> }
 interface Placed extends Omit<Easel, 'n' | 'yo'> { /** Who put it (Host.keyOf), and the backpack key of who drew it. */ quien: string; autor: string; mapa: string; bag: Bag; timer: ReturnType<typeof setTimeout> }
@@ -67,6 +72,9 @@ export class Bags<C extends Who> {
       this.host.send(c, { t: 'notice', msg: 'No se pudo abrir tu mochila. Vuelve a entrar en un momento.' });
     }
   }
+  /** Who has this HTTP key now, and someone's backpack. */
+  byKey(k: string) { return this.keys.get(k); }
+  bagOf(c: C) { return this.bags.get(c); }
   leave(c: C) {
     this.dropPresents(c);
     const k = this.keyOf.get(c);
@@ -102,7 +110,7 @@ export class Bags<C extends Who> {
     }
     const at = (i: unknown): i is number => Number.isInteger(i) && (i as number) >= 0 && (i as number) < BAG_SLOTS;
     if (m.op === 'guardar') {
-      if (!p.food || p.food === SNOWBALL) return;
+      if (!p.food || p.food === SNOWBALL || p.food === BALL) return;
       const i = bag.slots.indexOf(null);
       if (i < 0) return this.host.send(c, { t: 'bolsa', slots: shown(bag.slots), que: 'lleno' });
       bag.slots[i] = { k: 'cosa', n: p.food };
@@ -111,6 +119,7 @@ export class Bags<C extends Who> {
     } else if (m.op === 'usar') {
       const s = at(m.i) ? bag.slots[m.i] : null;
       if (s?.k !== 'cosa' || p.pinta) return;
+      if (p.food === BALL) this.host.dropBall(c);
       const had = p.food;
       bag.slots[m.i] = had && had !== SNOWBALL ? { k: 'cosa', n: had } : null;
       this.hold(c, s.n);
@@ -120,6 +129,7 @@ export class Bags<C extends Who> {
       if (!s || (s.k === 'dibujo' && s.puesto) || (s.k !== 'cosa' && (s.id !== m.id || this.giving.has(s.id)))) return;
       bag.slots[m.i] = null;
       if (s.k !== 'cosa') void dropPic(s.id, bag.key);
+      else if (isNotebook(s.n)) this.host.forget(s.n);
       this.changed(bag);
     } else if (m.op === 'mover') {
       if (!at(m.a) || !at(m.b) || m.a === m.b) return;

@@ -3,7 +3,7 @@ import { floatingFigure, previewBox } from './preview.ts';
 import { charBar } from './charbar.ts';
 import { getFrame } from './sprites.ts';
 import {
-  renderCharacter, markColors, MAX_MARKS, GAZES, CATALOG, HAIR_PATTERNS, HAIR_PATTERN_ORDER, hairPattern, EYE_STYLES, BROW_STYLES, MOUTH_STYLES, itemColors, OUTLINE_SLOTS, autoOutline, autoSkinOutline, STAND_ROWS, ANCHOR_Y, poseHead,
+  renderCharacter, markColors, MAX_MARKS, GAZES, CATALOG, HAIR_PATTERNS, HAIR_PATTERN_ORDER, HAIR_SLOTS, DESIGN_PATTERN, hairDesign, patternOf, EYE_STYLES, BROW_STYLES, MOUTH_STYLES, itemColors, OUTLINE_SLOTS, autoOutline, autoSkinOutline, STAND_ROWS, ANCHOR_Y, poseHead,
   type Anim, type Appearance, type ItemSlot,
 } from '../../shared/src/character.ts';
 import { MARKINGS } from '../../shared/src/markings.ts';
@@ -22,8 +22,11 @@ interface Hooks {
   inGame?: boolean;
 }
 
-/** Pigtail slots: they follow the hairstyle's color. */
+/** Pigtail slots: they follow a whole hairstyle's color (unless they have their own). */
 const PIGTAIL_SLOTS: readonly ItemSlot[] = ['pigtailL', 'pigtailR'];
+
+/** The sections of the hair tab. */
+const HAIR_TAB: Record<string, ItemSlot[]> = { completo: ['hairFront'], base: ['hairBase'], flequillo: ['hairBangs'], mechones: ['hairLocks'], 'atrás': ['hairBack'], coletas: ['pigtailL', 'pigtailR'] };
 
 /** Item cards already drawn (by slot, item and colors), so the panel redraws fast. */
 const cardCache = new Map<string, HTMLCanvasElement>();
@@ -40,7 +43,7 @@ function itemCard(slot: ItemSlot, item: Appearance[ItemSlot], outlines: boolean)
   const bare = { ...structuredClone(newCharacter().appearance), skin: '#ff00ff', outlines };
   const withItem = { ...structuredClone(bare), [slot]: structuredClone(item) };
   // hair, pigtails and tails without the body: the part behind it shows too
-  const hair = slot === 'hairFront' || slot === 'hairBack' || slot === 'pigtailL' || slot === 'pigtailR' || slot === 'tail';
+  const hair = HAIR_SLOTS.includes(slot) || slot === 'tail';
   const fr = renderCharacter(withItem, 'stand', false, 0, {}, hair, true);
   // without the body the face is still drawn: comparing with the bare frame (no body) takes it out
   const base = renderCharacter(bare, 'stand', false, 0, {}, hair, true);
@@ -121,13 +124,16 @@ export interface EditorApi {
   dirty: () => boolean;
   /** Saves it; false if it failed. */
   save: () => Promise<boolean>;
+  /** The character in the editor as it is saved. */
+  saved: () => Character;
 }
 
-export function openEditor(root: HTMLElement, original: Character, isNew: boolean, hooks: Hooks): EditorApi {
-  let saved = structuredClone(original);
+/** stored: how the character is saved, if it comes here with something else on (a coat rack's uniform): undo and Revertir go back to it. */
+export function openEditor(root: HTMLElement, original: Character, isNew: boolean, hooks: Hooks, stored: Character = original): EditorApi {
+  let saved = structuredClone(stored);
   let c: Character = structuredClone(original);
   let tab: Tab = 'cuerpo';
-  let sub: Record<string, string> = { ropa: 'superior', accesorios: 'cabeza' };
+  let sub: Record<string, string> = { ropa: 'superior', accesorios: 'cabeza', cabello: 'completo' };
   let anim: Anim = 'idle';
   /** 4x by default (the player may change it; it is not remembered). */
   let zoom = 4;
@@ -135,10 +141,25 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
   /** Preview only: the head turned to the other side (H in the game). */
   let headFlip = false;
   let bg = localStorage.getItem('ht.previewBg') ?? '#90ee90';
-  let matchHair = true;
+  /** One color for all the hair: on while every part has the same one. */
+  const sameHair = (a: Appearance) => new Set(HAIR_SLOTS.filter((s) => a[s].id && !(a.hairFront.id && PIGTAIL_SLOTS.includes(s) && !a[s].own)).map((s) => a[s].c[0])).size <= 1;
+  let matchHair = sameHair(original.appearance);
+  /** With one color for all the hair, the color (and outline) just changed in a part goes to the others. */
+  function spreadHair(a: Appearance, was: Appearance) {
+    if (!matchHair) return;
+    const on = HAIR_SLOTS.filter((s) => a[s].id);
+    const from = on.find((s) => was[s].id && (a[s].c[0] !== was[s].c[0] || (a[s].o?.[0] ?? null) !== (was[s].o?.[0] ?? null)));
+    if (!from) return;
+    for (const s of on) {
+      if (s === from) continue;
+      a[s].c[0] = a[from].c[0];
+      const line = a[from].o?.[0] ?? null;
+      if (line || a[s].o) { const o = [...(a[s].o ?? [])]; o[0] = line; for (let k = 0; k < o.length; k++) o[k] ??= null; a[s].o = o; }
+    }
+  }
   /** The marking layer chosen in the face tab: -1 = the base layer (the head's color). */
   let markSel = -1;
-  const undo: Appearance[] = [];
+  const undo: Appearance[] = JSON.stringify(stored.appearance) === JSON.stringify(original.appearance) ? [] : [structuredClone(stored.appearance)];
   const redo: Appearance[] = [];
 
   // the name is in the bar above: the preview shows only the character
@@ -155,7 +176,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     redo.length = 0;
     const a = structuredClone(c.appearance);
     fn(a);
-    if (matchHair && a.hairBack.id && a.hairFront.id) a.hairBack.c[0] = a.hairFront.c[0];
+    spreadHair(a, c.appearance);
     c = { ...c, appearance: a };
     if (rebuild) renderPanel();
     renderToolbar();
@@ -164,7 +185,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
   const live = (fn: (a: Appearance) => void) => {
     const a = structuredClone(c.appearance);
     fn(a);
-    if (matchHair && a.hairBack.id && a.hairFront.id) a.hairBack.c[0] = a.hairFront.c[0];
+    spreadHair(a, c.appearance);
     c = { ...c, appearance: a };
   };
 
@@ -196,6 +217,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     const choice = await askUnsaved(c, isNew ? null : saved);
     if (choice === 'cancel') return false;
     if (choice === 'save') return doSave();
+    if (!isNew) hooks.onSelect(saved); // as it was saved
     return true;
   }
   /** Opens another character in the editor (a saved one, or a new one). */
@@ -204,6 +226,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     saved = structuredClone(next);
     c = structuredClone(next);
     isNew = nextIsNew;
+    matchHair = sameHair(c.appearance);
     undo.length = 0; redo.length = 0;
     bar.setName(c.name);
     if (!isNew) hooks.onSelect(next);
@@ -254,7 +277,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
         if (hooks.characters().length >= MAX_CHARACTERS) return toast(`Llegaste al máximo de ${MAX_CHARACTERS} personajes: borra uno para crear otro`);
         c = newCharacter(c.name + ' 2', c.appearance); isNew = true; bar.setName(c.name); toast('Copia creada (aún sin guardar)');
       } }, 'Duplicar'),
-      h('button.btn', { onclick: () => { c = structuredClone(saved); bar.setName(c.name); renderPanel(); } }, 'Revertir'),
+      h('button.btn', { onclick: () => { if (!dirty()) return; undo.push(c.appearance); redo.length = 0; c = structuredClone(saved); matchHair = sameHair(c.appearance); bar.setName(c.name); renderPanel(); renderToolbar(); } }, 'Revertir'),
       h('button.btn.white', { onclick: doSave }, 'Guardar'),
     ),
     hooks.inGame ? null : h('button.play', { onclick: async () => { if (await doSave()) hooks.onPlay(); } }, h('b', {}, 'Guardar y Jugar'), ' en Servidor Latino'),
@@ -427,30 +450,39 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
         // the colors and custom outlines stay when switching between styles of the same section
         const p = a[slot].p;
         // pigtails show the hair's color; a first tail starts in it too
-        const hairC = a.hairFront.id ? a.hairFront.c[0] : null;
-        const c0 = hairC && (PIGTAIL_SLOTS.includes(slot) || (slot === 'tail' && !a.tail.id)) ? [hairC] : a[slot].c;
-        a[slot] = { id, c: itemColors(slot, { id, c: c0, p }), ...(a[slot].o ? { o: a[slot].o } : {}), ...(p ? { p } : {}) };
+        const isHair = HAIR_SLOTS.includes(slot), other = HAIR_SLOTS.find((s) => s !== slot && a[s].id && (a[s].own || !PIGTAIL_SLOTS.includes(s))) ?? HAIR_SLOTS.find((s) => s !== slot && a[s].id);
+        const hairC = other ? a[other].c[0] : null;
+        // the first time, a part of the hair starts in the color (and outline) of the hair there is
+        const first = !a[slot].id && hairC && (isHair || slot === 'tail');
+        const c0 = first ? [hairC] : a[slot].c;
+        const o = first && isHair && a[other!].o?.[0] ? [a[other!].o![0]] : a[slot].o;
+        // each author's colors are the ones of that hair
+        const cs = p === DESIGN_PATTERN && id !== a[slot].id ? c0.slice(0, 1) : c0;
+        const own = a[slot].own;
+        a[slot] = { id, c: itemColors(slot, { id, c: cs, p }), ...(o ? { o } : {}), ...(p ? { p } : {}), ...(own ? { own } : {}) };
       }),
     ];
     // hair: the color patterns (one color for all, or several by regions), as cards of the hairstyle itself
-    if (it.id && slot === 'hairFront') {
+    if (it.id && HAIR_SLOTS.includes(slot)) {
       out.push(h('div.subhead', {}, 'Patrón de color'),
-        h('div.igrid.patgrid', {}, ...HAIR_PATTERN_ORDER.map((p) => { const pt = HAIR_PATTERNS[p];
-          const item: Appearance[ItemSlot] = { ...structuredClone(it), p };
+        h('div.igrid.patgrid', {}, ...HAIR_PATTERN_ORDER.filter((p) => p !== DESIGN_PATTERN || hairDesign(slot, it.id).length).map((p) => { const pt = HAIR_PATTERNS[p];
+          const cs = p === DESIGN_PATTERN && p !== patternOf(slot, it) ? it.c.slice(0, 1) : it.c;
+          const item: Appearance[ItemSlot] = { ...structuredClone(it), c: cs, p };
           item.c = itemColors(slot, item);
           if (!p) delete item.p;
-          return h('button' + (p === hairPattern(it) ? '.on' : ''), { title: pt.name, onclick: () => update((a) => {
-            a[slot] = { ...a[slot], c: itemColors(slot, { ...a[slot], p }), p };
+          const mine = p === DESIGN_PATTERN;
+          return h('button' + (p === patternOf(slot, it) ? '.on' : '') + (mine ? '.design' : ''), { title: mine ? 'Diseño original: los colores que le puso su autor' : pt.name, onclick: () => update((a) => {
+            a[slot] = { ...a[slot], c: itemColors(slot, { ...a[slot], c: cs, p }), p };
             if (!p) delete a[slot].p;
           }) }, itemCard(slot, item, c.appearance.outlines));
         })));
     }
-    // pigtails take the hairstyle's color (their own only without a hairstyle)
-    if (it.id && PIGTAIL_SLOTS.includes(slot) && c.appearance.hairFront.id) out.push(h('div.muted', {}, 'Usa el color del peinado.'));
-    else if (it.id) {
+    // pigtails take a whole hairstyle's color, unless the hair is not all the same color
+    const follows = !!it.id && PIGTAIL_SLOTS.includes(slot) && !!c.appearance.hairFront.id && !it.own;
+    if (it.id) {
       const def = styles[it.id];
       itemColors(slot, it).forEach((_, i) => {
-        if (slot === 'hairBack' && i === 0 && matchHair && c.appearance.hairFront.id) return;
+        if (follows && i === 0) { out.push(h('div.muted', {}, 'Usa el color del peinado.')); return; }
         const outline: OutlineCtl | undefined = OUTLINE_SLOTS.includes(slot) ? {
           get: () => c.appearance[slot].o?.[i] ?? null,
           auto: () => autoOutline(slot, { ...c.appearance[slot], c: itemColors(slot, c.appearance[slot]) }, i),
@@ -483,7 +515,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
    */
   function faceCard(a: Appearance, drop: { mouth?: boolean; brows?: boolean; eyes?: boolean } = {}): Appearance {
     const none = { id: 0, c: [] };
-    const f: Appearance = { ...a, hairFront: none, hairBack: none, head: none, horns: none, face: none, pigtailL: none, pigtailR: none, phones: none };
+    const f: Appearance = { ...a, hairFront: none, hairBack: none, hairBase: none, hairLocks: none, hairBangs: none, head: none, horns: none, face: none, pigtailL: none, pigtailR: none, phones: none };
     if (drop.mouth) f.mouth = { id: 0 };
     if (drop.brows) f.brows = { ...a.brows, id: 0 };
     if (drop.eyes) f.eyes = structuredClone(newCharacter().appearance.eyes);
@@ -651,8 +683,9 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     return out;
   }
 
-  function subTabs(key: string, names: string[]) {
-    return h('div.subtabs', {}, ...names.map((n) => h('button' + (sub[key] === n ? '.on' : ''), { onclick: () => { sub[key] = n; renderPanel(); } }, n)));
+  /** used: the ones with something put on get a dot. */
+  function subTabs(key: string, names: string[], used?: (n: string) => boolean) {
+    return h('div.subtabs', {}, ...names.map((n) => h('button' + (sub[key] === n ? '.on' : '') + (used?.(n) ? '.used' : ''), { onclick: () => { sub[key] = n; renderPanel(); } }, n)));
   }
 
   // ---------------- panel content
@@ -686,16 +719,31 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       rows.push(h('label.check', {}, outlines, ' Permitir contornos personalizados'));
       if (A.outlines) rows.push(h('div.muted', {}, 'Junto a cada color aparece el de su contorno. Ábrelo con el candado para elegir cualquier color; ciérralo para volver al automático. Los ojos no llevan contorno propio.'));
     } else if (tab === 'cabello') {
-      rows.push(...itemSection('Peinado (adelante)', 'hairFront'));
-      rows.push(...itemSection('Coleta izquierda', 'pigtailL'));
-      rows.push(...itemSection('Coleta derecha', 'pigtailR'));
-      // back hair styles come later: the section appears once the catalog has some
-      if (CATALOG.hairBack.length > 1) {
+      rows.push(subTabs('cabello', ['completo', 'base', 'flequillo', 'mechones', 'atrás', 'coletas'], (n) => HAIR_TAB[n].some((x) => !!A[x].id)));
+      const s = sub.cabello;
+      if (HAIR_SLOTS.filter((x) => A[x].id).length > 1) {
         const chk = h('input', { type: 'checkbox', checked: matchHair }) as HTMLInputElement;
-        chk.onchange = () => { matchHair = chk.checked; update(() => {}); };
-        rows.push(h('label.check', {}, chk, ' Pelo de atrás del mismo color'));
-        rows.push(...itemSection('Pelo de atrás', 'hairBack'));
+        chk.onchange = () => {
+          matchHair = chk.checked;
+          update((a) => {
+            // apart: each pigtail keeps the color it had; together: everything takes this section's color
+            const lead = HAIR_TAB[s].find((x) => a[x].id && (a[x].own || !PIGTAIL_SLOTS.includes(x))) ?? HAIR_SLOTS.find((x) => a[x].id)!;
+            const { c: cc, o } = structuredClone(a[lead]);
+            for (const x of HAIR_SLOTS) {
+              if (!a[x].id) continue;
+              if (PIGTAIL_SLOTS.includes(x) && a.hairFront.id && !matchHair && !a[x].own) { a[x].own = true; a[x].c[0] = a.hairFront.c[0]; if (a.hairFront.o?.[0]) a[x].o = [a.hairFront.o[0], ...(a[x].o ?? []).slice(1)]; }
+              if (matchHair) { delete a[x].own; a[x].c[0] = cc[0]; if (o?.[0] || a[x].o) a[x].o = [o?.[0] ?? null, ...(a[x].o ?? []).slice(1)]; }
+            }
+          });
+        };
+        rows.push(h('label.check', {}, chk, ' Mismo color en todo el cabello'));
       }
+      if (s === 'completo') rows.push(h('div.muted', {}, 'Un peinado entero. Para armar el tuyo, quítalo (✕) y combina las otras secciones; también se pueden sumar encima.'), ...itemSection('Peinado completo', 'hairFront'));
+      if (s === 'base') rows.push(...itemSection('Base y orejas', 'hairBase'));
+      if (s === 'flequillo') rows.push(...itemSection('Flequillo', 'hairBangs'));
+      if (s === 'mechones') rows.push(...itemSection('Mechones laterales', 'hairLocks'));
+      if (s === 'atrás') rows.push(...itemSection('Cabello de atrás', 'hairBack'));
+      if (s === 'coletas') rows.push(...itemSection('Coleta izquierda', 'pigtailL'), ...itemSection('Coleta derecha', 'pigtailR'));
     } else if (tab === 'cara') {
       rows.push(...faceRows());
     } else if (tab === 'ropa') {
@@ -743,6 +791,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     current: () => c,
     dirty,
     save: doSave,
+    saved: () => saved,
   };
 }
 

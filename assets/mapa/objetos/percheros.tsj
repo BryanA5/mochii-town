@@ -1,0 +1,264 @@
+{
+ "columns": 0,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "margin": 0,
+ "name": "percheros",
+ "objectalignment": "bottom",
+ "spacing": 0,
+ "tilecount": 4,
+ "tiledversion": "1.10.2",
+ "tilewidth": 33,
+ "tileheight": 62,
+ "type": "tileset",
+ "version": "1.10",
+ "tiles": [
+  {
+   "id": 0,
+   "image": "perchero-chef.png",
+   "imagewidth": 33,
+   "imageheight": 62,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "perchero-chef"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "perchero-chef"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "perchero-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -9.5
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 10,
+      "y": 55,
+      "width": 13,
+      "height": 6,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 1,
+   "image": "perchero-mesero.png",
+   "imagewidth": 33,
+   "imageheight": 62,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "perchero-mesero"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "perchero-mesero"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "perchero-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -9.5
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 10,
+      "y": 55,
+      "width": 13,
+      "height": 6,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "image": "perchero-profesor.png",
+   "imagewidth": 33,
+   "imageheight": 62,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "perchero-profesor"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "perchero-profesor"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "perchero-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -9.5
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 10,
+      "y": 55,
+      "width": 13,
+      "height": 6,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "image": "perchero-escolar.png",
+   "imagewidth": 33,
+   "imageheight": 62,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "perchero-escolar"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "perchero-escolar"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "perchero-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -9.5
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    }
+   ],
+   "objectgroup": {
+    "type": "objectgroup",
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 10,
+      "y": 55,
+      "width": 13,
+      "height": 6,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  }
+ ]
+}

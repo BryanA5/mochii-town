@@ -41,6 +41,8 @@ export const FACE_ART_DIR = new URL('ropa/cara/', ASSETS);
 export const GLASSES_ART_DIR = new URL('ropa/lentes/', ASSETS);
 /** Pigtails (in the hair palette: they take the hair color), aligned with parado: image-left, image-right and loose ponytails. */
 export const PIGTAIL_DIRS = { izquierda: new URL('coletas/izquierda/', ASSETS), derecha: new URL('coletas/derecha/', ASSETS), atras: new URL('coletas/atras/', ASSETS) };
+/** Hair in sections (base, fringe, front locks, back hair), to be combined: hair palette, aligned with parado. */
+export const HAIR_PART_DIRS = { atras: new URL('peinados/secciones/atras/', ASSETS), base: new URL('peinados/secciones/base/', ASSETS), flequillo: new URL('peinados/secciones/flequillo/', ASSETS), mechones: new URL('peinados/secciones/mechones/', ASSETS) };
 /** Animal tails (and wings): gray, tinted; they follow the hips. Headphones: gray, head-local like ropa/cuernos. */
 export const TAIL_ART_DIR = new URL('ropa/colas/', ASSETS);
 export const PHONE_ART_DIR = new URL('ropa/audifonos/', ASSETS);

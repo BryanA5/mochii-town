@@ -1,0 +1,2760 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "name": "escuela",
+ "tilewidth": 1084,
+ "tileheight": 324,
+ "tilecount": 73,
+ "columns": 0,
+ "margin": 0,
+ "spacing": 0,
+ "objectalignment": "bottom",
+ "grid": {
+  "orientation": "orthogonal",
+  "width": 1,
+  "height": 1
+ },
+ "tiles": [
+  {
+   "id": 0,
+   "image": "esc-pizarra.png",
+   "imagewidth": 172,
+   "imageheight": 81,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-pizarra"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -4
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "pizarra"
+    },
+    {
+     "name": "pizarra",
+     "type": "string",
+     "value": "8,8,152,58"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "image": "esc-pupitre.png",
+   "imagewidth": 48,
+   "imageheight": 41,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-pupitre"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-pupitre-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -23.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    },
+    {
+     "name": "mesa",
+     "type": "string",
+     "value": "2,2,42,14"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 14,
+      "width": 46,
+      "height": 25,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "image": "esc-silla-azul.png",
+   "imagewidth": 30,
+   "imageheight": 44,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-silla-azul"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-silla-azul-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -13.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -24
+    },
+    {
+     "name": "asiento",
+     "type": "int",
+     "value": 8
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "image": "esc-silla-roja.png",
+   "imagewidth": 30,
+   "imageheight": 44,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-silla-roja"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-silla-roja-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -13.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -24
+    },
+    {
+     "name": "asiento",
+     "type": "int",
+     "value": 8
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "image": "esc-silla-verde.png",
+   "imagewidth": 30,
+   "imageheight": 44,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-silla-verde"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-silla-verde-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -13.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -24
+    },
+    {
+     "name": "asiento",
+     "type": "int",
+     "value": 8
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "image": "esc-escritorio.png",
+   "imagewidth": 98,
+   "imageheight": 56,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-escritorio"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-escritorio-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -47.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "mesa",
+     "type": "string",
+     "value": "2,2,92,24"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 18,
+      "width": 96,
+      "height": 38,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "image": "esc-silla-profe.png",
+   "imagewidth": 34,
+   "imageheight": 54,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-silla-profe"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-silla-profe-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -14.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -28
+    },
+    {
+     "name": "asiento",
+     "type": "int",
+     "value": 11
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "image": "esc-globo.png",
+   "imagewidth": 27,
+   "imageheight": 38,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-globo"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "image": "esc-mapamundi.png",
+   "imagewidth": 94,
+   "imageheight": 58,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-mapamundi"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "image": "esc-abecedario.png",
+   "imagewidth": 166,
+   "imageheight": 18,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-abecedario"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "image": "esc-ventana.png",
+   "imagewidth": 66,
+   "imageheight": 71,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-ventana"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "image": "esc-reloj.png",
+   "imagewidth": 28,
+   "imageheight": 28,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-reloj"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "image": "esc-repisa.png",
+   "imagewidth": 86,
+   "imageheight": 57,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-repisa"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-repisa-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -41.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    },
+    {
+     "name": "mesa",
+     "type": "string",
+     "value": "2,13,78,8"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 32,
+      "width": 82,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "image": "esc-cuaderno-rosa.png",
+   "imagewidth": 36,
+   "imageheight": 16,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cuaderno-rosa"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "cosa",
+     "type": "string",
+     "value": "cuaderno-rosa"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "image": "esc-cuaderno-celeste.png",
+   "imagewidth": 36,
+   "imageheight": 16,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cuaderno-celeste"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "cosa",
+     "type": "string",
+     "value": "cuaderno-celeste"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "image": "esc-cuaderno-verde.png",
+   "imagewidth": 36,
+   "imageheight": 16,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cuaderno-verde"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "cosa",
+     "type": "string",
+     "value": "cuaderno-verde"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "image": "esc-tarima.png",
+   "imagewidth": 168,
+   "imageheight": 59,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-tarima"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "suelo"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "image": "esc-telon.png",
+   "imagewidth": 150,
+   "imageheight": 100,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-telon"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 88,
+      "width": 146,
+      "height": 10,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 18,
+   "image": "esc-caballete-flor.png",
+   "imagewidth": 34,
+   "imageheight": 57,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-caballete-flor"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-caballete-flor-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -16.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "caballete"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 6,
+      "y": 46,
+      "width": 24,
+      "height": 10,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "image": "esc-caballete-paisaje.png",
+   "imagewidth": 34,
+   "imageheight": 57,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-caballete-paisaje"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-caballete-paisaje-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -16.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "caballete"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 6,
+      "y": 46,
+      "width": 24,
+      "height": 10,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "image": "esc-caballete-retrato.png",
+   "imagewidth": 34,
+   "imageheight": 57,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-caballete-retrato"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-caballete-retrato-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -16.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "caballete"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 6,
+      "y": 46,
+      "width": 24,
+      "height": 10,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "image": "esc-caballete-blanco.png",
+   "imagewidth": 34,
+   "imageheight": 57,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-caballete-blanco"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-caballete-blanco-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -16.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "caballete"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 6,
+      "y": 46,
+      "width": 24,
+      "height": 10,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 22,
+   "image": "esc-banquito-arte.png",
+   "imagewidth": 28,
+   "imageheight": 30,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-banquito-arte"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-banquito-arte-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -11.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -6
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "asiento",
+     "type": "int",
+     "value": 11
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "image": "esc-mesa-pinturas.png",
+   "imagewidth": 116,
+   "imageheight": 58,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-mesa-pinturas"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-mesa-pinturas-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -56.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "mesa",
+     "type": "string",
+     "value": "3,6,108,20"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 28,
+      "width": 112,
+      "height": 28,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 24,
+   "image": "esc-busto.png",
+   "imagewidth": 34,
+   "imageheight": 82,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-busto"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-busto-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -17.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 66,
+      "width": 32,
+      "height": 14,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 25,
+   "image": "esc-maniqui.png",
+   "imagewidth": 22,
+   "imageheight": 42,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-maniqui"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "image": "esc-lienzos.png",
+   "imagewidth": 66,
+   "imageheight": 52,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-lienzos"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-lienzos-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -33.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 38,
+      "width": 66,
+      "height": 15,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 27,
+   "image": "esc-cuadro-noche.png",
+   "imagewidth": 56,
+   "imageheight": 44,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cuadro-noche"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "image": "esc-cuadro-formas.png",
+   "imagewidth": 44,
+   "imageheight": 52,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cuadro-formas"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "image": "esc-cuadro-gato.png",
+   "imagewidth": 44,
+   "imageheight": 44,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cuadro-gato"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "image": "esc-tendedero.png",
+   "imagewidth": 166,
+   "imageheight": 38,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-tendedero"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "image": "esc-rueda-color.png",
+   "imagewidth": 44,
+   "imageheight": 44,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-rueda-color"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "image": "esc-manchas.png",
+   "imagewidth": 62,
+   "imageheight": 23,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-manchas"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "suelo"
+    }
+   ]
+  },
+  {
+   "id": 33,
+   "image": "esc-lavadero-arte.png",
+   "imagewidth": 74,
+   "imageheight": 57,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-lavadero-arte"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-lavadero-arte-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -35.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 36,
+      "width": 70,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 34,
+   "image": "esc-librero-1.png",
+   "imagewidth": 84,
+   "imageheight": 109,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-librero-1"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-librero-1-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -41.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "librero"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 84,
+      "width": 80,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 35,
+   "image": "esc-librero-2.png",
+   "imagewidth": 84,
+   "imageheight": 109,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-librero-2"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-librero-2-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -41.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "librero"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 84,
+      "width": 80,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 36,
+   "image": "esc-librero-3.png",
+   "imagewidth": 84,
+   "imageheight": 109,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-librero-3"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-librero-3-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -41.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "librero"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 84,
+      "width": 80,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 37,
+   "image": "esc-librero-bajo.png",
+   "imagewidth": 84,
+   "imageheight": 55,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-librero-bajo"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-librero-bajo-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -41.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "librero"
+    },
+    {
+     "name": "mesa",
+     "type": "string",
+     "value": "2,1,78,8"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 34,
+      "width": 80,
+      "height": 20,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 38,
+   "image": "esc-mesa-lectura.png",
+   "imagewidth": 142,
+   "imageheight": 55,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-mesa-lectura"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-mesa-lectura-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -69.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -9
+    },
+    {
+     "name": "mesa",
+     "type": "string",
+     "value": "3,2,134,24"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 24,
+      "width": 140,
+      "height": 33,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 39,
+   "image": "esc-lampara-verde.png",
+   "imagewidth": 34,
+   "imageheight": 30,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-lampara-verde"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "luces",
+     "type": "string",
+     "value": "0,6,58,#ffe6a0,14"
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "image": "esc-sillon-verde.png",
+   "imagewidth": 54,
+   "imageheight": 56,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-sillon-verde"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-sillon-verde-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -25.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -24
+    },
+    {
+     "name": "asiento",
+     "type": "int",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "id": 41,
+   "image": "esc-sillon-rojo.png",
+   "imagewidth": 54,
+   "imageheight": 56,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-sillon-rojo"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-sillon-rojo-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -25.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -24
+    },
+    {
+     "name": "asiento",
+     "type": "int",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "id": 42,
+   "image": "esc-alfombra.png",
+   "imagewidth": 238,
+   "imageheight": 138,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-alfombra"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "suelo"
+    }
+   ]
+  },
+  {
+   "id": 43,
+   "image": "esc-escalera-libros.png",
+   "imagewidth": 30,
+   "imageheight": 120,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-escalera-libros"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 104,
+      "width": 28,
+      "height": 12,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 44,
+   "image": "esc-mostrador.png",
+   "imagewidth": 148,
+   "imageheight": 56,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-mostrador"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-mostrador-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -72.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "mesa",
+     "type": "string",
+     "value": "3,2,140,22"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 24,
+      "width": 146,
+      "height": 38,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 45,
+   "image": "esc-pila-libros.png",
+   "imagewidth": 28,
+   "imageheight": 26,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-pila-libros"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 46,
+   "image": "esc-pila-libros-2.png",
+   "imagewidth": 25,
+   "imageheight": 20,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-pila-libros-2"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 47,
+   "image": "esc-puerta.png",
+   "imagewidth": 118,
+   "imageheight": 116,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-puerta"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -6
+    }
+   ]
+  },
+  {
+   "id": 48,
+   "image": "esc-escalon.png",
+   "imagewidth": 152,
+   "imageheight": 30,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-escalon"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "suelo"
+    }
+   ]
+  },
+  {
+   "id": 49,
+   "image": "esc-tapete.png",
+   "imagewidth": 128,
+   "imageheight": 44,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-tapete"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "suelo"
+    }
+   ]
+  },
+  {
+   "id": 50,
+   "image": "esc-casilleros-azul.png",
+   "imagewidth": 74,
+   "imageheight": 98,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-casilleros-azul"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-casilleros-azul-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -37.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 74,
+      "width": 72,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 51,
+   "image": "esc-casilleros-rojo.png",
+   "imagewidth": 74,
+   "imageheight": 98,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-casilleros-rojo"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-casilleros-rojo-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -37.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 74,
+      "width": 72,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 52,
+   "image": "esc-casilleros-amarillo.png",
+   "imagewidth": 74,
+   "imageheight": 98,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-casilleros-amarillo"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-casilleros-amarillo-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -37.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 74,
+      "width": 72,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 53,
+   "image": "esc-banca.png",
+   "imagewidth": 94,
+   "imageheight": 34,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-banca"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-banca-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -44.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -14
+    },
+    {
+     "name": "asientos",
+     "type": "string",
+     "value": "-26,-8,10;0,-8,10;26,-8,10"
+    }
+   ]
+  },
+  {
+   "id": 54,
+   "image": "esc-vitrina.png",
+   "imagewidth": 100,
+   "imageheight": 90,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-vitrina"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-vitrina-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -49.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 0,
+      "y": 68,
+      "width": 98,
+      "height": 22,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 55,
+   "image": "esc-bebedero.png",
+   "imagewidth": 44,
+   "imageheight": 55,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-bebedero"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-bebedero-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -20.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 2,
+      "y": 38,
+      "width": 38,
+      "height": 20,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 56,
+   "image": "esc-mural.png",
+   "imagewidth": 110,
+   "imageheight": 66,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-mural"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 57,
+   "image": "esc-cartel-clases.png",
+   "imagewidth": 62,
+   "imageheight": 25,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cartel-clases"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": 150
+    }
+   ]
+  },
+  {
+   "id": 58,
+   "image": "esc-cartel-arte.png",
+   "imagewidth": 46,
+   "imageheight": 25,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cartel-arte"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": 150
+    }
+   ]
+  },
+  {
+   "id": 59,
+   "image": "esc-cartel-biblioteca.png",
+   "imagewidth": 86,
+   "imageheight": 25,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cartel-biblioteca"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": 150
+    }
+   ]
+  },
+  {
+   "id": 60,
+   "image": "esc-cartel-cancha.png",
+   "imagewidth": 64,
+   "imageheight": 25,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cartel-cancha"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": 150
+    }
+   ]
+  },
+  {
+   "id": 61,
+   "image": "esc-marco-claro.png",
+   "imagewidth": 124,
+   "imageheight": 130,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-marco-claro"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 62,
+   "image": "esc-marco-oscuro.png",
+   "imagewidth": 124,
+   "imageheight": 130,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-marco-oscuro"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 63,
+   "image": "esc-estandarte.png",
+   "imagewidth": 36,
+   "imageheight": 71,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-estandarte"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 64,
+   "image": "esc-cancha.png",
+   "imagewidth": 1084,
+   "imageheight": 324,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cancha"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "suelo"
+    }
+   ]
+  },
+  {
+   "id": 65,
+   "image": "esc-aro-rojo.png",
+   "imagewidth": 85,
+   "imageheight": 144,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-aro-rojo"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-aro-rojo-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -28.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "aro",
+     "type": "string",
+     "value": "69,56,69,135"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 1,
+      "y": 118,
+      "width": 36,
+      "height": 16,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 66,
+   "image": "esc-aro-azul.png",
+   "imagewidth": 85,
+   "imageheight": 144,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-aro-azul"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-aro-azul-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -28.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "orden_y",
+     "type": "int",
+     "value": -8
+    },
+    {
+     "name": "aro",
+     "type": "string",
+     "value": "15,56,15,135"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 50,
+      "y": 118,
+      "width": 36,
+      "height": 16,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 67,
+   "image": "esc-marcador.png",
+   "imagewidth": 146,
+   "imageheight": 68,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-marcador"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "marcador",
+     "type": "string",
+     "value": "13,25,50,31;81,25,50,31"
+    }
+   ]
+  },
+  {
+   "id": 68,
+   "image": "esc-gradas.png",
+   "imagewidth": 256,
+   "imageheight": 101,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-gradas"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "suelo"
+    }
+   ]
+  },
+  {
+   "id": 69,
+   "image": "esc-cesta-balones.png",
+   "imagewidth": 52,
+   "imageheight": 53,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-cesta-balones"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "sombra",
+     "type": "string",
+     "value": "esc-cesta-balones-sombra.png"
+    },
+    {
+     "name": "sombra_x",
+     "type": "float",
+     "value": -21.0
+    },
+    {
+     "name": "sombra_y",
+     "type": "int",
+     "value": -7
+    },
+    {
+     "name": "uso",
+     "type": "string",
+     "value": "cesta-balones"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 1,
+      "y": 30,
+      "width": 46,
+      "height": 18,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 70,
+   "image": "esc-banderines.png",
+   "imagewidth": 158,
+   "imageheight": 29,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-banderines"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    }
+   ]
+  },
+  {
+   "id": 71,
+   "image": "esc-varita.png",
+   "imagewidth": 6,
+   "imageheight": 43,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "esc-varita"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "cosa",
+     "type": "string",
+     "value": "varita"
+    }
+   ]
+  },
+  {
+   "id": 72,
+   "image": "escuela.png",
+   "imagewidth": 412,
+   "imageheight": 258,
+   "properties": [
+    {
+     "name": "nombre",
+     "type": "string",
+     "value": "escuela"
+    },
+    {
+     "name": "capa",
+     "type": "string",
+     "value": "objeto"
+    },
+    {
+     "name": "puerta",
+     "type": "string",
+     "value": "184,238,44,18"
+    },
+    {
+     "name": "destino",
+     "type": "string",
+     "value": "escuela"
+    },
+    {
+     "name": "luces",
+     "type": "string",
+     "value": "-52,8,70,#ffc978,64;52,8,70,#ffc978,64;-140,6,60,#8fc7ff,40;-92,6,60,#8fc7ff,40;92,6,60,#8fc7ff,40;140,6,60,#8fc7ff,40"
+    }
+   ],
+   "objectgroup": {
+    "draworder": "index",
+    "id": 2,
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "choque",
+      "type": "",
+      "x": 14,
+      "y": 150,
+      "width": 170,
+      "height": 108,
+      "rotation": 0,
+      "visible": true
+     },
+     {
+      "id": 2,
+      "name": "choque",
+      "type": "",
+      "x": 228,
+      "y": 150,
+      "width": 170,
+      "height": 108,
+      "rotation": 0,
+      "visible": true
+     },
+     {
+      "id": 3,
+      "name": "choque",
+      "type": "",
+      "x": 184,
+      "y": 150,
+      "width": 44,
+      "height": 88,
+      "rotation": 0,
+      "visible": true
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -11,6 +11,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
+import { isNotebook, notebookId } from '../../shared/src/escuela.ts';
 import { BAG_SLOTS, VOTES, type Slot, type Tally, type Vote } from '../../shared/src/mochila.ts';
 
 const DIR = fileURLToPath(new URL('../data/', import.meta.url)), FILE = join(DIR, 'mochilas.json'), PICS = join(DIR, 'dibujos');
@@ -150,6 +151,6 @@ export async function dropPic(id: string, de: string) {
 
 // guests who did not come back (down here: dropPic needs okId and recent ready)
 for (const [k, s] of Object.entries(disk)) if (isGuest(k) && Date.now() - s.visto > GUEST_DAYS * 86_400_000) {
-  for (const x of s.slots) if (x && x.k !== 'cosa') void dropPic(x.id, k);
+  for (const x of s.slots) if (x && x.k !== 'cosa') void dropPic(x.id, k); else if (x?.k === 'cosa' && isNotebook(x.n)) void dropPic(notebookId(x.n), k);
   delete disk[k];
 }

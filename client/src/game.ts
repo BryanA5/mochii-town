@@ -3,6 +3,13 @@ import { checkForUpdate, holdUpdates } from './update.ts';
 import { VoteFx, playVote } from './votos.ts';
 import { kitchenUI } from './cocina.ts';
 import { loopCook, playCook } from './cocina-sonidos.ts';
+import { boardsUI } from './pizarra.ts';
+import { notebookUI } from './cuaderno.ts';
+import { Court, type Aim } from './cancha.ts';
+import { drawSchool, heldBar, isOpen as openBook, schoolPose } from './escuela-mano.ts';
+import { playSchool } from './escuela-sonidos.ts';
+import './escuela.css';
+import { BALL, BOARD_REACH, SCHOOL_REACH, STEAL_REACH, USE_NAMES, isBook, isNotebook, isSchool, notebookTitle, isSigned, reachOf } from '../../shared/src/escuela.ts';
 import { drawFire, drawFright, panicArms } from './fuego.ts';
 import { FIRE_SPEED, PICK_REACH, cookItem, isDish, nearUse, servingSpot, useName, type Served } from '../../shared/src/cocina.ts';
 import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf, mixShift } from './sprites.ts';
@@ -22,6 +29,8 @@ import { Fireflies } from './fireflies.ts';
 import { Mountain } from './cima.ts';
 import { bagUI, showSheet } from './mochila.ts';
 import { forgetRescue, openTable, rescued, type DraftLayer, type Table } from './dibujo.ts';
+import { isRack, outfitOf } from '../../shared/src/atuendos.ts';
+import { rackWindow } from './perchero.ts';
 import { drawBrush, drawEasel, drawGhost, easelBox, onEasel, paintPose, seedOf, PAINT_DX, type Sheet } from './caballete.ts';
 import { easelProblem, EASEL_DEEP, EASEL_HALF, type Easel, type Painting, NO_PICS_MS } from '../../shared/src/mochila.ts';
 import './pintar.css';
@@ -41,7 +50,7 @@ import type { Character } from './store.ts';
 interface Bubble { text: string; w: boolean; until: number; rank?: Rank }
 /** bubbles: the last messages (up to 3, the newest at the bottom). typing: writing one ('l' local, 'w' a whisper to you). */
 /** eating: playing the eating animation (from an "eat" message); zzz: the z's over the head (/zzz). */
-interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; tunes: Zzz; throwing?: Throwing | null; gesture?: Gesturing | null; strum?: Strum; /** On fire until then (performance.now()). */ fire?: number }
+interface Remote extends PlayerState { rx: number; ry: number; bubbles?: Bubble[]; typing?: Typing; animator: Animator; blink: Blinker; eating?: Eating | null; ate?: boolean; zzz: Zzz; tunes: Zzz; throwing?: Throwing | null; gesture?: Gesturing | null; strum?: Strum; /** On fire until then (performance.now()). */ fire?: number; /** The ball they are throwing (it leaves the hand when the arm comes forward). */ tiro?: Extract<ServerMsg, { t: 'tiro' }> | null }
 /** The oven of the kitchen while it cooks (your own: the others see it off). */
 const OVEN_ON = Object.values(import.meta.glob('../../assets/mapa/objetos/coc-horno-fuego-*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map((url) => { const im = new Image(); im.src = url; return im; });
 /** Each message stays over the head this long; at most this many are stacked. */
@@ -90,6 +99,8 @@ function glowPath(gw: Glow) {
  */
 interface GameHooks {
   onExit: () => void;
+  /** The same person came in from another tab or device: this one is out. */
+  onElsewhere: () => void;
   characters: () => Character[];
   onSwitch: (c: Character) => void;
   editInGame: (playing: () => Character, use: (c: Character) => void) => Promise<void>;
@@ -163,6 +174,33 @@ const COOK_ICON = pixelIcon([
   'oLo.......oLo',
   '.o.........o.',
 ], { o: '#2a2226', L: '#f4f6fb', D: '#b9c2d4' });
+/** At the blackboard: a piece of chalk and its line. */
+const CHALK_ICON = pixelIcon([
+  '........ooo.',
+  '.......oWWWo',
+  '......oWWWwo',
+  '.....oWWWwo.',
+  '....oWWWwo..',
+  '....oWWwo...',
+  '....oowo....',
+  '.WW...o...W.',
+  'W..W.....W..',
+  '....WW.WW...',
+  '......W.....',
+], { o: '#2a2226', W: '#ffffff', w: '#c9d2dc' });
+/** With a notebook open, reading or writing: an open book. */
+const BOOK_ICON = pixelIcon([
+  '..ooooo.ooooo..',
+  '.oWWWWWoWWWWWo.',
+  'ooWbbbWoWbbbWoo',
+  'oPWWWWWoWWWWWPo',
+  'oPWbbbWoWbbbWPo',
+  'oPWWWWWoWWWWWPo',
+  'oPWbbWWoWbbWWPo',
+  'oPWWWWWoWWWWWPo',
+  'oPPPPPwowPPPPPo',
+  '.ooooooooooooo.',
+], { o: '#2a2226', W: '#fffdf4', w: '#d9cfb8', b: '#7fa3d8', P: '#ff8fbd' });
 /** Drawing: a brush; with the sheet lowered, an eye too (they can see you). */
 const BRUSH_ICON = pixelIcon([
   '.........ooo',
@@ -287,7 +325,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     fire: 0,
     food: null as string | null, sleep: false, cry: false, gesture: null as Gesturing | null, eating: null as Eating | null, ate: false,
     /** Skating: the velocity (px/s), which builds up and glides. throwing: a snowball throw playing. */
-    svx: 0, svy: 0, throwing: null as Throwing | null,
+    svx: 0, svy: 0, throwing: null as Throwing | null, tiro: null as Extract<ServerMsg, { t: 'tiro' }> | null,
     /** The last strum of the guitar. */
     strum: undefined as Strum | undefined,
     /** Drawing (1: the sheet is up; 2: lowered) and whether it has something drawn. */
@@ -336,7 +374,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     hasAccount: !!token,
     whisper: (id, name) => { setWhisper({ id, name }); openChat(); },
     log: (t) => log(t),
-    held: () => (self.eating && self.ate ? null : isFood(self.food) || isInstrument(self.food) ? self.food : null),
+    held: () => (self.eating && self.ate ? null : isFood(self.food) || isInstrument(self.food) || (isSchool(self.food) && self.food !== BALL) ? self.food : null),
     dist: (id) => { const p = others.get(id); return p ? Math.hypot(p.rx - self.x, p.ry - self.y) : null; },
     now: () => Date.now() + clockOffset,
     noteVol: (p) => playerVolume(p.fid ?? p.id),
@@ -450,7 +488,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const shown = q ? all.filter((c) => c.name.toLowerCase().includes(q)) : all;
     swapSearch.placeholder = `Buscar (${shown.length} / ${all.length})`;
     swapRows.replaceChildren(...shown.map((c) =>
-      h('button.crow' + (c.id === me.id ? '.on' : ''), { onclick: () => { toggleSwap(false); if (c.id !== me.id) use(c); } },
+      h('button.crow' + (c.id === me.id ? '.on' : ''), { onclick: () => { toggleSwap(false); if (c.id !== me.id || dressed()) use(c); } },
         h('span.cface', {}, faceIcon(c.appearance)), h('span.cn', {}, c.name || 'Sin nombre'))));
     if (!shown.length) swapRows.append(h('div.cempty', {}, 'Ningún personaje con ese nombre'));
   };
@@ -484,11 +522,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   /** An action of the expression bar: crying stays on until it is turned off; the others are played once. Everyone sees them. */
   function doAction(a: Action) {
+    if (a === 'robar') { steal(); return; }
     if (a === 'llorar') { self.cry = !self.cry; send({ t: 'cry', on: self.cry }); return; }
     if (self.gesture || mountain.busy) return;
     const now = performance.now();
     if (a === 'saludar') {
       if (isInstrument(self.food)) { toast('Primero desequípate el instrumento', 2000); return; }
+      if (isSchool(self.food)) { toast('Primero libera tus manos', 2000); return; }
       if (self.throwing || self.eating || animator.busy(now) || !['idle', 'sit', 'lie'].includes(self.anim)) return;
     }
     setSleep(false);
@@ -497,6 +537,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   /** With an instrument in the hands nothing else can be picked up (only a gift you accept replaces it). */
   function handsBusy() {
+    if (isSchool(self.food)) { toast(self.food === BALL ? 'Primero lanza o suelta el balón' : `Primero guarda o suelta ${foodName(self.food).replace(/^una? /, (m) => (m === 'una ' ? 'la ' : 'el '))}`, 2200); return true; }
     if (!isInstrument(self.food)) return false;
     toast('Primero desequípate el instrumento', 2000);
     return true;
@@ -530,7 +571,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     renderActions(); social.renderCard();
   }
   /** The aim cursor while holding a snowball (mouse only). */
-  const aimCursor = () => { canvas.style.cursor = self.food === SNOWBALL && lastPointer === 'mouse' ? AIM_CURSOR : ''; };
+  const aimCursor = () => { canvas.style.cursor = (self.food === SNOWBALL || self.food === BALL) && lastPointer === 'mouse' ? AIM_CURSOR : ''; };
   /** A screen point in world px. */
   const toWorld = (clientX: number, clientY: number): [number, number] => {
     const r = canvas.getBoundingClientRect();
@@ -553,7 +594,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const wx = cam.x + ((clientX - r.left) * dpr) / scale, wy = cam.y + ((clientY - r.top) * dpr) / scale;
     for (const sp of map.sprites) {
       const o = sp.o;
-      if (o.instrument ? o.instrument === self.food : !o.food || only) continue;
+      if (o.instrument ? o.instrument === self.food : (!o.food && !o.cosa) || only) continue;
       const i = FOOD_INDEX.get(o);
       if (i === undefined || foodGone.has(i)) continue;
       const im = spriteFrame(sp, performance.now());
@@ -574,6 +615,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** /drop: lets go of whatever the hand holds. */
   function dropHeld() {
     if (!self.food) return;
+    if (self.food === BALL) court.waitToPick(1500);
     releaseAll();
     self.food = null; self.eating = null;
     send({ t: 'drop' });
@@ -600,12 +642,22 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   function releaseAll() { for (const n of [...pressed]) letGo(n); allUp('me'); }
   const notes = notePanel(play, letGo, dropHeld, releaseAll, () => bag.store());
 
+  // in development (Vite) the game server is on port 2567; otherwise it is the same address that served
+  // the page (npm run build + the server, or a tunnel to it)
+  const url: string = import.meta.env.VITE_SERVER_URL
+    ?? (import.meta.env.DEV ? `ws://${location.hostname}:2567` : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  /** The same server, for the drawings. */
+  const httpUrl = url.replace(/^ws/, 'http').replace(/\/+$/, '');
   // ---------------- the backpack and drawing
   /** A guest's backpack is kept with this secret of the browser. */
   const BAG_KEY = 'ht.bolsa';
   const bagSecret = (() => { let k = localStorage.getItem(BAG_KEY); if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(BAG_KEY, k); } return k; })();
   /** The key for sending and getting drawings (HTTP), given on coming in. */
   let httpKey = '';
+  /** The blackboards' versions, when they came before the key. */
+  let boardsLater: { i: number; v: string }[] | null = null;
+  /** The last ball asked for by walking over it. */
+  let lastPick = 0;
   const pictureUrl = (id: string) => `${httpUrl}/dibujo/${id}`;
   const bag = bagUI({
     send: (m) => send(m), picture: pictureUrl, me: () => me.name,
@@ -616,13 +668,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let table: Table | null = null, opening = false;
   const tellPaint = () => send({ t: 'pinta', on: self.pinta, cara: animator.face, hoja: self.hoja });
   /** Opens the table: an empty sheet, a draft of the backpack, or the one left halfway. */
-  async function startPaint(draft?: { id: string; t: string }) {
-    if (table || opening || editing || travel || !map || !myId) return;
+  async function startPaint(draft?: { id: string; t: string }, side?: 1 | -1) {
+    if (table || opening || nota.isOpen() || pizarras.isOpen() || editing || travel || !map || !myId) return;
     if (mountain.busy) { toast('Ahora no puedes pintar', 2000); return; }
     if (world.isOnIce(self.x, self.y)) { toast('Sobre el hielo no se puede pintar: párate en la nieve o en el camino', 3000); return; }
     if (self.eating || self.throwing) return;
     // room for what the hand holds and for the drawing (a draft has its slot already)
-    const holds = isFood(self.food) || isInstrument(self.food), needs = (holds ? 1 : 0) + (draft ? 0 : 1);
+    const holds = isFood(self.food) || isInstrument(self.food) || (isSchool(self.food) && self.food !== BALL), needs = (holds ? 1 : 0) + (draft ? 0 : 1);
     if (needs && !bag.hasRoom(needs)) return;
     if (holds) bag.store();
     else if (self.food) dropHeld(); // a snowball
@@ -644,7 +696,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       keys.clear(); closeChat(); popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); social.toggleFriends(false); social.select(null); exBar.close(); bag.toggle(false); stopPlacing(); stopGiving();
       setSleep(false); self.svx = self.svy = 0; self.anim = 'idle';
       // the easel goes on the side with room
-      if (world.feetBlocked(self.x + PAINT_DX * animator.face, self.y) && !world.feetBlocked(self.x - PAINT_DX * animator.face, self.y)) animator.face = animator.face === 1 ? -1 : 1;
+      if (side) animator.face = side; // the room's own easel is there
+      else if (world.feetBlocked(self.x + PAINT_DX * animator.face, self.y) && !world.feetBlocked(self.x - PAINT_DX * animator.face, self.y)) animator.face = animator.face === 1 ? -1 : 1;
       table = await openTable(root.querySelector('.game') as HTMLElement, {
         onState: (s) => { self.pinta = s.oculta ? 2 : 1; self.hoja = s.hoja; tellPaint(); },
         openBag: () => bag.toggle(true),
@@ -739,13 +792,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /** Everything put down on this map. */
   let served: Served[] = [];
   /** What the pointer is over: something of the kitchen ("uso") or a plate; on a phone, what was touched last. */
-  let hoverUse: string | null = null, hoverServed: string | null = null, markUntil = 0;
+  let hoverUse: MapObject | null = null, hoverServed: string | null = null, markUntil = 0;
   const useSprites = () => (map?.sprites ?? []).filter((sp) => sp.o.uso);
   /** The kitchen's thing under a screen point: what stands on a counter goes before the counter. */
-  function useAt(clientX: number, clientY: number): string | null {
+  function useAt(clientX: number, clientY: number): MapObject | null {
     const [wx, wy] = toWorld(clientX, clientY);
     const hit = useSprites().filter(({ o, frames }) => wx >= o.x0 - 3 && wx <= o.x0 + frames[0].width + 3 && wy >= o.y0 - 3 && wy <= o.y0 + frames[0].height + 3);
-    return hit.sort((a, b) => (b.o.sortY ?? b.o.y) - (a.o.sortY ?? a.o.y))[0]?.o.uso ?? null;
+    return hit.sort((a, b) => (b.o.sortY ?? b.o.y) - (a.o.sortY ?? a.o.y))[0]?.o ?? null;
   }
   /** Where a plate's picture goes, in world px. */
   function servedBox(s: Served): { im: HTMLImageElement; x: number; y: number } | null {
@@ -764,17 +817,111 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     playCook('plato-levantar', 0.7);
   }
   /** Something of the kitchen pressed. On a phone the first touch only marks it, with its name. */
-  function useThing(u: string) {
-    if (lastPointer !== 'mouse' && (hoverUse !== u || performance.now() > markUntil)) { hoverUse = u; markUntil = performance.now() + 5000; return; }
+  function useThing(o: MapObject) {
+    const u = o.uso!;
+    if (lastPointer !== 'mouse' && u !== 'cesta-balones' && (hoverUse !== o || performance.now() > markUntil)) { hoverUse = o; markUntil = performance.now() + 5000; return; }
+    if (USE_NAMES[u]) { useSchool(o); return; }
     if (!nearUse(world, self.x, self.y, u)) { toast(`Acércate más: ${useName(u)}`, 1500); return; }
     if (self.fire > performance.now()) { toast('¡Estás en llamas! Espera a que se apague', 1800); return; }
     if (u === 'basurero') { throwAway(); return; }
     keys.clear(); bag.toggle(false); setSleep(false);
     kitchen.use(u);
   }
+  // ---------------- the school (escuela.ts): the blackboard, the notebooks, what is carried, and the court
+  const court = new Court();
+  /** In the basketball court: from the foot of the wall with the scoreboard down. */
+  const inCourt = () => world.objects.some((o) => o.marcador && self.y > o.y);
+  const pizarras = boardsUI({
+    http: httpUrl, key: () => httpKey, mapa: () => world.name, host: () => gameEl(), hides: (k) => noPics(k),
+    near: (i) => { const o = world.objects[i]; return !!o && reachOf(o, self.x, self.y) <= BOARD_REACH; },
+    hide: (a) => ask(`¿No ver lo que escribe y dibuja ${a.n} por 5 horas?`, () => { hidePics([a.k]); toast('No verás lo que escribe por 5 horas', 3000); }),
+  });
+  const nota = notebookUI({ http: httpUrl, key: () => httpKey, host: () => gameEl(), sign: (titulo) => send({ t: 'firmar', titulo }) });
+  /** Both hands (or the only one) free: nothing, or a snowball that melts. */
+  const handsFree = () => !self.food || self.food === SNOWBALL;
+  const closeAll = () => { keys.clear(); closeChat(); popup.classList.add('hidden'); toggleSwap(false); toggleGear(false); social.toggleFriends(false); social.select(null); exBar.close(); bag.toggle(false); setSleep(false); };
+  function useSchool(o: MapObject) {
+    const i = FOOD_INDEX.get(o)!, w = (o.x - o.x0) * 2, d = reachOf(o, self.x, self.y, w);
+    if (o.uso === 'pizarra') { closeAll(); pizarras.open(i); return; } // from far it can be looked at
+    if (d > SCHOOL_REACH) { toast(`Acércate más: ${USE_NAMES[o.uso!]}`, 1500); return; }
+    if (isRack(o.uso)) { atRack(o.uso!); return; }
+    if (o.uso === 'caballete') { paintAt(o); return; }
+    if (o.uso === 'librero' ? !isBook(self.food) && (handsBusy() || handFull()) : handsBusy() || handFull()) return;
+    if (isFood(self.food)) { toast(`Ya llevas ${foodName(self.food)} en la mano`, 2000); return; }
+    send({ t: 'tomar', i });
+    playSchool(o.uso === 'librero' ? 'libro-tomar' : 'balon-tomar', 0.7);
+  }
+  /** This character as it is saved. */
+  const storedMe = () => hooks.characters().find((c) => c.id === me.id) ?? me;
+  /** Wearing something that is not saved (a coat rack's uniform). */
+  const dressed = () => JSON.stringify(storedMe().appearance) !== JSON.stringify(me.appearance);
+  /** A coat rack: its uniform goes on without saving, so the editor (or the rack) can take it off. */
+  function atRack(uso: string) {
+    if (self.pinta || self.fire > performance.now()) { toast('Ahora no puedes cambiarte', 1800); return; }
+    closeAll();
+    const o = outfitOf(uso)!;
+    rackWindow(o, storedMe().appearance, dressed(), (a) => { use({ ...me, appearance: a }); toast(`${o.name}. Para quitártelo: editor y «atrás ↶»`, 3500); }, () => { use(structuredClone(storedMe())); toast('Otra vez con tu ropa', 2200); });
+  }
+  /** A thing lying there (tile property "cosa"): a notebook, the wand. */
+  function takeThing(i: number) {
+    const o = world.objects[i];
+    if (handsBusy() || handFull()) return;
+    if (isFood(self.food)) { toast(`Ya llevas ${foodName(self.food)} en la mano`, 2000); return; }
+    if (reachOf(o, self.x, self.y, (o.x - o.x0) * 2) > SCHOOL_REACH) { toast('Acércate más para tomarlo', 1500); return; }
+    send({ t: 'tomar', i });
+    playSchool(isNotebook(o.cosa) ? 'cuaderno-tomar' : 'varita-tomar', 0.7);
+  }
+  /** Walks by itself to a place near, and then does something there. */
+  let going: { x: number; y: number; until: number; then: () => void } | null = null;
+  /** One of the art room's easels: you stand beside it, and it is the one you draw on. */
+  function paintAt(o: MapObject) {
+    if (table || opening) return;
+    const sides = ([1, -1] as const).map((s) => ({ s, x: Math.round(o.x) - PAINT_DX * s, y: Math.round(o.y) - 1 })).filter((p) => !world.feetBlocked(p.x, p.y)).sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y));
+    const at = sides[0];
+    if (!at) { void startPaint(); return; }
+    if (self.anim === 'sit' || self.anim === 'lie') setPose('idle');
+    going = { x: at.x, y: at.y, until: performance.now() + 1600, then: () => void startPaint(undefined, at.s) };
+  }
+
+  /** Where the ball would go now (null: nothing is being aimed). */
+  let aimPad: [number, number] | null = null, aimMouse: [number, number] | null = null, thrownAt = 0;
+  function aimNow(): Aim | null {
+    if (self.food !== BALL || performance.now() - thrownAt < 700) return null;
+    if (aimPad) return court.aim(world, self.x, self.y, self.x + aimPad[0] * 215, self.y + aimPad[1] * 215, true, playerNear(self.x + aimPad[0] * 190, self.y + aimPad[1] * 190));
+    if (!aimMouse) return null;
+    const [wx, wy] = toWorld(...aimMouse), id = playerAt(...aimMouse), p = id ? others.get(id) : null;
+    return court.aim(world, self.x, self.y, wx, wy, false, p ? { id: id!, x: p.rx, y: p.ry } : undefined);
+  }
+  const playerNear = (x: number, y: number) => { for (const [id, p] of others) if (Math.hypot(p.rx - x, p.ry - y) < 34) return { id, x: p.rx, y: p.ry }; return undefined; };
+  function shoot(a: Aim | null) {
+    if (!a || self.food !== BALL) return;
+    if (a.far) { toast('Muy lejos del aro: acércate más', 1200); return; }
+    thrownAt = performance.now(); court.waitToPick(1100); setSleep(false);
+    animator.face = (a.hoop ? a.hoop.ring[2] : a.x) < self.x ? -1 : 1;
+    send({ t: 'lanza', x: Math.round(a.x), y: Math.round(a.y), ...(a.to && { a: a.to }), ...(a.hoop && { aro: a.hoop.i }) });
+  }
+  function pickBall(id: string) { send({ t: 'agarra', id }); playSchool('balon-tomar', 0.7); }
+  /** Whoever is right here with the ball, when it can be taken from them. */
+  function robbable(): Remote | null {
+    if (!handsFree() || seated(self.anim)) return null;
+    for (const p of others.values()) if (p.food === BALL && Math.hypot(p.rx - self.x, p.ry - self.y) <= STEAL_REACH) return p;
+    return null;
+  }
+  function steal() {
+    if (robbable()) { send({ t: 'robar' }); return; }
+    toast(handsFree() ? 'Ponte encima de quien lleva el balón para robárselo' : 'Necesitas las manos libres para robar el balón', 1600);
+  }
+  const manos = heldBar({
+    write: () => { if (isNotebook(self.food)) { closeAll(); nota.open(self.food); } },
+    sign: () => { closeAll(); nota.askSign(); },
+    drop: () => { if (isNotebook(self.food)) ask(`¿Soltar ${foodName(self.food)}? Se perderá con todo lo escrito. Si lo guardas en tu mochila, no se pierde.`, dropHeld); else dropHeld(); },
+    aim: (v, go) => { if (go) { aimPad = v; const a = v && aimNow(); aimPad = null; shoot(a); } else aimPad = v; },
+  });
+
   /** The bin: what the hand holds is gone (the finished dishes can't be thrown away). */
   function throwAway() {
     const f = self.food;
+    if (isNotebook(f) || f === BALL) { toast('Eso no se bota aquí', 2000); return; }
     if (!f) { toast('No llevas nada en la mano para botar', 2000); return; }
     if (self.eating) return;
     if (isDish(f)) { toast('Los platos preparados no se botan: cómelo, regálalo o déjalo en una mesa', 3500); return; }
@@ -829,14 +976,19 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const NO_PICS = 'mochii.sinDibujos';
   const noPicsOf = (): Record<string, number> => { try { const v = JSON.parse(localStorage.getItem(NO_PICS) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
   const noPics = (k: string) => (noPicsOf()[k] ?? 0) > Date.now();
+  /** From now on, nothing drawn or written by them (also on the blackboard). */
+  function hidePics(llaves: string[]) {
+    const now = Date.now(), list = Object.fromEntries(Object.entries(noPicsOf()).filter(([, t]) => t > now));
+    for (const k of llaves) list[k] = now + NO_PICS_MS;
+    localStorage.setItem(NO_PICS, JSON.stringify(list));
+    easels = easels.filter((x) => x.mio || !x.llaves.some(noPics));
+    hoverEasel = null;
+    pizarras.refresh();
+  }
   function askNoPics(e: Easel) {
     const whose = e.llaves.length > 1 ? `de ${e.due} y de quien lo colocó aquí` : 'de esta persona';
     ask(`¿Bloquear los dibujos ${whose} por 5 horas?`, () => {
-      const now = Date.now(), list = Object.fromEntries(Object.entries(noPicsOf()).filter(([, t]) => t > now));
-      for (const k of e.llaves) list[k] = now + NO_PICS_MS;
-      localStorage.setItem(NO_PICS, JSON.stringify(list));
-      easels = easels.filter((x) => x.mio || !x.llaves.some(noPics));
-      hoverEasel = null;
+      hidePics(e.llaves);
       seen?.sheet.close(); seen = null;
       toast('No verás sus dibujos por 5 horas', 3000);
     });
@@ -1035,7 +1187,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const joyKnob = h('div.joyknob', {});
   const joyEl = h('div.joy.hidden', {}, joyKnob);
   root.append(h('div.game', {},
-    canvas, hud, fade, joyEl, status, bag.button, bag.win, placeBar, giveBar, easelMenu, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, notes.el, chatbar,
+    canvas, hud, fade, joyEl, status, bag.button, bag.win, placeBar, giveBar, easelMenu, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, notes.el, manos.el, court.banner, chatbar,
     logBtn,
     h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
     // the zoom, also here (many don't look for it in the settings)
@@ -1155,12 +1307,6 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const inCamera = (p: Remote) => p.rx >= view.x0 - 8 && p.rx <= view.x1 + 8 && p.ry >= view.y0 && p.ry - 60 <= view.y1;
 
   // ---------------- network
-  // in development (Vite) the game server is on port 2567; otherwise it is the same address that served
-  // the page (npm run build + the server, or a tunnel to it)
-  const url: string = import.meta.env.VITE_SERVER_URL
-    ?? (import.meta.env.DEV ? `ws://${location.hostname}:2567` : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-  /** The same server, for the drawings. */
-  const httpUrl = url.replace(/^ws/, 'http').replace(/\/+$/, '');
   const ws = new WebSocket(url);
   const send = (m: ClientMsg) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
   ws.onopen = () => send({ t: 'hello', token, name: me.name, appearance: me.appearance, bolsa: bagSecret, ...(!me.appearance.respawn && lastPos && { at: lastPos, mapa: lastMap }) });
@@ -1225,7 +1371,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     self.x = m.x; self.y = m.y; self.svx = self.svy = 0;
     self.throwing = null; self.eating = null; self.gesture = null;
     stopPlacing(); stopGiving(); easelMenu.classList.add('hidden');
-    kitchen.close(); served = []; hoverUse = hoverServed = null;
+    kitchen.close(); pizarras.clear(); nota.stop(); court.clear(); going = null; aimPad = null; served = []; hoverUse = hoverServed = null;
     doorReady = false;
     doorLook = travel && travel.mapa === m.mapa ? [0, travel.look === 'up' ? -100 : 100] : null;
     voteFx.clear();
@@ -1241,7 +1387,28 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data) as ServerMsg;
     if (mountain.onMessage(m)) return;
+    if (m.t === 'otraVentana') { if (!kicked) { kicked = true; nota.keep(); hooks.onExit(); hooks.onElsewhere(); } return; }
     if (m.t === 'servidos') { served = m.list; return; }
+    if (m.t === 'balones') { court.onLoose(m.list); return; }
+    if (m.t === 'cancha') { court.onScore(m, inCourt()); return; }
+    if (m.t === 'pizarras') { if (httpKey) pizarras.onList(m.list); else boardsLater = m.list; return; }
+    if (m.t === 'firmado') { if (m.ok) { playSchool('cuaderno-firmar', 0.8); toast('Cuaderno firmado: ahora solo se puede leer', 2800); } else toast(m.msg ?? 'No se pudo firmar', 3000); return; }
+    if (m.t === 'robada') {
+      const v = m.id === myId ? self : others.get(m.id);
+      court.pop(m.id, '¡ROBADA!');
+      playSchool('balon-robar', v ? 0.9 * volumeAt(m.id === myId ? 0 : Math.hypot((v as Remote).rx - self.x, (v as Remote).ry - self.y)) : 0);
+      if (m.id === myId) court.waitToPick(500);
+      return;
+    }
+    if (m.t === 'tiro') {
+      const w = m.id === myId ? self : others.get(m.id), now = performance.now();
+      if (!w) return;
+      w.food = null; w.eating = null; w.tiro = m;
+      w.throwing = { start: now, mode: throwMode(w.anim), tx: m.x, ty: m.y, launched: false };
+      if (m.id === myId) { aimCursor(); renderActions(); social.renderCard(); court.waitToPick(700); }
+      else { const p = others.get(m.id)!; p.animator.face = (m.aro !== undefined ? world.objects[m.aro]?.aro?.[2] ?? m.x : m.x) < p.rx ? -1 : 1; }
+      return;
+    }
     if (m.t === 'fuego') {
       const p = m.id === myId ? self : others.get(m.id);
       if (p) p.fire = performance.now() + m.ms;
@@ -1264,7 +1431,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       return;
     }
     if (m.t === 'reinicio') { showRestart(m.ms); return; }
-    if (m.t === 'llave') { httpKey = m.llave; bag.setGuest(m.guest); return; }
+    if (m.t === 'llave') { httpKey = m.llave; bag.setGuest(m.guest); if (boardsLater) { pizarras.onList(boardsLater); boardsLater = null; } return; }
     if (m.t === 'pinta') { const p = others.get(m.id); if (p) { p.pinta = m.on; p.cara = m.cara; p.hoja = m.hoja; if (m.on) p.animator.face = m.cara; } return; }
     if (m.t === 'caballetes') {
       easels = m.list.filter((e) => e.mio || !e.llaves.some(noPics));
@@ -1319,7 +1486,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     } else if (m.t === 'food') {
       if (m.on) foodGone.delete(m.i); else foodGone.add(m.i);
     } else if (m.t === 'held') {
-      if (m.id === myId) { if (m.food !== self.food) releaseAll(); self.food = m.food; if (m.food) self.eating = null; aimCursor(); renderActions(); social.renderCard(); kitchen.refresh(); }
+      if (m.food === BALL && (m.id === myId || inCourt())) playSchool('balon-atrapar', 0.6 * (m.id === myId ? 1 : 0.5));
+      if (m.id === myId) { if (m.food !== self.food) { releaseAll(); if (!isNotebook(m.food)) nota.stop(); } self.food = m.food; if (m.food) self.eating = null; aimCursor(); renderActions(); social.renderCard(); kitchen.refresh(); }
       else { const p = others.get(m.id); if (p) { if (m.food !== p.food) allUp(p.id); p.food = m.food; if (m.food) p.eating = null; } }
     } else if (m.t === 'note') {
       const p = others.get(m.id);
@@ -1327,7 +1495,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       else if (p) { p.strum = strum(p.food, p.strum, performance.now()); void noteDown(p.id, p.food, m.n, noteVolume(Math.hypot(p.rx - self.x, p.ry - self.y)) * playerVolume(p.fid ?? p.id)); }
     } else if (m.t === 'throw') {
       const p = others.get(m.id);
-      if (p) { p.food = null; p.eating = null; p.throwing = { start: performance.now(), mode: throwMode(p.anim), tx: m.x, ty: m.y, launched: false }; p.animator.face = m.x < p.rx ? -1 : 1; }
+      if (p) { p.food = null; p.eating = null; p.tiro = null; p.throwing = { start: performance.now(), mode: throwMode(p.anim), tx: m.x, ty: m.y, launched: false }; p.animator.face = m.x < p.rx ? -1 : 1; }
     } else if (m.t === 'gift' || m.t === 'giftGone' || m.t === 'giftEnd') {
       social.onGift(m);
     } else if (m.t === 'eat') {
@@ -1433,7 +1601,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const onKey = (e: KeyboardEvent) => {
     // a note held is let go wherever the key is released (the chat may have opened meanwhile)
     if (e.type === 'keyup') { const n = noteOfKey(e); if (n && pressed.has(n)) { letGo(n); keys.delete(e.key.toLowerCase()); return; } }
-    if (editing || settingsBg) return; // the editor over the game (or the settings) takes the keys
+    if (editing || settingsBg || nota.isOpen() || pizarras.isOpen()) return; // the editor over the game (or the settings, a notebook, the blackboard) takes the keys
     const mesa = (table && !table.isHidden()) || kitchen.isOpen();
     if (document.activeElement === input) {
       if (e.type === 'keydown' && e.key === 'Enter') sendChat();
@@ -1507,9 +1675,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let dpr = 1;
   // clicking the world closes the chat and popups; clicking a player shows their card (top left)
   const tapWorld = (x: number, y: number) => {
-    if (travel || !map || kitchen.isOpen()) return;
+    if (travel || !map || kitchen.isOpen() || nota.isOpen() || pizarras.isOpen()) return;
     // a click that closes something does only that: it doesn't also put down what the hand holds
-    const closes = !popup.classList.contains('hidden') || !chatbar.classList.contains('hidden') || !swapPanel.classList.contains('hidden') || !gearMenu.classList.contains('hidden') || !!social.selected;
+    const closesMenu = !popup.classList.contains('hidden') || !chatbar.classList.contains('hidden') || !swapPanel.classList.contains('hidden') || !gearMenu.classList.contains('hidden'), closes = closesMenu || !!social.selected;
     closeChat();
     popup.classList.add('hidden');
     toggleSwap(false);
@@ -1523,9 +1691,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const inst = foodAt(x, y, 'instrument'), io = inst === null ? null : world.objects[inst];
     if (io && self.food === SNOWBALL && !playerAt(x, y) && Math.hypot(self.x - io.x, self.y - io.y) <= TAKE_REACH) { takeFood(inst!); return; }
     if (self.food === SNOWBALL) { const [wx, wy] = toWorld(x, y); throwAt(wx, wy); return; }
+    // the ball goes where you press: to the basket, to someone, or to the floor
+    if (self.food === BALL) { if (!closesMenu) { aimMouse = [x, y]; const a = aimNow(); if (lastPointer !== 'mouse') aimMouse = null; shoot(a); } return; }
     // food under your own character is picked up; else a click on yourself shows your own card
     const who = playerAt(x, y, true), food = who && who !== 'me' ? null : foodAt(x, y);
-    if (food !== null) { takeFood(food); return; }
+    if (food !== null) { if (world.objects[food].cosa) takeThing(food); else takeFood(food); return; }
+    // a ball on the floor
+    if (!who || who === 'me') { const [wx, wy] = toWorld(x, y), b = court.at(wx, wy); if (b) { if (!handsBusy() && !handFull()) { if (Math.hypot(b.x - self.x, b.y - self.y) > 46) toast('Acércate más al balón', 1200); else pickBall(b.id); } return; } }
     // an easel (whoever stands in front of it is chosen first)
     const easel = easelAt(x, y, who);
     if (easel) { openEasel(easel); return; }
@@ -1577,11 +1749,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       return;
     }
     if (e.pointerType !== 'mouse') return;
+    aimMouse = [e.clientX, e.clientY];
     hoverId = playerAt(e.clientX, e.clientY, true);
     hoverEasel = placing ? null : easelAt(e.clientX, e.clientY, hoverId)?.id ?? null;
     hoverServed = (hoverId && hoverId !== 'me') || placing ? null : servedAt(e.clientX, e.clientY)?.id ?? null;
     hoverUse = (hoverId && hoverId !== 'me') || placing || hoverServed ? null : useAt(e.clientX, e.clientY);
-    canvas.style.cursor = self.food === SNOWBALL ? AIM_CURSOR : (hoverId && hoverId !== 'me') || !!hoverEasel || !!hoverServed || !!hoverUse || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
+    canvas.style.cursor = self.food === SNOWBALL || self.food === BALL ? AIM_CURSOR : (hoverId && hoverId !== 'me') || !!hoverEasel || !!hoverServed || !!hoverUse || (!hoverId && foodAt(e.clientX, e.clientY) !== null) ? 'pointer' : '';
   };
   const touchEnd = (e: PointerEvent) => {
     if (carrying === e.pointerId) { carrying = null; return; }
@@ -1608,7 +1781,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const dx = touch.x - touch.x0, dy = touch.y - touch.y0, d = Math.hypot(dx, dy);
     return d < JOY_DEAD ? null : { x: dx / d, y: dy / d, walk: d < JOY_WALK };
   };
-  canvas.onpointerleave = () => { hoverId = hoverEasel = hoverServed = null; if (lastPointer === 'mouse') hoverUse = null; canvas.style.cursor = ''; };
+  canvas.onpointerleave = () => { aimMouse = null; hoverId = hoverEasel = hoverServed = null; if (lastPointer === 'mouse') hoverUse = null; canvas.style.cursor = ''; };
   /** The player under a screen point (the one in front), or null. withSelf: your own character counts too ('me'). */
   function playerAt(clientX: number, clientY: number, withSelf = false): string | null {
     const r = canvas.getBoundingClientRect();
@@ -1679,8 +1852,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const rp = releasePose(t);
       const lift = t.mode === 'stand' && world.isOnIce(x, y) ? LIFT : 0;
       const [hx, hy] = handPoint(rp, face);
-      snowFx.launch(x + hx, y + hy - lift, y, t.tx, t.ty, now);
-      playSfx('throw', 0.7 * volumeAt(Math.hypot(x - self.x, y - self.y)));
+      const ball = (w as { tiro?: Extract<ServerMsg, { t: 'tiro' }> | null }).tiro;
+      if (ball) { court.launch(world, ball, x + hx, y + hy - lift, y, now, Math.hypot(x - self.x, y - self.y)); (w as { tiro?: unknown }).tiro = null; }
+      else snowFx.launch(x + hx, y + hy - lift, y, t.tx, t.ty, now);
+      if (!ball) playSfx('throw', 0.7 * volumeAt(Math.hypot(x - self.x, y - self.y)));
     }
     if (!pose) { w.throwing = null; return null; }
     return pose;
@@ -1751,9 +1926,15 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     // or the steps would be taken on a map that is not the one shown (and end up outside its walls)
     const frozen = !!travel || !map || !myId;
     if (frozen) { self.svx = self.svy = 0; }
-    if (frozen || mountain.busy || table || opening || kitchen.isOpen()) vx = vy = 0;
+    if (frozen || mountain.busy || table || opening || kitchen.isOpen() || nota.isOpen() || pizarras.isOpen()) vx = vy = 0;
+    if (going) {
+      const dx = going.x - self.x, dy = going.y - self.y, d = Math.hypot(dx, dy);
+      if (frozen || vx || vy) going = null; // you go somewhere else
+      else if (d < 3 || now > going.until) { const g = going; going = null; if (d < 3) { self.x = g.x; self.y = g.y; } if (d < 40) g.then(); }
+      else { vx = Math.abs(dx) < 1.5 ? 0 : dx / d; vy = Math.abs(dy) < 1.5 ? 0 : dy / d; }
+    }
     if (vx || vy) doorLook = null;
-    const walking = joy ? joy.walk : keys.has('shift');
+    const walking = !!going || (joy ? joy.walk : keys.has('shift'));
     let resting = self.anim === 'sit' || self.anim === 'lie';
     const onIce = world.isOnIce(self.x, self.y);
     // sitting down next to a stool: onto it (unless someone is there)
@@ -1837,11 +2018,15 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const still = !vx && !vy && !self.svx && !self.svy;
     const myGuitar = guitarPose(self, self.anim, animator, !still, now);
     const myGesture = gestureNow(self, self.anim, now);
-    const myMix = self.pinta || myThrow || myEat || myGesture?.pose || myGuitar ? null : carryPose(self.food, self.fire > now, animator, now);
+    const myMix = self.pinta || myThrow || myEat || myGesture?.pose || myGuitar ? null : (self.fire > now ? null : schoolPose(self.food, openBook(self.food, nota.isOpen() && 'cuaderno'), animator, now)) ?? carryPose(self.food, self.fire > now, animator, now);
     const myPose = self.pinta ? paintPose(seedOf(myId), self.pinta === 2 ? 0 : now) : myThrow ?? myEat?.pose ?? myGesture?.pose ?? myGuitar ?? myMix?.pose ?? animator.pose(now);
     kitchen.tick(!!travel || !map || editing || !!table || opening || mountain.busy);
     // not on a sled (nor while it asks): the notes' buttons would be under the race's
-    bag.setHolding((isFood(self.food) && !self.eating) || isInstrument(self.food) ? self.food : null);
+    bag.setHolding((isFood(self.food) && !self.eating) || isInstrument(self.food) || (isSchool(self.food) && self.food !== BALL) ? self.food : null);
+    manos.show(!travel && !editing && !table && !mountain.busy && !mountain.asking ? self.food : null, lastPointer !== 'mouse' || COARSE);
+    exBar.setReady(!!robbable());
+    // a ball right under your feet is taken on the way
+    if (handsFree() && !frozen && !table && !opening && !seated(self.anim) && now - lastPick > 350) { const b = court.underfoot(self.x, self.y, now); if (b) { lastPick = now; pickBall(b.id); } }
     placeTick();
     const playing = isInstrument(self.food) && !travel && !editing && !mountain.busy && !mountain.asking && (still || self.anim === 'sit' || self.anim === 'lie');
     if (playing) { void loadNotes(self.food); notes.held(self.food!); }
@@ -1855,7 +2040,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     self.g = look ? gazeToward(look[0], look[1], animator.face, self.hf) : 0;
 
     // a menu open (the editor over the game, the expressions): the others see an icon over the head
-    const menuNow: MenuOpen = kitchen.isOpen() ? 'cocina' : editing || exBar.isOpen();
+    const menuNow: MenuOpen = kitchen.isOpen() ? 'cocina' : nota.isOpen() ? 'cuaderno' : pizarras.isOpen() ? 'pizarra' : editing || exBar.isOpen();
     if (menuNow !== inMenu) { inMenu = menuNow; send({ t: 'ui', on: inMenu }); }
     // doing nothing: Ausente by itself after a while (never over Ocupado), and out of the game later
     const idle = now - lastActive;
@@ -2062,6 +2247,25 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const { o } = ovenSp, im = OVEN_ON[Math.floor(now / 130) % OVEN_ON.length], y = (o.sortY ?? o.y) + 0.01, ord = ordP++, box: Box = [o.x0 - 1, o.y0 - 2, im.width + 2, im.height + 3];
       if (im.complete && im.naturalWidth) list.push({ y, ord, box, front: stx?.front(box, y, ord), draw: () => { const [sx, sy] = toScreen(o.x0, o.y0 - (Math.floor(now / 90) % 3 === 0 ? 1 : 0)); ctx.drawImage(im, sx, sy, im.width * scale, im.height * scale); } });
     }
+    // the balls on the floor, what is written on the blackboards, and the points
+    for (const b of court.items(now)) {
+      if (b.x < cam.x - 12 || b.x > cam.x + vw + 12 || b.y < cam.y - 4 || b.y > cam.y + vh + 50) continue;
+      const ord = ordP++;
+      list.push({ y: b.y, ord, box: b.box, front: stx?.front(b.box, b.y, ord), draw: () => b.draw(ctx, toScreen, scale) });
+    }
+    for (const sp of map?.sprites ?? []) {
+      const o = sp.o;
+      if ((!o.pizarra && !o.marcador) || o.x0 > cam.x + vw || o.x < cam.x - 200 || o.y0 > cam.y + vh || o.y < cam.y) continue;
+      const y = (o.sortY ?? o.y) + 0.01, ord = ordP++, box: Box = [o.x0, o.y0, (o.x - o.x0) * 2, o.y - o.y0], cv = o.pizarra && pizarras.small(FOOD_INDEX.get(o)!);
+      if (o.pizarra && !cv) continue;
+      list.push({ y, ord, box, front: stx?.front(box, y, ord), draw: () => {
+        if (o.marcador) { court.drawBoard(ctx, o, toScreen, scale, now); return; }
+        const [bx, by, bw, bh] = o.pizarra!, [sx, sy] = toScreen(bx, by);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(cv!, sx, sy, bw * scale, bh * scale);
+        ctx.imageSmoothingEnabled = false;
+      } });
+    }
     for (const e of easels) easelItem(e.x, e.y, (sx, sy) => drawEasel(ctx, sx, sy, scale, !!e.giro, { url: pictureUrl(e.dib) }, now));
     /** The easel in front of someone drawing. */
     const painterEasel = (id: string, x: number, y: number, face: 1 | -1, hoja: boolean, t: number) => {
@@ -2083,7 +2287,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const gest = gestureNow(p, p.anim, now);
       const paints = !!p.pinta && p.anim === 'idle';
       if (paints) { if (p.cara) p.animator.face = p.cara; painterEasel(p.id, p.rx, p.ry, p.animator.face, !!p.hoja, now); }
-      const burning = (p.fire ?? 0) > now, mix = paints || thr || eat || gest?.pose || guitar ? null : carryPose(p.food, burning, p.animator, now);
+      const burning = (p.fire ?? 0) > now, mix = paints || thr || eat || gest?.pose || guitar ? null : (burning ? null : schoolPose(p.food, openBook(p.food, p.ui), p.animator, now)) ?? carryPose(p.food, burning, p.animator, now);
       const pose = paints ? paintPose(seedOf(p.id), now) : thr ?? eat?.pose ?? gest?.pose ?? guitar ?? mix?.pose ?? p.animator.pose(now);
       const sk = skating(p.rx, p.ry, pose);
       const look0 = gestureFace(faceNow(p.blink.face(p.appearance, p.ex, now), !!p.sleep, eat?.mouth), gest, p.cry, now);
@@ -2099,6 +2303,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         if (burning) drawFire(ctx, 'atras', sx, by, scale, now, seedOf(p.id) % 7, Math.min(1, ((p.fire ?? 0) - now) / 1200));
         drawCharacter(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, burning ? 0 : p.g, look);
         if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, by, scale, p.animator.face, eat?.atMouth, mix?.legs && mixShift(pose, mix.legs));
+        if (isSchool(p.food) && !paints && !burning && !thr) drawSchool(ctx, p.food, openBook(p.food, p.ui), p.appearance, pose, getFrame(p.appearance, pose, p.hf, p.g, look, true), sx, by, scale, p.animator.face, now + seedOf(p.id) * 37, p.rx !== p.x || p.ry !== p.y, mix?.legs && mixShift(pose, mix.legs));
         if (burning) fright(sx, by, p.animator.face, p.animator.pose(now), seedOf(p.id) % 7, (p.fire ?? 0) - now);
         if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, p.animator.face);
         if (paints) drawBrush(ctx, pose, sx, by, scale, p.animator.face);
@@ -2122,6 +2327,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         if (burning) drawFire(ctx, 'atras', sx, by, scale, now, 1, Math.min(1, (self.fire - now) / 1200));
         drawCharacter(ctx, me.appearance, pose, sx, by, scale, animator.face, self.hf, burning ? 0 : g, lookS);
         if (held && !burning) drawHeldFood(ctx, held, bites, pose, sx, by, scale, animator.face, atMouth, myMix?.legs && mixShift(pose, myMix.legs));
+        if (isSchool(self.food) && !self.pinta && !burning && !myThrow) drawSchool(ctx, self.food, openBook(self.food, nota.isOpen() && 'cuaderno'), me.appearance, pose, getFrame(me.appearance, pose, self.hf, g, lookS, true), sx, by, scale, animator.face, now, !still, myMix?.legs && mixShift(pose, myMix.legs));
         if (burning) fright(sx, by, animator.face, animator.pose(now), 1, self.fire - now);
         if (ball) drawHeldSnowball(ctx, pose, sx, by, scale, animator.face);
         if (self.pinta) drawBrush(ctx, pose, sx, by, scale, animator.face);
@@ -2150,7 +2356,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     voteFx.draw(ctx, toScreen, scale, now);
     // the kitchen's thing under the pointer: a white line around it
     if (hoverUse && lastPointer !== 'mouse' && now > markUntil) hoverUse = null;
-    const marked = hoverUse && !kitchen.isOpen() ? useSprites().find((sp) => sp.o.uso === hoverUse) : undefined;
+    const marked = hoverUse && !kitchen.isOpen() && !nota.isOpen() && !pizarras.isOpen() ? useSprites().find((sp) => sp.o === hoverUse) : undefined;
     if (marked) { const im = marked.frames[0], [sx, sy] = toScreen(marked.o.x0 - 1, marked.o.y0 - 1); ctx.drawImage(ringOf(im), sx, sy, (im.width + 2) * scale, (im.height + 2) * scale); }
     // the easel in your hands: over everything, green or red
     if (placing) { const [sx, sy] = toScreen(placing.x, placing.y); drawGhost(ctx, sx, sy, scale, placing.giro, { url: pictureUrl(placing.id) }, placing.ok, now); }
@@ -2160,6 +2366,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     crumbs.draw(ctx, toScreen, scale, now);
     // snowballs in the air and their bursts: over the map, the objects and the players
     snowFx.draw(ctx, toScreen, scale, now, [self.x, self.y]);
+    court.drawAir(ctx, toScreen, scale, now, [self.x, self.y]);
+    // where your throw would go
+    const aiming = aimNow();
+    if (aiming) { if (still && Math.abs(aiming.x - self.x) > 6) animator.turn(aiming.x - self.x); const f: 1 | -1 = aiming.x < self.x ? -1 : 1, [hx, hy] = handPoint('throw2', f); court.drawAim(ctx, aiming, [self.x + hx, self.y + hy], self.y, toScreen, scale, now, !!aimPad); }
     // the puff of smoke of a change of look
     smoke.draw(ctx, toScreen, scale, now);
     for (const p of others.values()) if ((p.sleep || p.zzz.busy) && inView(p.rx, p.ry))
@@ -2230,7 +2440,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       }
       // over the name: the status (away, busy: only with the name, like on hover) and the menu icon
       // (in the editor or the expressions: always, they may not be looking)
-      const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? (p.ui === 'cocina' ? COOK_ICON : MENU_ICON) : null, p.pinta ? BRUSH_ICON : null, p.pinta === 2 ? EYE_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
+      const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? (p.ui === 'cocina' ? COOK_ICON : p.ui === 'pizarra' ? CHALK_ICON : p.ui === 'cuaderno' ? BOOK_ICON : MENU_ICON) : null, p.pinta ? BRUSH_ICON : null, p.pinta === 2 ? EYE_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
       let by = sy - (named ? nameSize + 4 * hdpr : 2 * hdpr);
       if (marks.length) {
         const gap = 2 * bu, w = marks.reduce((t, m) => t + m.width * bu, 0) + gap * (marks.length - 1);
@@ -2278,7 +2488,9 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       sx = Math.max(half, Math.min(hw - half, sx)); sy = Math.max(nameSize + 4 * hdpr, sy);
       hctx.strokeText(text, sx, sy); hctx.fillText(text, sx, sy);
     };
-    if (marked) label(useName(marked.o.uso!) + (lastPointer === 'mouse' ? '' : ' · toca otra vez'), marked.o.x0 + marked.frames[0].width / 2, marked.o.y0 - 4);
+    // a throw's text over whoever lost the ball
+    if (court.drawPops(hctx, (id) => { const p = people.find((q) => q.id === (id === myId ? 'me' : id)); return p ? toHud(p.x, p.y - headTopOf(p.pose) - 4) : null; }, Math.max(18 * hdpr, hs * 9), now)) hudDirty = true;
+    if (marked) label((USE_NAMES[marked.o.uso!] ?? useName(marked.o.uso!)) + (lastPointer === 'mouse' ? '' : ' · toca otra vez'), marked.o.x0 + marked.frames[0].width / 2, marked.o.y0 - 4);
     const overPlate = hoverServed ? served.find((s) => s.id === hoverServed) : undefined, plateBox = overPlate && servedBox(overPlate);
     if (overPlate && plateBox) { const t = foodName(overPlate.n).replace(/^(una?|unos|unas) /, ''); label(t[0].toUpperCase() + t.slice(1), overPlate.x, plateBox.y - 3); }
     if (ovenSp && baking !== null) {
@@ -2302,9 +2514,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   raf = requestAnimationFrame(frame);
 
   return () => {
+    kicked = true; // a late message does nothing
     holdUpdates(null); clearInterval(restartTimer);
     if (myId) savePos();
-    table?.stop(); barSize.disconnect(); kitchen.stop(); fireSound?.stop();
+    pizarras.clear(); nota.stop(); table?.stop(); barSize.disconnect(); kitchen.stop(); fireSound?.stop();
     clearTimeout(travelTimer);
     cancelAnimationFrame(raf);
     ws.close();

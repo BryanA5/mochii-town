@@ -756,3 +756,21 @@ img.logo { display: block; image-rendering: auto; user-select: none; }
   .abtn canvas { width: 32px; height: 34px; }
   .abtn img { width: 22px; height: 27px; }
 }
+/* the sections of the hair with something put on */
+.subtabs button.used::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ffd117; margin-left: 6px; vertical-align: middle; }
+/* the colors its author painted a hair with */
+.igrid.patgrid button.design { box-shadow: inset 0 0 0 2px #ffd11799; }
+/* the coat racks' window (perchero.ts) */
+.modal.perchero { width: min(560px, 94vw); max-height: 92vh; overflow-y: auto; padding: 0; gap: 0; background: #212121; }
+.perchero .pcbody { display: flex; gap: 18px; padding: 16px 18px; }
+.perchero .pcleft { flex: 0 0 170px; display: flex; flex-direction: column; gap: 8px; }
+.perchero .pcfig { background: #90ee90; border-radius: 8px; display: grid; place-items: center; padding: 6px; }
+.perchero .pcfig canvas { width: 152px; image-rendering: pixelated; }
+.perchero .pctabs { display: flex; gap: 6px; } .perchero .pctabs:empty { display: none; }
+.perchero .pctabs button { flex: 1; min-height: 34px; padding: 4px; border: 1px solid #4a4a4a; border-radius: 6px; background: #2e2e2e; color: #ddd; font-size: 14px; cursor: pointer; }
+.perchero .pctabs button.on { border-color: #ffd117; color: #fff; }
+.perchero .pctext p { margin: 0 0 12px; line-height: 1.45; } .perchero .pcintro { font-size: 19px; font-weight: 700; }
+.perchero .pcnote { color: #c4c4c4; font-size: 15px; }
+.perchero .pcfoot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-top: 1px solid #3a3a3a; } .perchero .pcfoot .grow { flex: 1; }
+@media (max-width: 520px) { .perchero .pcbody { flex-direction: column; } .perchero .pcleft { flex: none; } .perchero .pcfig canvas { width: 114px; } }
+@media (max-height: 420px) { .perchero .pcbody { padding: 8px 14px; } .perchero .pcfig canvas { width: 114px; } .perchero .pctext p { margin-bottom: 6px; } }

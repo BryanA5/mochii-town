@@ -56,17 +56,24 @@ function build(name: string) {
   /** Plain snow under the feet (not a path, not ice): where you can make a snowball. */
   const onSnow = (px: number, py: number) => groundAt(px, py) === 'nieve';
   /** The stool (tile property "asiento") you would sit on from here, if any. */
-  const seatNear = (px: number, py: number): MapObject | null => {
-    let best: MapObject | null = null, d = 1e9;
+  const seatsOf = (o: MapObject): [x: number, y: number, up: number][] => o.asientos ?? (o.asiento ? [[o.x, o.y, o.asiento]] : []);
+  const seatNear = (px: number, py: number): { x: number; y: number } | null => {
+    let best: { x: number; y: number } | null = null, d = 1e9;
     for (const o of m.objects) {
-      if (!o.asiento || Math.abs(o.x - px) > 24 || py < o.y - 22 || py > o.y + 18 || feetBlocked(Math.round(o.x), Math.round(o.y))) continue;
-      const k = Math.hypot(o.x - px, o.y - py);
-      if (k < d) { d = k; best = o; }
+      // a bench has several places, each at its own height
+      for (const [x, y] of seatsOf(o)) {
+        if (Math.abs(x - px) > 24 || py < y - 22 || py > y + 18 || feetBlocked(Math.round(x), Math.round(y))) continue;
+        const k = Math.hypot(x - px, y - py);
+        if (k < d) { d = k; best = { x, y }; }
+      }
     }
     return best;
   };
   /** How high (px) someone sitting exactly here is: on a stool, its seat; else 0. */
-  const seatLift = (px: number, py: number): number => m.objects.find((o) => o.asiento && Math.abs(Math.round(o.x) - px) <= 1 && Math.abs(Math.round(o.y) - py) <= 1)?.asiento ?? 0;
+  const seatLift = (px: number, py: number): number => {
+    for (const o of m.objects) for (const [x, y, up] of seatsOf(o)) if (Math.abs(Math.round(x) - px) <= 1 && Math.abs(Math.round(y) - py) <= 1) return up;
+    return 0;
+  };
   /** A free spot near (x, y): itself if free, else the nearest free one on a spiral. */
   const freeSpotNear = (x: number, y: number): { x: number; y: number } => {
     if (!feetBlocked(x, y)) return { x, y };

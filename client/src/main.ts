@@ -218,7 +218,8 @@ export function showHome() {
       if (!n || n === current.name) return bar.setName(current.name);
       try {
         const oldId = current.id;
-        const saved = await saveCharacter({ ...current, name: n });
+        // (with a uniform on that is not saved: what is saved is their own clothes)
+        const saved = await saveCharacter({ ...(characters.find((x) => x.id === oldId) ?? current), name: n });
         characters = characters.map((x) => (x.id === oldId ? saved : x));
         if (!characters.some((x) => x.id === saved.id)) characters.push(saved);
         current = saved;
@@ -274,7 +275,7 @@ function editCharacter(c: Character, isNew: boolean) {
       setSelectedId(current.id);
     },
     onPlay: () => play(),
-  });
+  }, characters.find((x) => x.id === c.id));
   stopScreen = ed.stop;
   leaveGuard = ed.canLeave;
 }
@@ -289,8 +290,18 @@ function editInGame(playing: () => Character, use: (c: Character) => void): Prom
     const body = h('div.egbody', {});
     const bg = h('div.modal-bg.egbg', {});
     const finish = () => { ed.stop(); bg.remove(); document.removeEventListener('keydown', esc); done(); };
-    const tryClose = async () => { if (await ed.canLeave()) finish(); };
+    /** Nothing changed here: whatever is on (also a uniform that is not saved) stays on. */
+    const untouched = () => ed.current().id === playing().id && JSON.stringify(ed.current()) === JSON.stringify(playing());
+    const tryClose = async () => {
+      if (untouched()) return finish();
+      if (!(await ed.canLeave())) return;
+      // back to the saved clothes: also in the game
+      const kept = ed.saved();
+      if (kept.id === playing().id && JSON.stringify(kept.appearance) !== JSON.stringify(playing().appearance)) use(structuredClone(kept));
+      finish();
+    };
     const playNow = async () => {
+      if (untouched()) return finish();
       if (ed.dirty() && !(await ed.save())) return;
       use(ed.current());
       finish();
@@ -310,7 +321,7 @@ function editInGame(playing: () => Character, use: (c: Character) => void): Prom
       },
       onPlay: () => void playNow(),
       inGame: true,
-    });
+    }, characters.find((x) => x.id === playing().id));
     bg.append(h('div.edgame', {},
       h('div.ahead', {}, h('h2', {}, 'Editar personaje'), h('button.aclose', { title: 'Cerrar', onclick: () => void tryClose() }, '✕')),
       body,
@@ -331,6 +342,9 @@ function play() {
   app.replaceChildren();
   stopScreen = startGame(app, current, session?.access_token, {
     onExit: () => showHome(),
+    onElsewhere: () => modal((close) => h('div.modal.ask', { role: 'dialog' },
+      h('div', {}, 'Entraste al juego desde otra pestaña o dispositivo, así que aquí se cerró. Solo puedes tener un personaje a la vez.'),
+      h('div.askbtns', {}, h('button.btn.ghost', { onclick: close }, 'Entendido'), h('button.btn.green', { onclick: () => { close(); play(); } }, 'Jugar aquí')))),
     characters: () => characters,
     onSwitch: (c) => { current = c; setSelectedId(c.id); },
     editInGame,
