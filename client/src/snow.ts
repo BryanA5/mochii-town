@@ -172,9 +172,10 @@ export class Snow {
   drawAir(ctx: CanvasRenderingContext2D, v: View, now: number) {
     if (!this.falling) return;
     const t = now / 1000;
-    for (const fl of this.flakes) {
-      const im = this.img[fl.size - 1];
-      if (!im.complete) continue;
+    // one size after another: pieces of the same picture go to the screen together
+    for (let size = 1; size <= 3; size++) for (const fl of this.flakes) {
+      const im = this.img[size - 1];
+      if (fl.size !== size || !im.complete) continue;
       const [x, y] = this.pos(fl, v, t);
       ctx.globalAlpha = fl.a * Math.min(1, (now - fl.born) / FADE_IN);
       ctx.drawImage(im, (Math.round(x) - v.camX) * v.scale, (Math.round(y) - v.camY) * v.scale, fl.size * v.scale, fl.size * v.scale);

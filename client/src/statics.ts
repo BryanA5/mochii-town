@@ -251,11 +251,17 @@ export class Statics {
       this.wires = new Frozen(c);
     }
     this.layer = new Tiles(W, H, (g, b) => {
-      for (const i of this.query(b, 0)) if (!this.out.has(i)) g.drawImage(this.imageOf(this.items[i]), this.items[i].x, this.items[i].top);
+      for (const i of this.query(b, 0)) if (!this.out.has(i)) this.stamp(g, this.items[i], this.items[i].x, this.items[i].top);
     });
     this.refill = x1 > x0 ? new Tiles(x1, y1, (g, b) => this.paintRefills(g, b)) : null;
   }
 
+  /** Draws a still thing as it is at (x, y); the wires from their common picture (there are a thousand of them). */
+  private stamp(g: CanvasRenderingContext2D, it: Item, x: number, y: number) {
+    const at = it.piece && this.wires ? this.wireAt.get(it.piece) : undefined;
+    if (at) g.drawImage(this.wires!.canvas, at[0], at[1], it.w, it.h, x, y, it.w, it.h);
+    else g.drawImage(this.imageOf(it), x, y);
+  }
   private imageOf(it: Item) { return it.piece ? it.piece.wire : it.sp!.frames[0]; }
   /** A still thing's color at world pixel (x, y), or null where it is empty. */
   private colorAt(it: Item, x: number, y: number): string | null {
@@ -374,7 +380,7 @@ export class Statics {
         const g = c.getContext('2d')!;
         g.imageSmoothingEnabled = false;
         g.drawImage(im, 0, 0);
-        for (const j of front) { const f = this.items[j]; g.drawImage(this.imageOf(f), f.x - it.x, f.top - it.top); }
+        for (const j of front) { const f = this.items[j]; this.stamp(g, f, f.x - it.x, f.top - it.top); }
         this.composed.set(key, (pic = new Frozen(c)));
       }
       ctx.drawImage(pic.image, sx, sy, it.w * scale, it.h * scale);
@@ -393,9 +399,10 @@ export class Statics {
    * in front out of the layer: those things again, clipped to it.
    */
   drawBulbs(ctx: CanvasRenderingContext2D, bulbs: Bulb[], camX: number, camY: number, scale: number, now: number, view?: [number, number]) {
-    const all = !!view;
+    const all = !!view, kept = all && this.keepBulbs > 0;
     let last = '';
-    for (const b of bulbs) {
+    if (kept) this.drawKept(ctx, camX, camY, view[0], view[1], scale, now);
+    else for (const b of bulbs) {
       const p = b.piece, c = bulbColor(p.i, now);
       if (c !== last) { ctx.fillStyle = c; last = c; }
       ctx.globalAlpha = bulbOn(p.i, now);
@@ -412,6 +419,31 @@ export class Statics {
         ctx.fillRect((x - camX) * scale, (y - camY) * scale, scale, scale);
       }
     }
+  }
+  /**
+   * Phones: every bulb of the view in one picture, drawn again only every keepBulbs ms (they twinkle
+   * slowly) and moved with the camera meanwhile; hundreds of tiny rectangles a frame are too many.
+   */
+  keepBulbs = 0;
+  private kept = { c: null as HTMLCanvasElement | null, x: 0, y: 0, at: -1e9 };
+  private drawKept(ctx: CanvasRenderingContext2D, camX: number, camY: number, vw: number, vh: number, scale: number, now: number) {
+    const M = 48, K = this.kept, w = vw + 2 * M, h = vh + 2 * M, c = (K.c ??= document.createElement('canvas'));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; K.at = -1e9; }
+    if (now - K.at >= this.keepBulbs || Math.abs(camX - M - K.x) > M || Math.abs(camY - M - K.y) > M) {
+      K.x = camX - M; K.y = camY - M; K.at = now;
+      const g = c.getContext('2d')!;
+      g.globalAlpha = 1;
+      g.clearRect(0, 0, w, h);
+      for (const { piece: p } of this.bulbOf.values()) {
+        const x = Math.round(p.bx) - K.x, y = Math.round(p.by) - K.y;
+        if (x < -2 || y < -2 || x > w || y > h) continue;
+        g.fillStyle = bulbColor(p.i, now);
+        g.globalAlpha = bulbOn(p.i, now);
+        g.fillRect(x, y, 2, 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(c, (K.x - camX) * scale, (K.y - camY) * scale, w * scale, h * scale);
   }
   /** The refill layer inside box b: for each bulb with nothing in front out of the layer, those pixels. */
   private paintRefills(g: CanvasRenderingContext2D, b: Box) {

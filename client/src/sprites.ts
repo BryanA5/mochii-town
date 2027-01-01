@@ -1,7 +1,12 @@
 import { renderCharacter, PAD_X, PAD_TOP, ANCHOR_X, ANCHOR_Y, poseHeadTop, poseHeadCenter, expressionFace, eyesOpen, BLINK_EYES, type Anim, type Appearance, type Expression, type FaceOverride, type PoseName } from '../../shared/src/character.ts';
 import { POSE_BITMAPS, WALK_FRAMES } from '../../shared/src/poses.gen.ts';
+import { Kept, onSheet } from './hojas.ts';
 
-const cache = new WeakMap<Appearance, Map<string, HTMLCanvasElement>>();
+const cache = new WeakMap<Appearance, Map<string, { cv: HTMLCanvasElement; used: number }>>();
+/** All the frames kept at once (about 55 KB each). */
+const frames = new Kept(900);
+/** In normal memory, not on the graphics card (see hojas.ts). */
+const IN_MEMORY: CanvasRenderingContext2DSettings = { willReadFrequently: true };
 
 /**
  * headFlip: the head turned to the other side (H key). gaze: where the pupils look (0 = center).
@@ -15,13 +20,13 @@ export function getFrame(app: Appearance, pose: PoseName, headFlip = false, gaze
   if (!m) cache.set(app, (m = new Map()));
   // every field separated: "walk1" + gaze 2 must not read as "walk12" with the eyes centered
   const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}${face.noShadow ? '/ns' : ''}${face.item ? '/' + face.item : ''}${face.head ? '/h' + face.head : ''}${face.tears !== undefined ? '/t' + face.tears : ''}${full ? '/full' : ''}`;
-  let cv = m.get(key);
+  let cv = frames.get(m, key);
   if (!cv) {
     const fr = renderCharacter(app, pose, headFlip, gaze, face, false, full);
     cv = document.createElement('canvas');
     cv.width = fr.width; cv.height = fr.height;
-    cv.getContext('2d')!.putImageData(new ImageData(fr.data, fr.width, fr.height), 0, 0);
-    m.set(key, cv);
+    cv.getContext('2d', IN_MEMORY)!.putImageData(new ImageData(fr.data, fr.width, fr.height), 0, 0);
+    frames.put(m, key, cv);
   }
   return cv;
 }
@@ -115,7 +120,7 @@ function mixFrame(app: Appearance, arms: PoseName, headFlip: boolean, gaze: numb
   if (!m) cache.set(app, (m = new Map()));
   const { legs, both, ...rest } = face;
   const key = `mix/${arms}/${legs}/${both ? 1 : 0}/${headFlip ? 1 : 0}/${gaze}/${JSON.stringify(rest)}`;
-  const hit = m.get(key);
+  const hit = frames.get(m, key);
   if (hit) return hit;
   const top = getFrame(app, arms, headFlip, gaze, rest, true), low = getFrame(app, legs!, headFlip, gaze, rest, true);
   const W = low.width, H = low.height;
@@ -129,8 +134,8 @@ function mixFrame(app: Appearance, arms: PoseName, headFlip: boolean, gaze: numb
   }
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
-  cv.getContext('2d')!.putImageData(out, 0, 0);
-  m.set(key, cv);
+  cv.getContext('2d', IN_MEMORY)!.putImageData(out, 0, 0);
+  frames.put(m, key, cv);
   return cv;
 }
 
@@ -259,16 +264,16 @@ export function headCenterOf(pose: PoseName, face: 1 | -1): [number, number] {
  * headFlip turns only the head to the other side; gaze is where the pupils look.
  */
 export function drawCharacter(ctx: CanvasRenderingContext2D, app: Appearance, pose: PoseName, x: number, y: number, scale = 1, face: 1 | -1 = 1, headFlip = false, gaze = 0, look: FaceOverride = {}) {
-  const cv = getFrame(app, pose, headFlip, gaze, look, true);
+  const cv = getFrame(app, pose, headFlip, gaze, look, true), { im, x: fx, y: fy } = onSheet(cv);
   const top = Math.round(y - ANCHOR_Y * scale) - PAD_TOP * scale;
   if (face === 1) {
-    ctx.drawImage(cv, Math.round(x - ANCHOR_X * scale) - PAD_X * scale, top, cv.width * scale, cv.height * scale);
+    ctx.drawImage(im, fx, fy, cv.width, cv.height, Math.round(x - ANCHOR_X * scale) - PAD_X * scale, top, cv.width * scale, cv.height * scale);
     return;
   }
   ctx.save();
   ctx.translate(Math.round(x + (ANCHOR_X + 1) * scale) + PAD_X * scale, top);
   ctx.scale(-1, 1);
-  ctx.drawImage(cv, 0, 0, cv.width * scale, cv.height * scale);
+  ctx.drawImage(im, fx, fy, cv.width, cv.height, 0, 0, cv.width * scale, cv.height * scale);
   ctx.restore();
 }
 
@@ -281,7 +286,7 @@ function outlineOf(cv: HTMLCanvasElement, color: string) {
   const src = cv.getContext('2d')!.getImageData(0, 0, w, hh).data;
   o = document.createElement('canvas');
   o.width = w + 2; o.height = hh + 2;
-  const octx = o.getContext('2d')!;
+  const octx = o.getContext('2d', IN_MEMORY)!;
   octx.fillStyle = color;
   for (let y = 0; y < hh; y++)
     for (let x = 0; x < w; x++) if (src[(y * w + x) * 4 + 3] > 0) octx.fillRect(x, y, 3, 3);

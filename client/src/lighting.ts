@@ -28,6 +28,8 @@ const HAZE = '#7a63c9', HAZE_ALPHA = 0.06;
 
 /** The lightmap and bloom are drawn at 1/LM of the world's size. */
 const LM = 2;
+/** With `every`: how much bigger than the view the layers are, on each side (world px). */
+const MARGIN = 48;
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 /** Smooth noise in about -1..1, continuous in time (no jumps between frames), different per seed. */
 const noise = (t: number, seed: number) =>
@@ -75,11 +77,45 @@ function gradSprite(stops: number[][], col: string, R: number): HTMLCanvasElemen
   return cv;
 }
 
+/**
+ * The small halos (garland bulbs), all in one picture: the phone's browser draws hundreds of pieces of
+ * the same picture in one go, but one by one when each color is a picture of its own.
+ */
+const CELL = 64, ATLAS_N = 32;
+const atlas = { cv: null as HTMLCanvasElement | null, bm: null as ImageBitmap | null, v: 0, at: new Map<string, number>() };
+function atlasCell(color: readonly number[], R: number): number {
+  const key = `${color[0]},${color[1]},${color[2]},${R}`;
+  let i = atlas.at.get(key);
+  if (i !== undefined) return i;
+  if (atlas.at.size >= ATLAS_N) atlas.at.clear();
+  i = atlas.at.size;
+  atlas.at.set(key, i);
+  if (!atlas.cv) { atlas.cv = document.createElement('canvas'); atlas.cv.width = CELL * 8; atlas.cv.height = CELL * (ATLAS_N / 8); }
+  const g = atlas.cv.getContext('2d')!, x = (i % 8) * CELL, y = Math.floor(i / 8) * CELL;
+  const grad = g.createRadialGradient(x + CELL / 2, y + CELL / 2, 0, x + CELL / 2, y + CELL / 2, CELL / 2);
+  const col = color.map((c) => Math.round(c * 255)).join(',');
+  for (const [t, a] of HALO_STOPS) grad.addColorStop(t, `rgba(${col},${Math.min(1, a)})`);
+  g.clearRect(x, y, CELL, CELL);
+  g.fillStyle = grad;
+  g.fillRect(x, y, CELL, CELL);
+  const v = ++atlas.v;
+  atlas.bm?.close(); atlas.bm = null;
+  if (typeof createImageBitmap === 'function') void createImageBitmap(atlas.cv).then((bm) => { if (v === atlas.v) atlas.bm = bm; else bm.close(); }, () => {});
+  return i;
+}
+
 export interface View { camX: number; camY: number; vw: number; vh: number; scale: number }
 
 export class Lighting {
   /** The map's night (map.gen.ts). darkness 0 (an interior): never dark nor tinted, and its lights always glow softly. */
   night = { color: '#302c66', darkness: 1 };
+  /**
+   * How often (ms) the two light layers are drawn again; in between, the same ones move with the
+   * camera (they are bigger than the view by MARGIN). 0: every frame. Phones: a few times a second,
+   * the flicker looks the same and it is a fraction of the work.
+   */
+  every = 0;
+  private kept = { x: 0, y: 0, at: -1e9, bloomed: false };
   private map = document.createElement('canvas');
   private bloom = document.createElement('canvas');
 
@@ -100,15 +136,18 @@ export class Lighting {
    */
   /**
    * The garland bulbs' halos (hundreds of small lights): drawn into their own layer around the view,
-   * a quarter of them each frame into a back layer that replaces the front one when complete. They
+   * a quarter of them each time into a back layer that replaces the front one when complete. They
    * twinkle slowly, so refreshing them every few frames looks the same, at a quarter of the cost.
+   * With `every`, a new layer takes longer: the last two are mixed, so the change is still gradual.
    */
   private bulbFront = document.createElement('canvas');
   private bulbBack = document.createElement('canvas');
+  private bulbPrev = document.createElement('canvas');
   private front = { x: 0, y: 0, ok: false };
+  private prev = { x: 0, y: 0, ok: false };
   private back = { x: 0, y: 0, list: [] as Light[], k: 0 };
   private stepBulbs(v: View, bulbs: Light[], on: number, now: number, strength: (l: Light) => number) {
-    const M = 96, BW = Math.ceil((v.vw + 2 + 2 * M) / LM), BH = Math.ceil((v.vh + 2 + 2 * M) / LM);
+    const M = this.bulbMargin, BW = Math.ceil((v.vw + 2 + 2 * M) / LM), BH = Math.ceil((v.vh + 2 + 2 * M) / LM);
     const g = this.bulbBack.getContext('2d')!;
     if (this.back.k === 0) {
       // start a new layer around where the camera is now
@@ -127,18 +166,21 @@ export class Lighting {
     for (let i = this.back.k; i < Math.min(list.length, this.back.k + per); i++) {
       const l = list[i], bright = on * strength(l);
       if (bright <= 0.002) continue;
-      const R = l.r * HALO_END, col = l.color.map((c) => Math.round(c * 255)).join(',');
+      const R = l.r * HALO_END, cell = atlasCell(l.color, l.r);
       g.globalAlpha = Math.min(1, bright);
-      g.drawImage(gradSprite(HALO_STOPS, col, R), l.x - this.back.x - R, l.y - this.back.y - R * FLAT_Y, R * 2, R * 2 * FLAT_Y);
+      g.drawImage(atlas.bm ?? atlas.cv!, (cell % 8) * CELL, Math.floor(cell / 8) * CELL, CELL, CELL, l.x - this.back.x - R, l.y - this.back.y - R * FLAT_Y, R * 2, R * 2 * FLAT_Y);
     }
     this.back.k += per;
     if (this.back.k >= list.length) {
       // complete: it becomes the front layer
-      [this.bulbFront, this.bulbBack] = [this.bulbBack, this.bulbFront];
+      [this.bulbPrev, this.bulbFront, this.bulbBack] = [this.bulbFront, this.bulbBack, this.bulbPrev];
+      this.prev = this.front;
       this.front = { x: this.back.x, y: this.back.y, ok: true };
       this.back.k = 0;
     }
   }
+
+  private get bulbMargin() { return this.every ? 176 : 96; }
 
   apply(ctx: CanvasRenderingContext2D, v: View, lights: Light[], sky: Sky, now: number, strength: (l: Light) => number = () => 1, bulbs: Light[] = []) {
     const inside = !this.night.darkness;
@@ -146,10 +188,38 @@ export class Lighting {
     if (!inside && amb.every((c) => c > 0.999)) return; // full day: nothing to do
     const on = inside ? 1 : lightsOn(sky);
     // both layers in world pixels over the view (cheap), stretched smoothly onto the screen
-    const w = v.vw + 2, h = v.vh + 2;
+    const MG = this.every ? MARGIN : 0, K = this.kept;
+    const w = v.vw + 2 + 2 * MG, h = v.vh + 2 + 2 * MG;
     // at half size: they are soft anyway, and it is a quarter of the pixels to fill
     const cw = Math.ceil(w / LM), ch = Math.ceil(h / LM);
-    for (const c of [this.map, this.bloom]) if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    let fresh = !this.every || now - K.at >= this.every || Math.abs(v.camX - MG - K.x) > MG || Math.abs(v.camY - MG - K.y) > MG;
+    for (const c of [this.map, this.bloom]) if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; fresh = true; }
+    if (fresh) { K.x = v.camX - MG; K.y = v.camY - MG; K.at = now; K.bloomed = this.paint({ ...v, camX: K.x, camY: K.y }, w, h, v, lights, amb, on, now, strength, bulbs); }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true; // only these two layers are smooth
+    const dx = (K.x - v.camX) * v.scale, dy = (K.y - v.camY) * v.scale, dw = cw * LM * v.scale, dh = ch * LM * v.scale;
+    if (!inside) {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.drawImage(this.map, dx, dy, dw, dh);
+    }
+    if (!inside && sky.night > 0.01) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = HAZE_ALPHA * sky.night;
+      ctx.fillStyle = HAZE;
+      ctx.fillRect(0, 0, (v.vw + 2) * v.scale, (v.vh + 2) * v.scale);
+      ctx.globalAlpha = 1;
+    }
+    if (K.bloomed) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = BLOOM_ALPHA;
+      ctx.drawImage(this.bloom, dx, dy, dw, dh);
+    }
+    ctx.restore();
+  }
+
+  /** Draws the two layers, w × h world px from (v.camX, v.camY); view: what shows on the screen. Is there any bloom? */
+  private paint(v: View, w: number, h: number, view: View, lights: Light[], amb: [number, number, number], on: number, now: number, strength: (l: Light) => number, bulbs: Light[]): boolean {
     const m = this.map.getContext('2d')!, b = this.bloom.getContext('2d')!;
     m.setTransform(1 / LM, 0, 0, 1 / LM, 0, 0); b.setTransform(1 / LM, 0, 0, 1 / LM, 0, 0);
     m.globalCompositeOperation = 'source-over';
@@ -164,9 +234,17 @@ export class Lighting {
       m.globalCompositeOperation = 'lighter';
       b.globalCompositeOperation = 'lighter';
       if (bulbs.length) {
-        this.stepBulbs(v, bulbs, on, now, strength);
+        // the first time, or after jumping somewhere else: the whole layer at once
+        const M = this.bulbMargin, F = this.front;
+        if (this.every && (!F.ok || Math.abs(view.camX - M - F.x) > M || Math.abs(view.camY - M - F.y) > M)) {
+          F.ok = this.prev.ok = false; this.back.k = 0;
+          for (let i = 0; i < 4 && !this.front.ok; i++) this.stepBulbs(view, bulbs, on, now, strength);
+          this.prev.ok = false;
+        } else this.stepBulbs(view, bulbs, on, now, strength);
         // the layer uses black for no light: added with 'lighter' it only brightens
-        if (this.front.ok) { m.globalAlpha = 1; m.drawImage(this.bulbFront, this.front.x - v.camX, this.front.y - v.camY, this.bulbFront.width * LM, this.bulbFront.height * LM); }
+        const mix = this.every && this.prev.ok ? Math.min(1, (this.back.k / (this.back.list.length || 1)) + 0.25) : 1;
+        for (const [o, c, a] of [[this.prev, this.bulbPrev, 1 - mix], [this.front, this.bulbFront, mix]] as const)
+          if (o.ok && a > 0.01) { m.globalAlpha = a; m.drawImage(c, o.x - v.camX, o.y - v.camY, c.width * LM, c.height * LM); }
       }
       for (const l of lights) {
         let r = l.r, bright = on * strength(l);
@@ -191,26 +269,6 @@ export class Lighting {
       }
     }
     m.globalAlpha = 1; b.globalAlpha = 1;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.imageSmoothingEnabled = true; // only these two layers are smooth
-    const dw = cw * LM * v.scale, dh = ch * LM * v.scale;
-    if (!inside) {
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.drawImage(this.map, 0, 0, dw, dh);
-    }
-    if (!inside && sky.night > 0.01) {
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = HAZE_ALPHA * sky.night;
-      ctx.fillStyle = HAZE;
-      ctx.fillRect(0, 0, dw, dh);
-      ctx.globalAlpha = 1;
-    }
-    if (bloomed) {
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = BLOOM_ALPHA;
-      ctx.drawImage(this.bloom, 0, 0, dw, dh);
-    }
-    ctx.restore();
+    return bloomed;
   }
 }

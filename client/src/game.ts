@@ -36,6 +36,7 @@ import { drawBrush, drawEasel, drawGhost, easelBox, onEasel, paintPose, seedOf, 
 import { easelProblem, EASEL_DEEP, EASEL_HALF, type Easel, type Painting, NO_PICS_MS } from '../../shared/src/mochila.ts';
 import './pintar.css';
 import { SmokeFx } from './smoke.ts';
+import { drawGlows } from './brillos.ts';
 import { CrumbFx, drawHeldFood, foodUrl, eatFrame, eatMode, foodImage, foodName, isEdible, isFood, mouthOffset, Zzz, EAT_GONE_MS, type Eating } from './food.ts';
 import { MAPS, type MapObject } from '../../shared/src/map.gen.ts';
 import { phaseAt, skyAt, PHASES } from '../../shared/src/clock.ts';
@@ -350,6 +351,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let clockOffset = 0;
   let timeOverride: number | null = null;
   const lighting = new Lighting();
+  if (COARSE) lighting.every = 80;
   const fireflies = new Fireflies();
   let smoke = new SmokeFx();
   const blink = new Blinker();
@@ -2150,6 +2152,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       // the still things, all at once (statics.ts); a tree turning see-through leaves the layer
       // (it is drawn by itself, faded) and goes back in once solid again
       stx = staticsOf(map, map.ground.width, map.ground.height, (sp) => isTree(sp.o));
+      if (COARSE) stx.keepBulbs = 120;
       for (const i of stx.trees) {
         const it = stx.items[i], sp = it.sp!;
         if (it.x > cam.x + vw || it.x + it.w < cam.x || it.top > cam.y + vh || sp.o.y < cam.y) continue;
@@ -2395,7 +2398,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     myTunes.draw(ctx, tuning(self, now), myPose, self.x, self.y, animator.face, toScreen, scale, now);
     // night and lights over the whole scene (names and bubbles go on top, unlit)
     if (map) {
-      const near = (l: Light) => l.x + l.r * 2 > cam.x && l.x - l.r * 2 < cam.x + vw && l.y + l.r * 2 > cam.y && l.y - l.h - l.r * 2 < cam.y + vh;
+      const near = (l: Light) => l.x + l.r * 2 > cam.x - 48 && l.x - l.r * 2 < cam.x + vw + 48 && l.y + l.r * 2 > cam.y - 48 && l.y - l.h - l.r * 2 < cam.y + vh + 48;
       cycleBulbs(map.bulbs, now);
       const nightOn = inside ? 0 : lightsOn(sky);
       fireflies.update(now, { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, nightOn);
@@ -2411,7 +2414,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         // characters standing in front of the tree hide its lights (roughly: their box)
         const front = people.map((p) => [p.x - 10, p.y - headTopOf(p.pose) - 2, p.x + 10, p.y + 2, p.y]);
         const hidden = (gw: { oy: number }, x: number, y: number) => front.some(([a, b, c, d, py]) => py > gw.oy && x >= a && x <= c && y >= b && y <= d);
-        for (const gw of map.glows) {
+        if (COARSE) drawGlows(ctx, map.glows, front, cam.x, cam.y, vw, vh, scale, now, on);
+        else for (const gw of map.glows) {
           const [x, y] = [gw.px[0], gw.px[1]];
           if (x < cam.x - 4 || x > cam.x + vw + 4 || y < cam.y - 4 || y > cam.y + vh + 4) continue;
           ctx.globalAlpha = on * (gw.star ? 1 : 0.35 + 0.65 * bulbOn(gw.i, now));
@@ -2436,7 +2440,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
 
     // name tags + chat bubbles (on the HUD canvas: hs HUD px per world px)
     const toHud = (x: number, y: number) => [Math.round((Math.round(x) - cam.x) * hs), Math.round((Math.round(y) - cam.y) * hs)];
-    hudDirty = people.length > 0;
+    // (only cleared and drawn when there is something on it: an untouched canvas costs the phone nothing)
     hctx.imageSmoothingEnabled = false;
     // the bubbles' pixels grow with the zoom (never smaller than 2 screen pixels)
     const bu = Math.max(Math.round(2 * hdpr), Math.round(hs * 0.75));
@@ -2456,6 +2460,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       // over the name: the status (away, busy: only with the name, like on hover) and the menu icon
       // (in the editor or the expressions: always, they may not be looking)
       const marks = [named && p.st !== 'online' ? STATUS_ICON[p.st] : null, p.ui ? (p.ui === 'cocina' ? COOK_ICON : p.ui === 'pizarra' ? CHALK_ICON : p.ui === 'cuaderno' ? BOOK_ICON : MENU_ICON) : null, p.pinta ? BRUSH_ICON : null, p.pinta === 2 ? EYE_ICON : null].filter((m): m is HTMLCanvasElement => !!m);
+      if (named || marks.length || p.typing || p.bubbles?.some((b) => b.until > now)) hudDirty = true;
       let by = sy - (named ? nameSize + 4 * hdpr : 2 * hdpr);
       if (marks.length) {
         const gap = 2 * bu, w = marks.reduce((t, m) => t + m.width * bu, 0) + gap * (marks.length - 1);

@@ -348,7 +348,7 @@ function makePieces(gl: Garland): GarlandPiece[] {
     for (let k = 0; k < px.length; k += 2) { mx = Math.min(mx, px[k]); Mx = Math.max(Mx, px[k]); my = Math.min(my, px[k + 1]); My = Math.max(My, px[k + 1]); }
     const wire = document.createElement('canvas');
     wire.width = Mx - mx + 1; wire.height = My - my + 1;
-    const g = wire.getContext('2d')!;
+    const g = wire.getContext('2d', { willReadFrequently: true })!;
     g.fillStyle = WIRE;
     for (let k = 0; k < px.length; k += 2) g.fillRect(px[k] - mx, px[k + 1] - my, 1, 1);
     return { y: gl.ya + (gl.yb - gl.ya) * t0, i, wire, mx, my, bx: x0, by: y0 + 1, px };
