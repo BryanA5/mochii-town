@@ -915,7 +915,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   function steal() {
     if (robbable()) { send({ t: 'robar' }); return; }
-    toast(handsFree() ? 'Ponte encima de quien lleva el balón para robárselo' : 'Necesitas las manos libres para robar el balón', 1600);
+    // a miss says nothing: on a phone the message covered the button, and you want to try again at once
+    if (!handsFree()) toast('Necesitas las manos libres para robar el balón', 1600);
   }
   const manos = heldBar({
     write: () => { if (isNotebook(self.food)) { closeAll(); nota.open(self.food); } },

@@ -739,7 +739,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
         };
         rows.push(h('label.check', {}, chk, ' Mismo color en todo el cabello'));
       }
-      if (s === 'completo') rows.push(h('div.muted', {}, 'Un peinado entero. Para armar el tuyo, quítalo (✕) y combina las otras secciones; también se pueden sumar encima.'), ...itemSection('Peinado completo', 'hairFront'));
+      if (s === 'completo') rows.push(h('div.muted', {}, 'Un peinado entero. Para armar el tuyo, quítalo (✕) y combina las otras secciones; también se pueden sumar: el flequillo va encima; la base y los mechones, debajo.'), ...itemSection('Peinado completo', 'hairFront'));
       if (s === 'base') rows.push(...itemSection('Base y orejas', 'hairBase'));
       if (s === 'flequillo') rows.push(...itemSection('Flequillo', 'hairBangs'));
       if (s === 'mechones') rows.push(...itemSection('Mechones laterales', 'hairLocks'));

@@ -704,7 +704,7 @@ const COVER_SOCKS: (CoverFn | null)[] = [null];
  * They keep the sheet's ratios to the base color, so the default yellow is pixel-identical.
  */
 /** The groups drawn as front hair, from the bottom one up, and the top one's height. */
-const HAIR_GROUPS = ['hairFront', 'hairBase', 'hairLocks', 'hairBangs'];
+const HAIR_GROUPS = ['hairBase', 'hairLocks', 'hairFront', 'hairBangs'];
 const FRINGE_Z = 8.0625;
 const HAIR_TONES = ['1', '3', '5', '7'] as const;
 const HAIR_SHEET: Record<string, RGB> = { '1': [111, 89, 0], '3': [204, 167, 18], '5': [255, 209, 23] };
@@ -1212,9 +1212,10 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   if (faceArt) drawArt(faceArt, 'face', 7.55, 'faceArt', (x, y) => [hx + hm(x), hy + y]);
   const glassesArt = GLASSES_ART[app.glasses.id - 1];
   if (glassesArt) drawArt(glassesArt, 'glasses', 7.6, 'glassesArt', (x, y) => [hx + hm(x), hy + y]);
-  hair('hairFront', 'front', 8);
-  hair('hairBase', 'front', 8.02);
-  hair('hairLocks', 'front', 8.04);
+  // the whole hairstyle goes over the base and the side locks; only the bangs go over it
+  hair('hairBase', 'front', 8);
+  hair('hairLocks', 'front', 8.02);
+  hair('hairFront', 'front', 8.04);
   hair('hairBangs', 'front', FRINGE_Z);
   // ears (in the head's skin colors): over the head, under the front hair
   const earArt = EAR_ART[app.ears.id - 1];

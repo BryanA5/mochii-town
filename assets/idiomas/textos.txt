@@ -166,7 +166,7 @@ Aparecer siempre en el punto de inicio ¦ Always appear at the starting point ¦
 Permitir contornos personalizados ¦ Allow custom outlines ¦ Разрешить свои контуры ¦ Izinkan garis tepi khusus
 Junto a cada color aparece el de su contorno. Ábrelo con el candado para elegir cualquier color; ciérralo para volver al automático. Los ojos no llevan contorno propio. ¦ Each color shows its outline color next to it. Unlock it to choose any color; lock it to go back to automatic. Eyes have no outline of their own. ¦ Рядом с каждым цветом показан цвет контура. Откройте замок, чтобы выбрать любой цвет; закройте — вернётся автоматический. У глаз своего контура нет. ¦ Di samping tiap warna ada warna garis tepinya. Buka gemboknya untuk memilih warna apa pun; kunci untuk kembali ke otomatis. Mata tidak punya garis tepi sendiri.
 Mismo color en todo el cabello ¦ Same color for all the hair ¦ Один цвет для всех волос ¦ Warna sama untuk semua rambut
-Un peinado entero. Para armar el tuyo, quítalo (✕) y combina las otras secciones; también se pueden sumar encima. ¦ A whole hairstyle. To build your own, remove it (✕) and combine the other sections; you can also add them on top. ¦ Готовая причёска. Чтобы собрать свою, снимите её (✕) и сочетайте другие разделы; их можно добавить и поверх. ¦ Gaya rambut utuh. Untuk membuat sendiri, lepas (✕) lalu gabungkan bagian lain; bisa juga ditambahkan di atasnya.
+Un peinado entero. Para armar el tuyo, quítalo (✕) y combina las otras secciones; también se pueden sumar: el flequillo va encima; la base y los mechones, debajo. ¦ A whole hairstyle. To build your own, remove it (✕) and combine the other sections; you can also add them to it: the bangs go over it, the base and side locks under it. ¦ Причёска целиком. Чтобы собрать свою, убери её (✕) и сочетай другие разделы; их можно и добавить к ней: чёлка ляжет сверху, основа и пряди — снизу. ¦ Satu gaya rambut utuh. Untuk merakit sendiri, lepas (✕) dan gabungkan bagian lain; bisa juga ditambahkan: poni di atasnya, dasar dan helai samping di bawahnya.
 Peinado completo ¦ Full hairstyle ¦ Готовая причёска ¦ Gaya rambut utuh
 Base y orejas ¦ Base and ears ¦ Основа и уши ¦ Dasar dan telinga
 Flequillo ¦ Bangs ¦ Чёлка ¦ Poni
@@ -786,7 +786,6 @@ Escribir ¦ Write ¦ Писать ¦ Tulis
 Firmar ¦ Sign ¦ Подписать ¦ Tanda tangani
 Acércate más al balón ¦ Get closer to the ball ¦ Подойдите ближе к мячу ¦ Mendekatlah ke bola
 Muy lejos del aro: acércate más ¦ Too far from the hoop: get closer ¦ Слишком далеко от кольца: подойдите ближе ¦ Terlalu jauh dari ring: mendekatlah
-Ponte encima de quien lleva el balón para robárselo ¦ Get right on top of whoever has the ball to steal it ¦ Встаньте вплотную к игроку с мячом, чтобы отобрать его ¦ Tempel pembawa bola untuk merebutnya
 Necesitas las manos libres para robar el balón ¦ You need free hands to steal the ball ¦ Чтобы отобрать мяч, нужны свободные руки ¦ Tanganmu harus kosong untuk merebut bola
 ¡ROBADA! ¦ STOLEN! ¦ МЯЧ ОТОБРАН! ¦ DIREBUT!
 ROJO ¦ RED ¦ КРАСНЫЕ ¦ MERAH
