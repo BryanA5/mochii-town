@@ -70,14 +70,15 @@ export class Court {
   at(wx: number, wy: number): Loose | null { for (const b of this.loose.values()) if (Math.abs(b.x - wx) < 12 && wy > b.y - 18 && wy < b.y + 6) return b; return null; }
 
   // ---------------- aiming
-  /** From the feet (px, py) towards the world point (wx, wy). pad: a direction on the floor (touch), not a point of the screen. */
-  aim(w: World, px: number, py: number, wx: number, wy: number, pad = false, to?: { id: string; x: number; y: number }): Aim {
+  /** From the feet (px, py) towards the world point (wx, wy). touch: a finger, which is not as exact as the mouse. */
+  aim(w: World, px: number, py: number, wx: number, wy: number, touch = false, to?: { id: string; x: number; y: number }): Aim {
     for (let i = 0; i < w.objects.length; i++) {
       const ring = w.objects[i].aro;
       if (!ring) continue;
-      // with the pad you point at the floor under the ring: how far from it, is how far from its middle
-      const off: [number, number] = pad ? [(wx - ring[2]) * 0.55, (wy - ring[3]) * 0.55] : [wx - ring[0], wy - ring[1]], d = Math.hypot(...off);
-      if (d > HOOP_RIM) continue;
+      const off: [number, number] = [wx - ring[0], wy - ring[1]];
+      if (Math.hypot(...off) > HOOP_RIM) continue;
+      if (touch) { off[0] *= 0.6; off[1] *= 0.6; }
+      const d = Math.hypot(...off);
       return { x: ring[0] + off[0], y: ring[1] + off[1], hoop: { i, ring, ok: d <= HOOP_IN }, far: Math.hypot(ring[2] - px, ring[3] - py) > HOOP_MAX };
     }
     if (to) { const d = Math.hypot(to.x - px, to.y - py); if (d <= THROW_MAX) return { x: to.x, y: to.y, to: to.id }; }
@@ -86,20 +87,20 @@ export class Court {
   }
   /**
    * The way the ball will go: dots along it and a mark where it ends. At a basket nothing says whether it goes in: with the
-   * mouse there is no guide, and on the pad (touch) only which way it leaves the hand.
+   * mouse there is no guide, and with a finger only which way it leaves the hand.
    */
-  drawAim(ctx: CanvasRenderingContext2D, a: Aim, hand: [number, number], feet: number, toScreen: ToScreen, scale: number, now: number, pad: boolean) {
-    if (a.hoop && !pad) return;
-    const ring = a.hoop?.ring, color = a.to ? '#7fd4ff' : '#ffffff';
+  drawAim(ctx: CanvasRenderingContext2D, a: Aim, hand: [number, number], feet: number, toScreen: ToScreen, scale: number, now: number, touch: boolean) {
+    if (a.hoop && !touch) return;
+    const ring = a.hoop?.ring, color = a.to ? '#7fd4ff' : touch && a.far ? '#ff7a6b' : '#ffffff'; // red: too far from the basket
     const x1 = a.x, y1 = a.hoop ? a.y : a.y - 7, d = Math.hypot(x1 - hand[0], (ring ? ring[3] : a.y) - feet), hh = a.hoop ? 34 + d * 0.16 : 14 + d * 0.17, n = Math.max(6, Math.round(d / 13));
-    const end = a.hoop ? 0.35 : 1;
+    const end = a.hoop ? 0.6 : 1;
     ctx.fillStyle = color;
     for (let i = 0; i <= n; i++) {
       const t = (i + ((now / 260) % 1)) / (n + 1);
       if (t > end) break;
       const x = hand[0] + (x1 - hand[0]) * t, y = hand[1] + (y1 - hand[1]) * t - hh * Math.sin(Math.PI * t), [sx, sy] = toScreen(x, y);
-      ctx.globalAlpha = 0.5 + 0.5 * t;
-      const s = (t > 0.6 ? 2 : 3) * scale;
+      ctx.globalAlpha = touch ? 1 : 0.5 + 0.5 * t;
+      const s = (t > 0.6 && !touch ? 2 : 3) * scale;
       ctx.fillStyle = '#2a1226'; ctx.fillRect(sx - s / 2 - scale, sy - s / 2 - scale, s + 2 * scale, s + 2 * scale);
       ctx.fillStyle = color; ctx.fillRect(sx - s / 2, sy - s / 2, s, s);
     }
@@ -107,9 +108,9 @@ export class Court {
     if (a.hoop) return;
     ctx.globalAlpha = 0.95;
     ctx.strokeStyle = '#2a1226'; ctx.lineWidth = Math.max(2, scale) * 2.4;
-    const [ex, ey] = toScreen(x1, a.y);
+    const [ex, ey] = toScreen(x1, a.y), big = touch ? 1.7 : 1; // seen around the finger
     ctx.beginPath();
-    ctx.ellipse(ex, ey, (a.to ? 14 : 10) * scale, (a.to ? 6 : 4.5) * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, ey, (a.to ? 14 : 10) * big * scale, (a.to ? 6 : 4.5) * big * scale, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, scale); ctx.stroke();
     const im = ballImage(0);

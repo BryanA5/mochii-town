@@ -64,10 +64,9 @@
 .lado .cdsimbolos { left: 100%; top: 0; transform: none; margin: 0 0 0 6px; width: 300px; }
 
 /* ---------------- in the hands */
-.mano { position: absolute; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; z-index: 3; user-select: none; -webkit-user-select: none; } .mano.hidden { display: none; }
+.mano { position: absolute; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; z-index: 3; user-select: none; -webkit-user-select: none; } .mano.hidden { display: none; } .mano { pointer-events: none; transition: opacity .12s; } .mano button { pointer-events: auto; } .mano.apunta { opacity: 0; } .mano.apunta button { pointer-events: none; }
 .mano .nstore { font-family: inherit; cursor: pointer; font-size: 14px; padding: 8px 14px; border-radius: 16px; } .mnsi { background: #2f8f56f2 !important; } .mnsi:hover { background: #3aa968 !important; } .mnfirma { background: #a8761ef2 !important; } .mnfirma:hover { background: #c58d2a !important; }
 .mnnota { background: #1c1f25c0; padding: 6px 12px; border-radius: 14px; font-size: 13px; color: #ffe9c4; pointer-events: none; }
-.mnpad { position: relative; width: 84px; height: 84px; border-radius: 50%; background: #e0752fcc; border: 3px solid #ffd2a8; display: grid; place-items: center; touch-action: none; } .mnpad i { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: #ffb070; box-shadow: inset 0 0 0 3px #a84c1c; } .mnpad span { position: relative; font-size: 12px; font-weight: 700; color: #4a1c06; pointer-events: none; }
 @media (max-width: 700px) { .mano { bottom: calc(118px + env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 120px); } }
 .game:has(.pizarra, .cuaderno) .mano { display: none; }
 

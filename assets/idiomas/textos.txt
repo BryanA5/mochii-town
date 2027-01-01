@@ -779,8 +779,7 @@ Pizarra ¦ Blackboard ¦ Школьная доска ¦ Papan tulis
 Librero ¦ Bookshelf ¦ Книжный шкаф ¦ Rak buku
 Caballete para pintar ¦ Painting easel ¦ Мольберт ¦ Kuda-kuda lukis
 Cesta de balones ¦ Ball basket ¦ Корзина с мячами ¦ Keranjang bola
-Lanzar: mantén y apunta ¦ Throw: hold and aim ¦ Бросок: держите и цельтесь ¦ Lempar: tahan dan bidik
-Lanzar ¦ Throw ¦ Бросить ¦ Lempar
+Mantén para apuntar, suelta para lanzar ¦ Hold to aim, let go to throw ¦ Держите — прицел, отпустите — бросок ¦ Tahan untuk membidik, lepas untuk melempar
 Apunta y haz clic para lanzar ¦ Aim and click to throw ¦ Прицельтесь и кликните, чтобы бросить ¦ Bidik dan klik untuk melempar
 Leer ¦ Read ¦ Читать ¦ Baca
 Escribir ¦ Write ¦ Писать ¦ Tulis

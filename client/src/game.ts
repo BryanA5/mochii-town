@@ -886,15 +886,19 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
 
   /** Where the ball would go now (null: nothing is being aimed). */
-  let aimPad: [number, number] | null = null, aimMouse: [number, number] | null = null, thrownAt = 0;
+  let aimTouch: { id: number; x: number; y: number } | null = null, aimMouse: [number, number] | null = null, thrownAt = 0;
   function aimNow(): Aim | null {
     if (self.food !== BALL || performance.now() - thrownAt < 700) return null;
-    if (aimPad) return court.aim(world, self.x, self.y, self.x + aimPad[0] * 215, self.y + aimPad[1] * 215, true, playerNear(self.x + aimPad[0] * 190, self.y + aimPad[1] * 190));
-    if (!aimMouse) return null;
-    const [wx, wy] = toWorld(...aimMouse), id = playerAt(...aimMouse), p = id ? others.get(id) : null;
-    return court.aim(world, self.x, self.y, wx, wy, false, p ? { id: id!, x: p.rx, y: p.ry } : undefined);
+    const at = aimTouch ? [aimTouch.x, aimTouch.y] as [number, number] : aimMouse;
+    if (!at) return null;
+    const [wx, wy] = toWorld(...at);
+    // the finger back on yourself: nothing is thrown
+    if (aimTouch && Math.abs(wx - self.x) < 16 && wy > self.y - 62 && wy < self.y + 10) return null;
+    const id = playerAt(...at), p = id ? others.get(id) : null;
+    return court.aim(world, self.x, self.y, wx, wy, !!aimTouch, p ? { id: id!, x: p.rx, y: p.ry } : aimTouch ? playerNear(wx, wy) : undefined);
   }
-  const playerNear = (x: number, y: number) => { for (const [id, p] of others) if (Math.hypot(p.rx - x, p.ry - y) < 34) return { id, x: p.rx, y: p.ry }; return undefined; };
+  /** A finger is not as exact as the mouse: whoever is around it. */
+  const playerNear = (x: number, y: number) => { for (const [id, p] of others) if (Math.abs(p.rx - x) < 22 && y > p.ry - 72 && y < p.ry + 14) return { id, x: p.rx, y: p.ry }; return undefined; };
   function shoot(a: Aim | null) {
     if (!a || self.food !== BALL) return;
     if (a.far) { toast('Muy lejos del aro: acércate más', 1200); return; }
@@ -917,7 +921,6 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     write: () => { if (isNotebook(self.food)) { closeAll(); nota.open(self.food); } },
     sign: () => { closeAll(); nota.askSign(); },
     drop: () => { if (isNotebook(self.food)) ask(`¿Soltar ${foodName(self.food)}? Se perderá con todo lo escrito. Si lo guardas en tu mochila, no se pierde.`, dropHeld); else dropHeld(); },
-    aim: (v, go) => { if (go) { aimPad = v; const a = v && aimNow(); aimPad = null; shoot(a); } else aimPad = v; },
   });
 
   /** The bin: what the hand holds is gone (the finished dishes can't be thrown away). */
@@ -1374,7 +1377,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     self.x = m.x; self.y = m.y; self.svx = self.svy = 0;
     self.throwing = null; self.eating = null; self.gesture = null;
     stopPlacing(); stopGiving(); easelMenu.classList.add('hidden');
-    kitchen.close(); pizarras.clear(); nota.stop(); court.clear(); going = null; aimPad = null; served = []; hoverUse = hoverServed = null;
+    kitchen.close(); pizarras.clear(); nota.stop(); court.clear(); going = null; aimTouch = null; served = []; hoverUse = hoverServed = null;
     doorReady = false;
     doorLook = travel && travel.mapa === m.mapa ? [0, travel.look === 'up' ? -100 : 100] : null;
     voteFx.clear();
@@ -1715,14 +1718,17 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   /**
    * Touch (phone, tablet): a finger that moves becomes a joystick centered where it went down (far from
    * the center runs, near it walks); a finger that only taps works like a click; two quick taps on the
-   * same spot = double click (the character looks there).
+   * same spot = double click (the character looks there). With the ball, a finger that stays still (or a second one, while
+   * the first walks) aims: the guide follows it, and letting go throws.
    */
-  const JOY_R = 52, JOY_DEAD = 8, JOY_WALK = 30, TAP_MOVE = 10;
+  const JOY_R = 52, JOY_DEAD = 8, JOY_WALK = 30, TAP_MOVE = 10, AIM_HOLD = 220;
   let touch: { id: number; x0: number; y0: number; x: number; y: number; joy: boolean } | null = null;
   let lastTap = { t: 0, x: 0, y: 0 };
   /** The finger that was moving you lets go (it must be put down again). */
   function dropTouch() { touch = null; joyEl.classList.add('hidden'); joyKnob.style.transform = ''; }
   let lastPointer = 'mouse';
+  const canAim = () => self.food === BALL && !aimTouch && !travel && !table && !placing && !giving;
+  function startAim(id: number, x: number, y: number) { aimTouch = { id, x, y }; canvas.setPointerCapture(id); closeChat(); }
   /** Putting an easel: the pointer carries it. */
   let carrying: number | null = null;
   const carry = (e: PointerEvent) => { const [wx, wy] = toWorld(e.clientX, e.clientY); if (placing) { placing.x = Math.round(wx); placing.y = Math.round(wy) + 20; } };
@@ -1730,13 +1736,15 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     lastPointer = e.pointerType;
     if (placing && !travel) { if (carrying === null) { carrying = e.pointerId; canvas.setPointerCapture(e.pointerId); closeChat(); popup.classList.add('hidden'); carry(e); } return; }
     if (e.pointerType === 'mouse') return tapWorld(e.clientX, e.clientY);
-    if (touch) return; // one finger moves; the others don't
+    if (touch) { if (canAim()) startAim(e.pointerId, e.clientX, e.clientY); return; } // one finger moves; another one aims the ball
     touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, joy: false };
     canvas.setPointerCapture(e.pointerId);
+    if (canAim()) { const t = touch; setTimeout(() => { if (touch === t && !t.joy && canAim()) { dropTouch(); startAim(t.id, t.x, t.y); } }, AIM_HOLD); }
   };
   // the pointer over a player shows their name
   canvas.onpointermove = (e) => {
     if (carrying === e.pointerId) { carry(e); return; }
+    if (aimTouch?.id === e.pointerId) { aimTouch.x = e.clientX; aimTouch.y = e.clientY; return; }
     if (touch && e.pointerId === touch.id) {
       touch.x = e.clientX; touch.y = e.clientY;
       if (!touch.joy && Math.hypot(touch.x - touch.x0, touch.y - touch.y0) > TAP_MOVE) {
@@ -1761,12 +1769,13 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   };
   const touchEnd = (e: PointerEvent) => {
     if (carrying === e.pointerId) { carrying = null; return; }
+    if (aimTouch?.id === e.pointerId) { const a = e.type === 'pointerup' ? aimNow() : null; aimTouch = null; shoot(a); return; }
     if (!touch || e.pointerId !== touch.id) return;
     const t = touch;
     touch = null;
     joyEl.classList.add('hidden');
     joyKnob.style.transform = '';
-    if (t.joy || e.type === 'pointercancel') return;
+    if (t.joy || e.type === 'pointercancel' || aimTouch) return;
     const now = performance.now();
     if (now - lastTap.t < 350 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 30) {
       lookAt(t.x, t.y);
@@ -1778,6 +1787,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   };
   canvas.onpointerup = touchEnd;
   canvas.onpointercancel = touchEnd;
+  canvas.oncontextmenu = (e) => { if (lastPointer !== 'mouse') e.preventDefault(); }; // a long press is for aiming
   /** The joystick's push: [x, y] from -1 to 1 and whether it walks (near the center) — or null. */
   const joyPush = () => {
     if (!touch?.joy) return null;
@@ -2026,6 +2036,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     kitchen.tick(!!travel || !map || editing || !!table || opening || mountain.busy);
     // not on a sled (nor while it asks): the notes' buttons would be under the race's
     bag.setHolding((isFood(self.food) && !self.eating) || isInstrument(self.food) || (isSchool(self.food) && self.food !== BALL) ? self.food : null);
+    manos.el.classList.toggle('apunta', !!aimTouch);
     manos.show(!travel && !editing && !table && !mountain.busy && !mountain.asking ? self.food : null, lastPointer !== 'mouse' || COARSE);
     exBar.setReady(!!robbable());
     // a ball right under your feet is taken on the way
@@ -2372,7 +2383,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     court.drawAir(ctx, toScreen, scale, now, [self.x, self.y]);
     // where your throw would go
     const aiming = aimNow();
-    if (aiming) { if (still && Math.abs(aiming.x - self.x) > 6) animator.turn(aiming.x - self.x); const f: 1 | -1 = aiming.x < self.x ? -1 : 1, [hx, hy] = handPoint('throw2', f); court.drawAim(ctx, aiming, [self.x + hx, self.y + hy], self.y, toScreen, scale, now, !!aimPad); }
+    if (aiming) { if (still && Math.abs(aiming.x - self.x) > 6) animator.turn(aiming.x - self.x); const f: 1 | -1 = aiming.x < self.x ? -1 : 1, [hx, hy] = handPoint('throw2', f); court.drawAim(ctx, aiming, [self.x + hx, self.y + hy], self.y, toScreen, scale, now, !!aimTouch); }
     // the puff of smoke of a change of look
     smoke.draw(ctx, toScreen, scale, now);
     for (const p of others.values()) if ((p.sleep || p.zzz.busy) && inView(p.rx, p.ry))

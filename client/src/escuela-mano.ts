@@ -62,20 +62,10 @@ export function drawSchool(ctx: CanvasRenderingContext2D, n: string, open: boole
 }
 export const isResting = (a: Anim) => a === 'sit' || a === 'lie';
 
-export interface HeldApi { write: () => void; sign: () => void; drop: () => void; /** The aiming pad: from where it was pressed (-1 to 1); null: let go of it without throwing. */ aim: (v: [number, number] | null, go: boolean) => void }
+export interface HeldApi { write: () => void; sign: () => void; drop: () => void; }
 /** The buttons over the bar while something of the school is in the hands. */
 export function heldBar(api: HeldApi) {
   const btn = (label: string, fn: () => void, cls = '') => h('button.nstore' + cls, { onclick: (e: Event) => { (e.currentTarget as HTMLElement).blur(); fn(); } }, label);
-  // touch: press the pad and pull towards where the ball goes; let go to throw
-  const knob = h('i', {}), pad = h('div.mnpad', { role: 'button', 'aria-label': 'Lanzar: mantén y apunta' }, knob, h('span', {}, 'Lanzar'));
-  const vec = (e: PointerEvent): [number, number] => { const r = pad.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 62, y = (e.clientY - r.top - r.height / 2) / 62, d = Math.hypot(x, y); return d > 1 ? [x / d, y / d] : [x, y]; };
-  pad.onpointerdown = (e) => {
-    e.preventDefault();
-    pad.setPointerCapture(e.pointerId);
-    const move = (m: PointerEvent) => { const v = vec(m); knob.style.transform = `translate(${v[0] * 26}px, ${v[1] * 26}px)`; api.aim(Math.hypot(...v) > 0.18 ? v : null, false); };
-    pad.onpointermove = move;
-    pad.onpointerup = pad.onpointercancel = (u) => { pad.onpointermove = pad.onpointerup = pad.onpointercancel = null; knob.style.transform = ''; const v = vec(u); api.aim(u.type === 'pointerup' && Math.hypot(...v) > 0.18 ? v : null, true); };
-  };
   const el = h('div.mano.hidden', {});
   let shown = '';
   return {
@@ -87,7 +77,7 @@ export function heldBar(api: HeldApi) {
       el.classList.toggle('hidden', !key);
       if (!key || !n) return;
       const drop = btn('Soltar', api.drop);
-      el.replaceChildren(...(n === BALL ? [touch ? pad : h('span.mnnota', {}, 'Apunta y haz clic para lanzar'), drop]
+      el.replaceChildren(...(n === BALL ? [h('span.mnnota', {}, touch ? 'Mantén para apuntar, suelta para lanzar' : 'Apunta y haz clic para lanzar'), drop]
         : isNotebook(n) ? (isSigned(n) ? [btn('Leer', api.write, '.mnsi'), drop] : [btn('Escribir', api.write, '.mnsi'), btn('Firmar', api.sign, '.mnfirma'), drop])
           : [drop]));
     },
