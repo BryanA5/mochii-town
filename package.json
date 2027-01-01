@@ -13,6 +13,7 @@
     "start": "node --env-file-if-exists=.env server/src/index.ts",
     "publicar": "node tools/publicar.mjs",
     "anuncio": "node tools/anuncio.mjs",
+    "idiomas": "node tools/idiomas.mjs",
     "typecheck": "tsc -p client --noEmit && tsc -p server --noEmit",
     "sprites": "node tools/preview-sprites.ts 6",
     "sprites:import": "node tools/sprites-import.ts",

@@ -5,6 +5,7 @@
  */
 import { h, modal } from './dom.ts';
 import { ANUNCIO } from './anuncio.gen.ts';
+import { lang } from './idioma.ts';
 
 const MEDIA = import.meta.glob('../../assets/novedades/*.{png,gif,jpg,jpeg,webp,mp4,webm}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const media = (file: string) => MEDIA['../../assets/novedades/' + file] ?? '';
@@ -35,10 +36,11 @@ function block(b: any): HTMLElement {
 export function openAnuncio() {
   if (!ANUNCIO.id) return;
   localStorage.setItem(SEEN, ANUNCIO.id);
+  const say = ANUNCIO.idiomas?.[lang] ?? ANUNCIO; // without a translation, in Spanish
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const close = modal((shut) => h('div.modal.news', { role: 'dialog' },
-    h('div.ahead', {}, h('h2', {}, ANUNCIO.titulo), h('button.aclose', { title: 'Cerrar', onclick: shut }, '✕')),
-    h('div.nbody', {}, ...ANUNCIO.bloques.map(block)),
+    h('div.ahead', {}, h('h2.nt', {}, say.titulo), h('button.aclose', { title: 'Cerrar', onclick: shut }, '✕')),
+    h('div.nbody', {}, ...say.bloques.map(block)),
   ), () => window.removeEventListener('keydown', esc));
   window.addEventListener('keydown', esc);
 }

@@ -1,4 +1,5 @@
 import { ask, h } from './dom.ts';
+import { tr } from './idioma.ts';
 import { faceIcon, profileFace } from './charbar.ts';
 import { foodName, foodUrl } from './food.ts';
 import TIKTOK_CARD from '../../assets/perfil/tiktok.png';
@@ -49,7 +50,7 @@ export function statusMark(st: Status) {
 }
 const ST_TEXT: Record<Status, string> = { online: 'Online', away: 'Away', busy: 'Busy' };
 /** Where a friend is, in the list (over their status). */
-const PLACE: Record<string, string> = { mapa: 'Mapa principal', cafeteria: 'Cafetería', restaurante: 'Restaurante', cima: 'Montaña' };
+const PLACE: Record<string, string> = { mapa: 'Mapa principal', cafeteria: 'Cafetería', restaurante: 'Restaurante', escuela: 'Escuela', cima: 'Montaña' };
 
 /** A face in a circle (the friends list, requests, the player card). */
 const faceCircle = (app: Appearance, cls = '') => h('span.fface' + cls, {}, faceIcon(app));
@@ -471,7 +472,7 @@ export function socialUI(api: SocialApi) {
       dropGift(m.from);
     } else if (m.t === 'giftEnd') {
       offerTo = null;
-      const who = m.name || 'El jugador';
+      const who = m.name || tr('El jugador');
       const text = m.result === 'declined' ? `${who} rechazó tu objeto.` : m.result === 'accepted' ? `${who} aceptó tu objeto.` : m.result === 'expired' ? `${who} no respondió a tu objeto.` : '';
       if (text) {
         notes.push({ id: ++noteId, text });

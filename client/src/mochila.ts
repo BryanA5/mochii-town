@@ -110,7 +110,7 @@ export function bagUI(api: BagApi) {
     if (on) render();
   }
   const picOf = (s: Exclude<Slot, null>) => (s.k === 'cosa' ? foodUrl(s.n) : s.k === 'dibujo' ? pictureUrl : draftUrl);
-  const titleOf = (s: Exclude<Slot, null>) => (s.k === 'cosa' ? nameOf(s.n) : s.k === 'dibujo' ? `Dibujo: ${s.t}` : `Borrador${s.t && s.t !== 'Borrador' ? ': ' + s.t : ''}`);
+  const titleOf = (s: Exclude<Slot, null>) => (s.k === 'cosa' ? nameOf(s.n) : s.k === 'dibujo' ? `Dibujo: ${s.t}` : (s.t && s.t !== 'Borrador' ? `Borrador: ${s.t}` : 'Borrador sin título'));
   function render() {
     const n = slots.filter(Boolean).length;
     count.textContent = n ? String(n) : '';

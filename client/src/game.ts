@@ -29,6 +29,7 @@ import { Fireflies } from './fireflies.ts';
 import { Mountain } from './cima.ts';
 import { bagUI, showSheet } from './mochila.ts';
 import { forgetRescue, openTable, rescued, type DraftLayer, type Table } from './dibujo.ts';
+import { tr } from './idioma.ts';
 import { isRack, outfitOf } from '../../shared/src/atuendos.ts';
 import { rackWindow } from './perchero.ts';
 import { drawBrush, drawEasel, drawGhost, easelBox, onEasel, paintPose, seedOf, PAINT_DX, type Sheet } from './caballete.ts';
@@ -783,7 +784,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     const why = easelProblem(world, self.x, self.y, placing.x, placing.y, easels.filter((e) => !e.mio)) ?? (covered(placing.x, placing.y) ? 'ocupado' : null);
     placing.ok = !why;
     const say = why === 'lejos' ? 'Muy lejos: acércalo a ti' : why ? 'Ahí no se puede: busca un lugar libre en el suelo o la nieve' : 'Toca o arrastra para moverlo';
-    if (placeHint.textContent !== say) placeHint.textContent = say;
+    const hint = tr(say);
+    if (placeHint.textContent !== hint) placeHint.textContent = hint;
     placeBar.classList.toggle('mal', !!why);
     if (putBtn.disabled !== !!why) putBtn.disabled = !!why;
   }
@@ -1118,8 +1120,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         const vol = (title: string, of: VolumeControl, desc: string) =>
           h('div.srow', {}, h('div.sline', {}, h('b', {}, title)), volumeRow(of), h('div.sdesc', {}, desc));
         return [
-          vol('Volumen de la música', music, 'Piano tranquilo de fondo.'),
-          vol('Volumen del juego', gameVolume, 'Los sonidos de las bolas de nieve.'),
+          vol('Volumen de la música', music, 'La música de fondo de cada lugar.'),
+          vol('Volumen del juego', gameVolume, 'Los sonidos del juego: bolas de nieve, cocina, escuela…'),
           vol('Volumen de los instrumentos', instrumentVolume, 'Los instrumentos que tocan los jugadores (y el tuyo).'),
         ];
       },
@@ -1251,9 +1253,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   }
   function lineEl(l: Line) {
     const who = l.name
-      ? [l.pre, h('span.lwho' + (l.id && l.id !== myId ? '.link' : ''), { onclick: () => clickName(l) }, `[${l.name}]`), ' ']
+      ? [l.pre && tr(l.pre), h('span.lwho' + (l.id && l.id !== myId ? '.link' : ''), { onclick: () => clickName(l) }, `[${l.name}]`), ' ']
       : [];
-    const el = h('div' + (l.cls ? '.' + l.cls : '') + (l.id && l.id === shaded ? '.hl' : ''), {}, h('span.ltime', {}, l.time + ' '), ...who, l.rank ? h('span.ltxt', {}, l.text) : l.text);
+    // what people write is never translated
+    const el = h('div' + (l.cls === 'sys' && !l.name ? '' : '.nt') + (l.cls ? '.' + l.cls : '') + (l.id && l.id === shaded ? '.hl' : ''), {}, h('span.ltime', {}, l.time + ' '), ...who, l.rank ? h('span.ltxt', {}, l.text) : l.text);
     if (l.id) el.dataset.id = l.id;
     return el;
   }
@@ -2475,10 +2478,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       hudDirty = true;
       hctx.font = `bold ${nameSize}px "Segoe UI", sans-serif`; hctx.textAlign = 'center';
       hctx.lineWidth = Math.max(3 * hdpr, nameSize / 4.5); hctx.strokeStyle = '#000'; hctx.fillStyle = '#fff';
-      hctx.strokeText(`Dibujo de ${he.due}`, sx, sy); hctx.fillText(`Dibujo de ${he.due}`, sx, sy);
+      const whose = tr(`Dibujo de ${he.due}`); hctx.strokeText(whose, sx, sy); hctx.fillText(whose, sx, sy);
     }
     // the kitchen: what the pointer is over, and how long your oven still needs
-    const label = (text: string, x: number, y: number) => {
+    const label = (say: string, x: number, y: number) => {
+      const text = tr(say);
       let [sx, sy] = toHud(x, y);
       hudDirty = true;
       hctx.font = `bold ${nameSize}px "Segoe UI", sans-serif`; hctx.textAlign = 'center';

@@ -7,6 +7,7 @@
  * Browsers only allow sound after a click or a key: start() is called on the first one.
  */
 
+import escuela from '../../assets/musica/escuela.mp3?url';
 import restaurante from '../../assets/musica/restaurante.mp3?url';
 
 /**
@@ -15,6 +16,7 @@ import restaurante from '../../assets/musica/restaurante.mp3?url';
  */
 const THEMES: Record<string, { url: string; from: number; loop: number; gain: number }> = {
   restaurante: { url: restaurante, from: 0.2, loop: 64, gain: 0.8 },
+  escuela: { url: escuela, from: 0.2, loop: 60, gain: 0.34 },
 };
 const VOL_KEY = 'ht.vol';
 const BPM = 64;

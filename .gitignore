@@ -11,6 +11,11 @@ Imagenes_referencia/
 # rangos por correo: viven en Supabase (tabla rangos), no en el repo publico
 server/rangos.json
 
+# notas, referencias y pruebas del dueño: solo en este PC (asi npm run publicar no las sube)
+CLAUDE.md
+assets/mapa/mapa_referencia/
+assets/sprites/peinados/peinados_por_mi/nuevos/
+
 # copias de los sprites de antes: solo en este PC
 version-antigua.zip
 version-*.zip

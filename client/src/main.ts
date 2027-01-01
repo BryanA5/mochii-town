@@ -10,6 +10,7 @@ import {
 import { openEditor } from './editor.ts';
 import { maybeShowAnuncio, versionFoot } from './anuncio.ts';
 import { startGame } from './game.ts';
+import { langButton, loadLang } from './idioma.ts';
 
 const app = document.getElementById('app')!;
 let characters: Character[] = [];
@@ -161,6 +162,7 @@ function showWelcome() {
         h('div.wtop', {},
           h('h3', {}, '¡Bienvenido a Mochii Town!'),
           h('button.play.wide', { onclick: () => authModal('login') }, h('b', {}, 'Iniciar sesión')),
+          langButton(),
         ),
         h('div.wbottom', {}, '¿Eres nuevo aquí? ', h('a.accent', { href: '#', onclick: (e: Event) => { e.preventDefault(); authModal('signup'); } }, 'Crear una cuenta')),
       ),
@@ -245,7 +247,8 @@ export function showHome() {
         !session && h('div.banner', {}, 'Juegas como invitado · inicia sesión para guardar en la nube'),
         bar.el,
         pv.el,
-        h('button.play', { onclick: () => play() }, h('b', {}, 'Jugar'), ' en Servidor Latino'),
+        h('button.play', { onclick: () => play() }, h('b', {}, 'Jugar')),
+        langButton(),
         onlineCount(),
       ),
       discordLink(),
@@ -363,4 +366,4 @@ async function reload() {
 }
 
 app.textContent = 'Cargando…';
-initAuth(reload).then(reload);
+loadLang().then(() => initAuth(reload)).then(reload);

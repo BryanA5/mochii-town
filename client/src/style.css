@@ -774,3 +774,12 @@ img.logo { display: block; image-rendering: auto; user-select: none; }
 .perchero .pcfoot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-top: 1px solid #3a3a3a; } .perchero .pcfoot .grow { flex: 1; }
 @media (max-width: 520px) { .perchero .pcbody { flex-direction: column; } .perchero .pcleft { flex: none; } .perchero .pcfig canvas { width: 114px; } }
 @media (max-height: 420px) { .perchero .pcbody { padding: 8px 14px; } .perchero .pcfig canvas { width: 114px; } .perchero .pctext p { margin-bottom: 6px; } }
+
+/* the language (idioma.ts) */
+.flag { width: 30px; height: 20px; border-radius: 3px; box-shadow: 0 0 0 1px #0006; flex: none; display: block; }
+.langbtn { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; background: #3a3a3a; border: 1px solid #555; border-radius: 4px; padding: 9px 12px; color: #eee; font: inherit; font-size: 15px; cursor: pointer; text-align: left; }
+.langbtn:hover { background: #454545; } .langbtn span { flex: 1; } .langbtn b { font-weight: 600; color: #ffd117; }
+.modal.langs { width: min(380px, 92vw); padding: 0; gap: 0; }
+.langlist { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 20px; }
+.langlist button { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: #2e2e2e; border: 1px solid #4a4a4a; border-radius: 6px; color: #eee; font: inherit; font-size: 17px; cursor: pointer; text-align: left; }
+.langlist button:hover { background: #3a3a3a; } .langlist button.on { border-color: #ffd117; } .langlist span { flex: 1; } .langlist i { color: #ffd117; font-style: normal; }

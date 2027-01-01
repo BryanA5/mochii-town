@@ -1,0 +1,1137 @@
+# TEXTOS DEL JUEGO EN OTROS IDIOMAS
+# Cada línea:  español ¦ inglés ¦ ruso ¦ indonesio      (el español tiene que ser igual al del juego)
+# {0} {1} = lo que cambia (un nombre, un número). {0*} = además se traduce (una comida, un objeto). {0#} = solo números.
+# Para revisar qué falta traducir: npm run idiomas
+# Lo que no esté aquí se ve en español. Lo que escriben los jugadores nunca se traduce.
+
+## Menú, cuenta y ayuda
+Inicio ¦ Home ¦ Главная ¦ Beranda
+Personajes ¦ Characters ¦ Персонажи ¦ Karakter
+Ayuda ¦ Help ¦ Помощь ¦ Bantuan
+Acerca de ¦ About ¦ Об игре ¦ Tentang
+Iniciar sesión ¦ Sign in ¦ Войти ¦ Masuk
+⚙ Ajustes ¦ ⚙ Settings ¦ ⚙ Настройки ¦ ⚙ Pengaturan
+⎋ Cerrar sesión ¦ ⎋ Sign out ¦ ⎋ Выйти ¦ ⎋ Keluar akun
+Ajustes ¦ Settings ¦ Настройки ¦ Pengaturan
+Cuenta ¦ Account ¦ Аккаунт ¦ Akun
+Conectado con {0} ¦ Signed in with {0} ¦ Вход через {0} ¦ Masuk dengan {0}
+Personajes guardados: {0} / {1} ¦ Saved characters: {0} / {1} ¦ Сохранённые персонажи: {0} / {1} ¦ Karakter tersimpan: {0} / {1}
+Cerrar ¦ Close ¦ Закрыть ¦ Tutup
+Cerrar (Esc) ¦ Close (Esc) ¦ Закрыть (Esc) ¦ Tutup (Esc)
+No se pudo abrir el inicio de sesión: {0} ¦ Could not open the sign-in page: {0} ¦ Не удалось открыть вход: {0} ¦ Tidak bisa membuka halaman masuk: {0}
+Próximamente ¦ Coming soon ¦ Скоро ¦ Segera hadir
+· próximamente ¦ · coming soon ¦ · скоро ¦ · segera hadir
+Crear una cuenta ¦ Create an account ¦ Создать аккаунт ¦ Buat akun
+Iniciar sesión en Mochii Town ¦ Sign in to Mochii Town ¦ Вход в Mochii Town ¦ Masuk ke Mochii Town
+Crear cuenta de Mochii Town ¦ Create a Mochii Town account ¦ Создание аккаунта Mochii Town ¦ Buat akun Mochii Town
+Selecciona tu cuenta de red social para iniciar sesión ¦ Choose your social account to sign in ¦ Выберите аккаунт соцсети для входа ¦ Pilih akun media sosialmu untuk masuk
+Selecciona una cuenta de red social para conectar con Mochii Town ¦ Choose a social account to connect to Mochii Town ¦ Выберите аккаунт соцсети для связи с Mochii Town ¦ Pilih akun media sosial untuk dihubungkan ke Mochii Town
+¿Deseas registrarte en su lugar? ¦ Want to sign up instead? ¦ Хотите зарегистрироваться? ¦ Ingin mendaftar saja?
+¿Ya tienes una cuenta? ¦ Already have an account? ¦ Уже есть аккаунт? ¦ Sudah punya akun?
+Solo usamos tu nombre, correo y foto de la cuenta para identificarte. No publicamos nada en tus redes. ¦ We only use your account's name, email and photo to identify you. We never post anything for you. ¦ Имя, почта и фото аккаунта нужны только чтобы вас узнать. Мы ничего не публикуем в ваших соцсетях. ¦ Kami hanya memakai nama, email, dan foto akunmu untuk mengenalimu. Kami tidak memposting apa pun di media sosialmu.
+Nuestro servidor de Discord ¦ Our Discord server ¦ Наш сервер Discord ¦ Server Discord kami
+· Noticias, novedades y comunidad ¦ · News, updates and community ¦ · Новости, обновления и общение ¦ · Berita, pembaruan, dan komunitas
+¡Bienvenido a Mochii Town! ¦ Welcome to Mochii Town! ¦ Добро пожаловать в Mochii Town! ¦ Selamat datang di Mochii Town!
+¿Eres nuevo aquí? ¦ New here? ¦ Вы здесь впервые? ¦ Baru di sini?
+o jugar como invitado ¦ or play as a guest ¦ или играть как гость ¦ atau main sebagai tamu
+Juegas como invitado · inicia sesión para guardar en la nube ¦ You're playing as a guest · sign in to save to the cloud ¦ Вы играете как гость · войдите, чтобы сохранять в облаке ¦ Kamu main sebagai tamu · masuk untuk menyimpan di cloud
+Jugar ¦ Play ¦ Играть ¦ Main
+Selecciona tu idioma ¦ Select your language ¦ Выберите язык ¦ Pilih bahasamu
+versión ¦ version ¦ версия ¦ versi
+changelog ¦ changelog ¦ что нового ¦ catatan perubahan
+online (…) ¦ online (…) ¦ онлайн (…) ¦ online (…)
+online ({0}) ¦ online ({0}) ¦ онлайн ({0}) ¦ online ({0})
+Cargando… ¦ Loading… ¦ Загрузка… ¦ Memuat…
+Controles ¦ Controls ¦ Управление ¦ Kontrol
+Moverse: WASD / flechas (corre) · con Shift camina ¦ Move: WASD / arrows (run) · hold Shift to walk ¦ Движение: WASD / стрелки (бег) · с Shift — шаг ¦ Bergerak: WASD / panah (lari) · tahan Shift untuk berjalan
+Chat: Enter · el botón de dos globos abre el chat de todos ¦ Chat: Enter · the two-bubble button opens everyone's chat ¦ Чат: Enter · кнопка с двумя облачками открывает общий чат ¦ Chat: Enter · tombol dua balon membuka chat semua orang
+Clic en alguien: su tarjeta (arriba a la izquierda) con susurrar, agregar a amigos, ocultar y bloquear ¦ Click someone: their card (top left) lets you whisper, add as a friend, hide and block ¦ Клик по игроку: его карточка (слева вверху) — шепнуть, добавить в друзья, скрыть, заблокировать ¦ Klik seseorang: kartunya (kiri atas) untuk berbisik, tambah teman, sembunyikan, dan blokir
+Sentarse: X  ·  Acostarse: X otra vez  ·  Levantarse: C (o moverse) ¦ Sit: X  ·  Lie down: X again  ·  Stand up: C (or move) ¦ Сесть: X  ·  Лечь: ещё раз X  ·  Встать: C (или движение) ¦ Duduk: X  ·  Berbaring: X lagi  ·  Berdiri: C (atau bergerak)
+Girar la cabeza: H ¦ Turn your head: H ¦ Повернуть голову: H ¦ Putar kepala: H
+Zoom: P acerca · O aleja ¦ Zoom: P in · O out ¦ Масштаб: P ближе · O дальше ¦ Zoom: P mendekat · O menjauh
+Mirar: doble clic hacia donde quieras (la mirada se queda ahí) ¦ Look: double-click anywhere (your eyes stay there) ¦ Взгляд: двойной клик в нужную сторону (взгляд останется там) ¦ Melihat: klik dua kali ke arah mana pun (tatapan tetap di sana)
+Expresiones: barra de abajo o teclas 1–0 · el lápiz crea nuevas (arrastra el ícono a la barra) ¦ Expressions: bottom bar or keys 1–0 · the pencil makes new ones (drag the icon to the bar) ¦ Эмоции: панель снизу или клавиши 1–0 · карандаш создаёт новые (перетащите значок на панель) ¦ Ekspresi: bilah bawah atau tombol 1–0 · pensil untuk membuat baru (seret ikon ke bilah)
+Volver a la cara normal y mirar al frente: escribe /e en el chat ¦ Back to your normal face, looking ahead: type /e in the chat ¦ Обычное лицо и взгляд вперёд: напишите /e в чате ¦ Kembali ke wajah normal dan menatap ke depan: ketik /e di chat
+Juego social pixel-art para la comunidad latina. Crea tu personaje, pasea y conversa. ¦ A pixel-art social game. Create your character, walk around and chat. ¦ Социальная пиксельная игра. Создайте персонажа, гуляйте и общайтесь. ¦ Game sosial pixel-art. Buat karaktermu, jalan-jalan, dan mengobrol.
+Versión de prueba 0.1 ¦ Test version 0.1 ¦ Тестовая версия 0.1 ¦ Versi uji coba 0.1
+Nombre guardado ¦ Name saved ¦ Имя сохранено ¦ Nama disimpan
+Entraste al juego desde otra pestaña o dispositivo, así que aquí se cerró. Solo puedes tener un personaje a la vez. ¦ You joined the game from another tab or device, so it was closed here. You can only have one character at a time. ¦ Вы вошли в игру с другой вкладки или устройства, поэтому здесь она закрылась. В игре может быть только один ваш персонаж. ¦ Kamu masuk dari tab atau perangkat lain, jadi game di sini ditutup. Kamu hanya bisa memakai satu karakter sekaligus.
+Entendido ¦ Got it ¦ Понятно ¦ Mengerti
+Jugar aquí ¦ Play here ¦ Играть здесь ¦ Main di sini
+Sí ¦ Yes ¦ Да ¦ Ya
+No ¦ No ¦ Нет ¦ Tidak
+y ¦ and ¦ и ¦ dan
+Nombre ¦ Name ¦ Имя ¦ Nama
+Nombre del personaje (puedes cambiarlo aquí) ¦ Character name (you can change it here) ¦ Имя персонажа (можно изменить здесь) ¦ Nama karakter (bisa diubah di sini)
+Mis personajes ¦ My characters ¦ Мои персонажи ¦ Karakterku
+Buscar ({0} / {1} personajes) ¦ Search ({0} / {1} characters) ¦ Поиск ({0} / {1} персонажей) ¦ Cari ({0} / {1} karakter)
+Buscar ({0} / {1}) ¦ Search ({0} / {1}) ¦ Поиск ({0} / {1}) ¦ Cari ({0} / {1})
+Buscar ({0} / {1} amigos) ¦ Search ({0} / {1} friends) ¦ Поиск ({0} / {1} друзей) ¦ Cari ({0} / {1} teman)
+Sin nombre ¦ No name ¦ Без имени ¦ Tanpa nama
+Ningún personaje con ese nombre ¦ No character with that name ¦ Нет персонажа с таким именем ¦ Tidak ada karakter dengan nama itu
+Llegaste al máximo de {0} personajes: borra uno para crear otro ¦ You reached the limit of {0} characters: delete one to create another ¦ Достигнут предел персонажей ({0}): удалите одного, чтобы создать нового ¦ Kamu mencapai batas {0} karakter: hapus satu untuk membuat yang lain
+ya tienes {0} personajes (el máximo) ¦ you already have {0} characters (the limit) ¦ у вас уже {0} персонажей (это предел) ¦ kamu sudah punya {0} karakter (maksimal)
+nuevo ¦ new ¦ новый ¦ baru
+editar ¦ edit ¦ изменить ¦ edit
+Crear un personaje nuevo ¦ Create a new character ¦ Создать нового персонажа ¦ Buat karakter baru
+Editar este personaje ¦ Edit this character ¦ Изменить персонажа ¦ Edit karakter ini
+Borrar personaje ¦ Delete character ¦ Удалить персонажа ¦ Hapus karakter
+
+## Editor de personajes
+Guardar y Jugar ¦ Save and Play ¦ Сохранить и играть ¦ Simpan dan Main
+Nuevo ¦ New ¦ Новый ¦ Baru
+¿Descartar este personaje nuevo? ¦ Discard this new character? ¦ Не сохранять нового персонажа? ¦ Buang karakter baru ini?
+¿Borrar a {0}? ¦ Delete {0}? ¦ Удалить персонажа {0}? ¦ Hapus {0}?
+Error al borrar: {0} ¦ Could not delete: {0} ¦ Ошибка удаления: {0} ¦ Gagal menghapus: {0}
+Personaje borrado ¦ Character deleted ¦ Персонаж удалён ¦ Karakter dihapus
+Personaje guardado ¦ Character saved ¦ Персонаж сохранён ¦ Karakter disimpan
+Error al guardar: {0} ¦ Could not save: {0} ¦ Ошибка сохранения: {0} ¦ Gagal menyimpan: {0}
+Copia creada (aún sin guardar) ¦ Copy created (not saved yet) ¦ Копия создана (ещё не сохранена) ¦ Salinan dibuat (belum disimpan)
+Duplicar ¦ Duplicate ¦ Копировать ¦ Duplikat
+Revertir ¦ Revert ¦ Вернуть ¦ Kembalikan
+Guardar ¦ Save ¦ Сохранить ¦ Simpan
+Zoom ¦ Zoom ¦ Масштаб ¦ Zoom
+parado ¦ standing ¦ стоя ¦ berdiri
+caminar ¦ walk ¦ ходьба ¦ jalan
+correr ¦ run ¦ бег ¦ lari
+sentado ¦ sitting ¦ сидя ¦ duduk
+echado ¦ lying ¦ лёжа ¦ berbaring
+patinar ¦ skate ¦ коньки ¦ seluncur
+girar cabeza ¦ turn head ¦ повернуть голову ¦ putar kepala
+Girar la cabeza al otro lado (H en el juego) ¦ Turn the head the other way (H in the game) ¦ Повернуть голову в другую сторону (H в игре) ¦ Putar kepala ke sisi lain (H di dalam game)
+Pausar animación ¦ Pause animation ¦ Остановить анимацию ¦ Jeda animasi
+Deshacer ¦ Undo ¦ Отменить ¦ Urungkan
+Rehacer ¦ Redo ¦ Повторить ¦ Ulangi
+Paleta de colores ¦ Color palette ¦ Палитра ¦ Palet warna
+Volver al contorno automático ¦ Back to the automatic outline ¦ Вернуть автоматический контур ¦ Kembali ke garis tepi otomatis
+Elegir el color del contorno ¦ Choose the outline color ¦ Выбрать цвет контура ¦ Pilih warna garis tepi
+Usar el color de la cabeza ¦ Use the head's color ¦ Взять цвет головы ¦ Pakai warna kepala
+Elegir otro color para las orejas ¦ Choose another color for the ears ¦ Другой цвет для ушей ¦ Pilih warna lain untuk telinga
+Color de las orejas ¦ Ear color ¦ Цвет ушей ¦ Warna telinga
+Patrón de color ¦ Color pattern ¦ Узор окраски ¦ Pola warna
+Diseño original: los colores que le puso su autor ¦ Original design: the colors its author gave it ¦ Авторская окраска: цвета, выбранные автором ¦ Desain asli: warna dari pembuatnya
+Diseño original ¦ Original design ¦ Авторская окраска ¦ Desain asli
+Usa el color del peinado. ¦ It uses the hairstyle's color. ¦ Используется цвет причёски. ¦ Memakai warna gaya rambut.
+Color {0} · {1*} ¦ Color {0} · {1} ¦ Цвет {0} · {1} ¦ Warna {0} · {1}
+Color {0} ¦ Color {0} ¦ Цвет {0} ¦ Warna {0}
+Pelo ¦ Hair ¦ Волосы ¦ Rambut
+Tela ¦ Fabric ¦ Ткань ¦ Kain
+Color ¦ Color ¦ Цвет ¦ Warna
+Color de cola ¦ Tail color ¦ Цвет хвоста ¦ Warna ekor
+Usar {0*} igual en los dos ojos ¦ Use the same {0} for both eyes ¦ Одинаково для обоих глаз: {0} ¦ Sama untuk kedua mata: {0}
+Elegir {0*} distinto para cada ojo ¦ Choose a different {0} for each eye ¦ По-разному для каждого глаза: {0} ¦ Berbeda untuk tiap mata: {0}
+el tipo de ojo ¦ eye type ¦ тип глаз ¦ jenis mata
+la pupila ¦ pupil ¦ зрачок ¦ pupil
+color de ojos ¦ eye color ¦ цвет глаз ¦ warna mata
+blanco de ojos ¦ eye white ¦ белок глаз ¦ putih mata
+Pupila pequeña ¦ Small pupil ¦ Маленький зрачок ¦ Pupil kecil
+Pupila ¦ Pupil ¦ Зрачок ¦ Pupil
+Ojos ¦ Eyes ¦ Глаза ¦ Mata
+Color de ojos (derecho) ¦ Eye color (right) ¦ Цвет глаз (правый) ¦ Warna mata (kanan)
+Color de ojos (izquierdo) ¦ Eye color (left) ¦ Цвет глаз (левый) ¦ Warna mata (kiri)
+Blanco de ojos (derecho) ¦ Eye white (right) ¦ Белок глаз (правый) ¦ Putih mata (kanan)
+Blanco de ojos (izquierdo) ¦ Eye white (left) ¦ Белок глаз (левый) ¦ Putih mata (kiri)
+Ojo (derecho) ¦ Eye (right) ¦ Глаз (правый) ¦ Mata (kanan)
+Ojo (izquierdo) ¦ Eye (left) ¦ Глаз (левый) ¦ Mata (kiri)
+Pupilas ¦ Pupils ¦ Зрачки ¦ Pupil
+Pupila (derecha) ¦ Pupil (right) ¦ Зрачок (правый) ¦ Pupil (kanan)
+Pupila (izquierda) ¦ Pupil (left) ¦ Зрачок (левый) ¦ Pupil (kiri)
+La mirada de siempre. Con doble clic en el juego tus ojos miran hacia otro lado; /e los devuelve aquí. Las pupilas de la derecha son de un solo píxel. ¦ Your usual gaze. Double-clicking in the game makes your eyes look elsewhere; /e brings them back here. The pupils on the right are a single pixel. ¦ Обычный взгляд. Двойной клик в игре отводит глаза в сторону; /e возвращает их сюда. Зрачки справа — в один пиксель. ¦ Tatapan biasamu. Klik dua kali di game membuat matamu melihat ke arah lain; /e mengembalikannya. Pupil di sebelah kanan hanya satu piksel.
+Pestañas ¦ Eyelashes ¦ Ресницы ¦ Bulu mata
+Quitar sombreado de ojos ¦ Remove eye shading ¦ Убрать тень на глазах ¦ Hilangkan bayangan mata
+Cejas ¦ Eyebrows ¦ Брови ¦ Alis
+Color de cejas ¦ Eyebrow color ¦ Цвет бровей ¦ Warna alis
+Boca ¦ Mouth ¦ Рот ¦ Mulut
+Rubor ¦ Blush ¦ Румянец ¦ Rona pipi
+Mostrar rubor ¦ Show blush ¦ Показать румянец ¦ Tampilkan rona pipi
+Color de rubor ¦ Blush color ¦ Цвет румянца ¦ Warna rona pipi
+Marcas ¦ Markings ¦ Отметины ¦ Tanda
+Capa base ¦ Base layer ¦ Базовый слой ¦ Lapisan dasar
+Capa {0} · {1*} ¦ Layer {0} · {1} ¦ Слой {0} · {1} ¦ Lapisan {0} · {1}
+Capa {0} ¦ Layer {0} ¦ Слой {0} ¦ Lapisan {0}
+Borrar la capa ¦ Delete the layer ¦ Удалить слой ¦ Hapus lapisan
+Subir la capa ¦ Move the layer up ¦ Поднять слой ¦ Naikkan lapisan
+Bajar la capa ¦ Move the layer down ¦ Опустить слой ¦ Turunkan lapisan
++ Agregar capa ¦ + Add layer ¦ + Добавить слой ¦ + Tambah lapisan
+Usar el color de la piel ¦ Use the skin color ¦ Взять цвет кожи ¦ Pakai warna kulit
+Elegir otro color para la cabeza ¦ Choose another color for the head ¦ Другой цвет для головы ¦ Pilih warna lain untuk kepala
+Color base de la cabeza ¦ Base color of the head ¦ Основной цвет головы ¦ Warna dasar kepala
+Fondo de vista previa ¦ Preview background ¦ Фон просмотра ¦ Latar pratinjau
+Exportar ¦ Export ¦ Экспорт ¦ Ekspor
+Empezar de cero ¦ Start over ¦ Начать с нуля ¦ Mulai dari awal
+Quitar todo (dejar base) ¦ Remove everything (keep base) ¦ Снять всё (оставить основу) ¦ Lepas semua (sisakan dasar)
+Color de piel ¦ Skin color ¦ Цвет кожи ¦ Warna kulit
+Opciones avanzadas ¦ Advanced options ¦ Дополнительно ¦ Opsi lanjutan
+Aparecer siempre en el punto de inicio ¦ Always appear at the starting point ¦ Всегда появляться в начальной точке ¦ Selalu muncul di titik awal
+Permitir contornos personalizados ¦ Allow custom outlines ¦ Разрешить свои контуры ¦ Izinkan garis tepi khusus
+Junto a cada color aparece el de su contorno. Ábrelo con el candado para elegir cualquier color; ciérralo para volver al automático. Los ojos no llevan contorno propio. ¦ Each color shows its outline color next to it. Unlock it to choose any color; lock it to go back to automatic. Eyes have no outline of their own. ¦ Рядом с каждым цветом показан цвет контура. Откройте замок, чтобы выбрать любой цвет; закройте — вернётся автоматический. У глаз своего контура нет. ¦ Di samping tiap warna ada warna garis tepinya. Buka gemboknya untuk memilih warna apa pun; kunci untuk kembali ke otomatis. Mata tidak punya garis tepi sendiri.
+Mismo color en todo el cabello ¦ Same color for all the hair ¦ Один цвет для всех волос ¦ Warna sama untuk semua rambut
+Un peinado entero. Para armar el tuyo, quítalo (✕) y combina las otras secciones; también se pueden sumar encima. ¦ A whole hairstyle. To build your own, remove it (✕) and combine the other sections; you can also add them on top. ¦ Готовая причёска. Чтобы собрать свою, снимите её (✕) и сочетайте другие разделы; их можно добавить и поверх. ¦ Gaya rambut utuh. Untuk membuat sendiri, lepas (✕) lalu gabungkan bagian lain; bisa juga ditambahkan di atasnya.
+Peinado completo ¦ Full hairstyle ¦ Готовая причёска ¦ Gaya rambut utuh
+Base y orejas ¦ Base and ears ¦ Основа и уши ¦ Dasar dan telinga
+Flequillo ¦ Bangs ¦ Чёлка ¦ Poni
+Mechones laterales ¦ Side locks ¦ Боковые пряди ¦ Helai samping
+Cabello de atrás ¦ Back hair ¦ Волосы сзади ¦ Rambut belakang
+Coleta izquierda ¦ Left pigtail ¦ Левый хвостик ¦ Kuncir kiri
+Coleta derecha ¦ Right pigtail ¦ Правый хвостик ¦ Kuncir kanan
+Parte de arriba ¦ Top ¦ Верх ¦ Atasan
+Parte de abajo ¦ Bottom ¦ Низ ¦ Bawahan
+Calzado ¦ Footwear ¦ Обувь ¦ Alas kaki
+Medias ¦ Socks ¦ Носки ¦ Kaus kaki
+Accesorios de cabeza ¦ Head accessories ¦ Головные уборы ¦ Aksesori kepala
+Cuernos y orejas de animal ¦ Horns and animal ears ¦ Рога и звериные уши ¦ Tanduk dan telinga hewan
+Orejas ¦ Ears ¦ Уши ¦ Telinga
+Accesorios de cara ¦ Face accessories ¦ Украшения для лица ¦ Aksesori wajah
+Lentes ¦ Glasses ¦ Очки ¦ Kacamata
+Accesorios de cuello ¦ Neck accessories ¦ Украшения для шеи ¦ Aksesori leher
+Audífonos ¦ Headphones ¦ Наушники ¦ Headphone
+Colas ¦ Tails ¦ Хвосты ¦ Ekor
+cuerpo ¦ body ¦ тело ¦ tubuh
+cabello ¦ hair ¦ волосы ¦ rambut
+cara ¦ face ¦ лицо ¦ wajah
+ropa ¦ clothes ¦ одежда ¦ pakaian
+accesorios ¦ accessories ¦ аксессуары ¦ aksesori
+completo ¦ full ¦ целиком ¦ utuh
+base ¦ base ¦ основа ¦ dasar
+mechones ¦ locks ¦ пряди ¦ helai
+atrás ¦ back ¦ сзади ¦ belakang
+coletas ¦ pigtails ¦ хвостики ¦ kuncir
+superior ¦ top ¦ верх ¦ atasan
+inferior ¦ bottom ¦ низ ¦ bawahan
+cabeza ¦ head ¦ голова ¦ kepala
+cuernos ¦ horns ¦ рога ¦ tanduk
+cuello ¦ neck ¦ шея ¦ leher
+Editar personaje ¦ Edit character ¦ Изменить персонажа ¦ Edit karakter
+Tu personaje "{0}" tiene cambios sin guardar. ¦ Your character "{0}" has unsaved changes. ¦ У персонажа «{0}» есть несохранённые изменения. ¦ Karaktermu "{0}" punya perubahan yang belum disimpan.
+¿Quieres guardar los cambios o descartarlos y volver a la versión guardada? ¦ Do you want to save the changes, or discard them and go back to the saved version? ¦ Сохранить изменения или отменить их и вернуть сохранённую версию? ¦ Mau menyimpan perubahan, atau membuangnya dan kembali ke versi tersimpan?
+Este personaje todavía no está guardado. ¿Quieres guardarlo o descartarlo? ¦ This character isn't saved yet. Do you want to save it or discard it? ¦ Этот персонаж ещё не сохранён. Сохранить его или удалить? ¦ Karakter ini belum disimpan. Mau disimpan atau dibuang?
+Versión guardada: ¦ Saved version: ¦ Сохранённая версия: ¦ Versi tersimpan:
+Nunca se guardó ¦ Never saved ¦ Ещё не сохранялся ¦ Belum pernah disimpan
+↺ Descartar cambios ¦ ↺ Discard changes ¦ ↺ Отменить изменения ¦ ↺ Buang perubahan
+Cambios sin guardar: ¦ Unsaved changes: ¦ Несохранённые изменения: ¦ Perubahan belum disimpan:
+💾 Guardar cambios ¦ 💾 Save changes ¦ 💾 Сохранить изменения ¦ 💾 Simpan perubahan
+✕ Cancelar ¦ ✕ Cancel ¦ ✕ Отмена ¦ ✕ Batal
+Un color ¦ One color ¦ Один цвет ¦ Satu warna
+Divisiones en puntas ¦ Split tips ¦ Цветные концы ¦ Ujung terbagi
+Centro ¦ Center ¦ Центр ¦ Tengah
+Líneas ¦ Lines ¦ Линии ¦ Garis
+Puntas ¦ Tips ¦ Кончики ¦ Ujung
+Divisiones horizontales en puntas ¦ Horizontal split tips ¦ Поперечные полосы на концах ¦ Ujung terbagi mendatar
+
+## Nombres de peinados, ropa y partes de la cara
+ninguno ¦ none ¦ нет ¦ tidak ada
+ninguna ¦ none ¦ нет ¦ tidak ada
+mono alto ¦ high bun ¦ высокий пучок ¦ sanggul tinggi
+rizos ¦ curls ¦ кудри ¦ ikal
+corto desordenado ¦ short messy ¦ короткие растрёпанные ¦ pendek acak
+largo liso ¦ long straight ¦ длинные прямые ¦ panjang lurus
+despeinado ¦ tousled ¦ растрёпанные ¦ berantakan
+alborotado puntas ¦ wild spikes ¦ взъерошенные ¦ acak berujung
+corto puntas ¦ short spiky ¦ короткие острые ¦ pendek runcing
+largo ondulado ¦ long wavy ¦ длинные волнистые ¦ panjang bergelombang
+largo ondulado antena ¦ long wavy with antenna ¦ длинные волнистые с прядкой ¦ panjang bergelombang berantena
+corto redondo ¦ short round ¦ короткие округлые ¦ pendek bulat
+ondas ¦ waves ¦ волны ¦ gelombang
+puntas dos mitades ¦ two-tone spikes ¦ острые из двух половин ¦ runcing dua sisi
+largo recto ¦ long straight cut ¦ длинные ровные ¦ panjang rata
+corto de lado ¦ short side-swept ¦ короткие набок ¦ pendek menyamping
+muy largo rizado ¦ very long curly ¦ очень длинные кудри ¦ sangat panjang ikal
+orejas de lobo ¦ wolf ears ¦ волчьи уши ¦ telinga serigala
+corto ¦ short ¦ короткие ¦ pendek
+mohicano ¦ mohawk ¦ ирокез ¦ mohawk
+corto lacio ¦ short sleek ¦ короткие гладкие ¦ pendek lurus
+corto antena ¦ short with antenna ¦ короткие с прядкой ¦ pendek berantena
+muy largos ¦ very long ¦ очень длинные ¦ sangat panjang
+largos ¦ long ¦ длинные ¦ panjang
+puntas hacia afuera ¦ flipped ends ¦ концы наружу ¦ ujung keluar
+de lado con mechon ¦ side-swept with a lock ¦ набок с прядью ¦ menyamping dengan helai
+largo de lado ¦ long side-swept ¦ длинная набок ¦ panjang menyamping
+recto largo ¦ long blunt ¦ длинная прямая ¦ rata panjang
+dos mechones largos ¦ two long locks ¦ две длинные пряди ¦ dua helai panjang
+barrido ¦ swept ¦ зачёсанная ¦ tersapu
+bob ¦ bob ¦ боб ¦ bob
+desordenado ¦ messy ¦ растрёпанная ¦ acak
+abierto ¦ open ¦ открытая ¦ terbuka
+ondulado ¦ wavy ¦ волнистая ¦ bergelombang
+un solo lado ¦ one side ¦ на одну сторону ¦ satu sisi
+voluminoso ¦ voluminous ¦ пышная ¦ tebal
+recto con mechones ¦ blunt with locks ¦ прямая с прядями ¦ rata dengan helai
+mechas largas ¦ long strands ¦ длинные пряди ¦ helai panjang
+poleron cordones ¦ drawstring sweatshirt ¦ толстовка со шнурками ¦ sweter bertali
+poleron gato ¦ cat sweatshirt ¦ толстовка с котом ¦ sweter kucing
+sueter trenzado ¦ cable-knit sweater ¦ вязаный свитер ¦ sweter rajut
+cuello alto ¦ turtleneck ¦ водолазка ¦ kerah tinggi
+polera ¦ T-shirt ¦ футболка ¦ kaus
+rayada ¦ striped ¦ в полоску ¦ bergaris
+universitaria ¦ varsity jacket ¦ бомбер ¦ jaket varsity
+cardigan ¦ cardigan ¦ кардиган ¦ kardigan
+poleron capucha ¦ hoodie ¦ худи ¦ hoodie
+chaqueta de chef ¦ chef jacket ¦ поварской китель ¦ jaket koki
+chaleco de mesero ¦ waiter vest ¦ жилет официанта ¦ rompi pelayan
+saco de profesor ¦ teacher blazer ¦ пиджак учителя ¦ blazer guru
+saco escolar ¦ school blazer ¦ школьный пиджак ¦ blazer sekolah
+cargo tapas ¦ cargo with flaps ¦ карго с клапанами ¦ kargo bertutup
+ancho ¦ wide ¦ широкие ¦ longgar
+bicolor ¦ two-tone ¦ двухцветные ¦ dua warna
+jogger ¦ joggers ¦ джоггеры ¦ jogger
+cuadros ¦ plaid ¦ в клетку ¦ kotak-kotak
+short ¦ shorts ¦ шорты ¦ celana pendek
+short deportivo ¦ sports shorts ¦ спортивные шорты ¦ celana olahraga
+falda vuelo ¦ flared skirt ¦ пышная юбка ¦ rok mengembang
+falda larga ¦ long skirt ¦ длинная юбка ¦ rok panjang
+jeans rotos ¦ ripped jeans ¦ рваные джинсы ¦ jeans robek
+falda tableada ¦ pleated skirt ¦ юбка в складку ¦ rok lipit
+cargo ancho ¦ wide cargo ¦ широкие карго ¦ kargo longgar
+pantalon de vestir ¦ dress pants ¦ брюки ¦ celana formal
+zapatillas ¦ sneakers ¦ кроссовки ¦ sepatu kets
+zapatillas cana alta ¦ high-top sneakers ¦ высокие кеды ¦ sepatu kets tinggi
+zapatillas rayas ¦ striped sneakers ¦ кроссовки с полосами ¦ sepatu kets bergaris
+balerinas ¦ ballet flats ¦ балетки ¦ sepatu balet
+zapatillas suela ¦ thick-sole sneakers ¦ кроссовки на толстой подошве ¦ sepatu kets sol tebal
+merceditas ¦ Mary Janes ¦ туфли Мэри Джейн ¦ sepatu Mary Jane
+botas ¦ boots ¦ сапоги ¦ sepatu bot
+zapatos de vestir ¦ dress shoes ¦ туфли ¦ sepatu formal
+tobilleras ¦ ankle socks ¦ короткие носки ¦ kaus kaki pendek
+medias sueltas ¦ loose socks ¦ гетры ¦ kaus kaki longgar
+medias largas ¦ knee socks ¦ гольфы ¦ kaus kaki panjang
+gorro navideno ¦ Christmas hat ¦ новогодний колпак ¦ topi Natal
+gorra ¦ cap ¦ кепка ¦ topi
+gorra al reves ¦ backwards cap ¦ кепка назад ¦ topi terbalik
+gorro pompon ¦ pompom beanie ¦ шапка с помпоном ¦ kupluk pompom
+boina ¦ beret ¦ берет ¦ baret
+gorro de chef ¦ chef hat ¦ поварской колпак ¦ topi koki
+mascarilla ¦ face mask ¦ маска ¦ masker
+corazon ¦ heart ¦ сердце ¦ hati
+chispa ¦ spark ¦ искра ¦ percikan
+curita ¦ band-aid ¦ пластырь ¦ plester
+lentes rectangulares ¦ rectangular glasses ¦ прямоугольные очки ¦ kacamata persegi
+lentes redondos ¦ round glasses ¦ круглые очки ¦ kacamata bulat
+lentes de sol ¦ sunglasses ¦ тёмные очки ¦ kacamata hitam
+lentes pixel ¦ pixel glasses ¦ пиксельные очки ¦ kacamata piksel
+lentes grandes ¦ big glasses ¦ большие очки ¦ kacamata besar
+monoculo ¦ monocle ¦ монокль ¦ monokel
+lentes deportivos ¦ sports glasses ¦ спортивные очки ¦ kacamata olahraga
+media montura ¦ half-rim glasses ¦ очки с полуоправой ¦ kacamata setengah bingkai
+lentes ovalados ¦ oval glasses ¦ овальные очки ¦ kacamata oval
+bufanda ¦ scarf ¦ шарф ¦ syal
+collar argolla ¦ ring collar ¦ ошейник с кольцом ¦ kalung cincin
+corbata ¦ tie ¦ галстук ¦ dasi
+gargantilla ¦ choker ¦ чокер ¦ choker
+corbatin ¦ bow tie ¦ галстук-бабочка ¦ dasi kupu-kupu
+lazo ¦ ribbon ¦ бант ¦ pita
+orejas conejo ¦ bunny ears ¦ кроличьи уши ¦ telinga kelinci
+orejas gato ¦ cat ears ¦ кошачьи уши ¦ telinga kucing
+orejas zorro ¦ fox ears ¦ лисьи уши ¦ telinga rubah
+orejas gato esponjosas ¦ fluffy cat ears ¦ пушистые кошачьи уши ¦ telinga kucing berbulu
+cuernos largos ¦ long horns ¦ длинные рога ¦ tanduk panjang
+oreja normal ¦ normal ear ¦ обычные уши ¦ telinga biasa
+orejas elfo largas ¦ long elf ears ¦ длинные эльфийские уши ¦ telinga peri panjang
+orejas elfo ¦ elf ears ¦ эльфийские уши ¦ telinga peri
+espiral ¦ spiral ¦ спираль ¦ spiral
+ondulada mono ¦ wavy bun ¦ волнистый пучок ¦ sanggul bergelombang
+larga lisa ¦ long straight ¦ длинный прямой ¦ panjang lurus
+corta broche ¦ short with clip ¦ короткий с заколкой ¦ pendek berjepit
+colita corta ¦ short ponytail ¦ короткий хвостик ¦ kuncir pendek
+cola ondulada ¦ wavy ponytail ¦ волнистый хвост ¦ kuncir bergelombang
+cola muy larga ¦ very long ponytail ¦ очень длинный хвост ¦ kuncir sangat panjang
+grande suelta ¦ big loose ¦ большой свободный ¦ besar terurai
+mono y mechas ¦ bun and strands ¦ пучок и пряди ¦ sanggul dan helai
+ardilla ¦ squirrel ¦ белка ¦ tupai
+zorro ¦ fox ¦ лиса ¦ rubah
+diablo ¦ devil ¦ чёртик ¦ iblis
+gato esponjada ¦ fluffy cat ¦ пушистый кот ¦ kucing berbulu
+nueve colas ¦ nine tails ¦ девять хвостов ¦ sembilan ekor
+dragon ¦ dragon ¦ дракон ¦ naga
+gato ¦ cat ¦ кот ¦ kucing
+zorro blanca ¦ white fox ¦ белая лиса ¦ rubah putih
+pavo real ¦ peacock ¦ павлин ¦ merak
+sirena ¦ mermaid ¦ русалка ¦ putri duyung
+perro enroscada ¦ curly dog ¦ собака колечком ¦ anjing melingkar
+lagarto ¦ lizard ¦ ящерица ¦ kadal
+esponjosa chica ¦ small fluffy ¦ маленький пушистый ¦ kecil berbulu
+audifonos ¦ headphones ¦ наушники ¦ headphone
+audifonos grandes ¦ big headphones ¦ большие наушники ¦ headphone besar
+audifonos gato ¦ cat headphones ¦ наушники-кошка ¦ headphone kucing
+normales ¦ normal ¦ обычные ¦ biasa
+cerrados ¦ closed ¦ закрытые ¦ tertutup
+felices ¦ happy ¦ счастливые ¦ senang
+somnolientos ¦ sleepy ¦ сонные ¦ mengantuk
+abiertos ¦ wide open ¦ распахнутые ¦ terbuka lebar
+preocupadas ¦ worried ¦ встревоженные ¦ khawatir
+enojadas ¦ angry ¦ сердитые ¦ marah
+curiosas ¦ curious ¦ любопытные ¦ penasaran
+sonrisa ladeada ¦ smirk ¦ ухмылка ¦ senyum miring
+seria ¦ serious ¦ серьёзный ¦ serius
+ladeada ¦ tilted ¦ кривой ¦ miring
+pequena ¦ small ¦ маленький ¦ kecil
+lengua abajo ¦ tongue down ¦ язык вниз ¦ lidah ke bawah
+sacando lengua ¦ tongue out ¦ с высунутым языком ¦ menjulurkan lidah
+masticar abierta ¦ chewing, open ¦ жуёт, открыт ¦ mengunyah, terbuka
+masticar cerrada ¦ chewing, closed ¦ жуёт, закрыт ¦ mengunyah, tertutup
+Mitades ¦ Halves ¦ Половины ¦ Separuh-separuh
+Mitad izquierda ¦ Left half ¦ Левая половина ¦ Separuh kiri
+Mitad derecha ¦ Right half ¦ Правая половина ¦ Separuh kanan
+Diagonal ¦ Diagonal ¦ Диагональ ¦ Diagonal
+Frente ¦ Forehead ¦ Лоб ¦ Dahi
+Coronilla y mentón ¦ Crown and chin ¦ Макушка и подбородок ¦ Ubun-ubun dan dagu
+Mitad de abajo ¦ Lower half ¦ Нижняя половина ¦ Separuh bawah
+Mentón ¦ Chin ¦ Подбородок ¦ Dagu
+Antifaz ¦ Eye mask ¦ Полумаска ¦ Topeng mata
+Banda ¦ Band ¦ Полоса ¦ Pita
+Parche (ojo derecho) ¦ Patch (right eye) ¦ Пятно (правый глаз) ¦ Bercak (mata kanan)
+Parche (ojo izquierdo) ¦ Patch (left eye) ¦ Пятно (левый глаз) ¦ Bercak (mata kiri)
+Los dos parches ¦ Both patches ¦ Оба пятна ¦ Kedua bercak
+Mejillas ¦ Cheeks ¦ Щёки ¦ Pipi
+Lados ¦ Sides ¦ Бока ¦ Sisi
+Rayas de tigre ¦ Tiger stripes ¦ Тигриные полосы ¦ Belang harimau
+Raya central ¦ Center stripe ¦ Полоса по центру ¦ Garis tengah
+Cicatriz ¦ Scar ¦ Шрам ¦ Bekas luka
+Pecas ¦ Freckles ¦ Веснушки ¦ Bintik-bintik
+Lunar ¦ Beauty mark ¦ Родинка ¦ Tahi lalat
+Estrella ¦ Star ¦ Звезда ¦ Bintang
+Corazón ¦ Heart ¦ Сердце ¦ Hati
+Lágrima ¦ Tear ¦ Слеза ¦ Air mata
+Manchas ¦ Spots ¦ Пятна ¦ Bercak-bercak
+Cuartos ¦ Quarters ¦ Четверти ¦ Seperempat
+Franjas ¦ Stripes ¦ Полосы ¦ Belang
+Arcoíris ¦ Rainbow ¦ Радуга ¦ Pelangi
+Hocico ¦ Muzzle ¦ Мордочка ¦ Moncong
+Pintura de guerra ¦ War paint ¦ Боевая раскраска ¦ Cat perang
+Rombo ¦ Diamond ¦ Ромб ¦ Wajik
+Dálmata ¦ Dalmatian ¦ Далматин ¦ Dalmatian
+Ojeras ¦ Dark circles ¦ Круги под глазами ¦ Lingkaran hitam mata
+
+## En el juego: barra, estado, chat y ajustes
+En línea ¦ Online ¦ В сети ¦ Online
+Ausente ¦ Away ¦ Отошёл ¦ Pergi
+Ocupado ¦ Busy ¦ Занят ¦ Sibuk
+Online ¦ Online ¦ В сети ¦ Online
+Away ¦ Away ¦ Отошёл ¦ Pergi
+Busy ¦ Busy ¦ Занят ¦ Sibuk
+Offline ¦ Offline ¦ Не в сети ¦ Offline
+Estado ¦ Status ¦ Статус ¦ Status
+Notificaciones ¦ Notifications ¦ Уведомления ¦ Notifikasi
+Cambiar personaje ¦ Switch character ¦ Сменить персонажа ¦ Ganti karakter
+Amigos ¦ Friends ¦ Друзья ¦ Teman
+Menú ¦ Menu ¦ Меню ¦ Menu
+No se pudo cargar el mapa ¦ Could not load the map ¦ Не удалось загрузить карту ¦ Gagal memuat peta
+Falta la imagen del mapa {0} ¦ The image of map {0} is missing ¦ Нет изображения карты {0} ¦ Gambar peta {0} tidak ada
+No se pudo cargar {0} ¦ Could not load {0} ¦ Не удалось загрузить {0} ¦ Gagal memuat {0}
+Conectando… ¦ Connecting… ¦ Подключение… ¦ Menghubungkan…
+Desconectado. Recarga para volver a entrar. ¦ Disconnected. Reload to come back. ¦ Соединение потеряно. Обновите страницу, чтобы вернуться. ¦ Terputus. Muat ulang untuk masuk lagi.
+No se pudo conectar con el servidor. ¦ Could not connect to the server. ¦ Не удалось подключиться к серверу. ¦ Tidak bisa terhubung ke server.
+Debes iniciar sesión para jugar. ¦ You must sign in to play. ¦ Чтобы играть, нужно войти. ¦ Kamu harus masuk untuk bermain.
+El servidor está lleno. ¦ The server is full. ¦ Сервер заполнен. ¦ Server penuh.
+Saliste del juego por estar inactivo mucho tiempo ¦ You left the game for being inactive too long ¦ Вы вышли из игры из-за долгого бездействия ¦ Kamu keluar karena terlalu lama tidak aktif
+Escribe un mensaje… (Enter) ¦ Write a message… (Enter) ¦ Напишите сообщение… (Enter) ¦ Tulis pesan… (Enter)
+Enviar (Enter) ¦ Send (Enter) ¦ Отправить (Enter) ¦ Kirim (Enter)
+Ver el chat ¦ Show the chat ¦ Показать чат ¦ Lihat chat
+Chat (Enter) ¦ Chat (Enter) ¦ Чат (Enter) ¦ Chat (Enter)
+Para ¦ To ¦ Кому: ¦ Ke
+De ¦ From ¦ От ¦ Dari
+Volver a hablar en Local ¦ Go back to talking in Local ¦ Вернуться в общий чат ¦ Kembali bicara di Lokal
+Local ¦ Local ¦ Рядом ¦ Lokal
+{0} se desconectó. ¦ {0} disconnected. ¦ {0} больше не в игре. ¦ {0} terputus.
+Comandos ¦ Commands ¦ Команды ¦ Perintah
+hace dormir a tu personaje ¦ puts your character to sleep ¦ усыпляет персонажа ¦ membuat karaktermu tidur
+vuelve a tu cara normal (quita la expresión) ¦ back to your normal face (removes the expression) ¦ обычное лицо (убирает эмоцию) ¦ kembali ke wajah normal (hapus ekspresi)
+suelta lo que tienes en la mano ¦ drops what you're holding ¦ бросить то, что в руке ¦ menjatuhkan yang ada di tanganmu
+cambia la hora solo en tu pantalla (auto: la del mundo) ¦ changes the time of day only on your screen (auto: the world's) ¦ меняет время суток только у вас (auto: как в мире) ¦ mengubah waktu hanya di layarmu (auto: waktu dunia)
+Uso: /hora dia | atardecer | noche | amanecer | auto ¦ Usage: /hora dia (day) | atardecer (sunset) | noche (night) | amanecer (sunrise) | auto ¦ Формат: /hora dia (день) | atardecer (закат) | noche (ночь) | amanecer (рассвет) | auto ¦ Cara pakai: /hora dia (siang) | atardecer (senja) | noche (malam) | amanecer (fajar) | auto
+Hora: la del mundo ¦ Time: the world's ¦ Время: как в мире ¦ Waktu: sesuai dunia
+Hora (solo en tu pantalla): {0} ¦ Time (only on your screen): {0} ¦ Время (только у вас): {0} ¦ Waktu (hanya di layarmu): {0}
+Comando desconocido: /{0} ¦ Unknown command: /{0} ¦ Неизвестная команда: /{0} ¦ Perintah tidak dikenal: /{0}
+Ver a través de los obstáculos: sí ¦ See through obstacles: on ¦ Видеть сквозь препятствия: да ¦ Tembus pandang rintangan: ya
+Ver a través de los obstáculos: no ¦ See through obstacles: off ¦ Видеть сквозь препятствия: нет ¦ Tembus pandang rintangan: tidak
+El juego se reiniciará en ¦ The game will restart in ¦ Игра перезапустится через ¦ Game akan dimulai ulang dalam
+, por una actualización. ¦ , for an update. ¦ , из-за обновления. ¦ , karena ada pembaruan.
+1 minuto ¦ 1 minute ¦ 1 мин. ¦ 1 menit
+unos segundos ¦ a few seconds ¦ несколько секунд ¦ beberapa detik
+1 segundo ¦ 1 second ¦ 1 сек. ¦ 1 detik
+{0} segundos ¦ {0} seconds ¦ {0} сек. ¦ {0} detik
+El juego se reiniciará en {0*}, por una actualización. ¦ The game will restart in {0}, for an update. ¦ Игра перезапустится через {0} из-за обновления. ¦ Game akan dimulai ulang dalam {0} karena ada pembaruan.
+Girar la cabeza (H) ¦ Turn your head (H) ¦ Повернуть голову (H) ¦ Putar kepala (H)
+Girar la cabeza ¦ Turn your head ¦ Повернуть голову ¦ Putar kepala
+Comer (E) ¦ Eat (E) ¦ Съесть (E) ¦ Makan (E)
+Comer (E): recoge comida del mapa primero ¦ Eat (E): pick up food from the map first ¦ Съесть (E): сначала возьмите еду на карте ¦ Makan (E): ambil makanan di peta dulu
+Bola de nieve (T) ¦ Snowball (T) ¦ Снежок (T) ¦ Bola salju (T)
+Bola de nieve (T): párate sobre la nieve ¦ Snowball (T): stand on the snow ¦ Снежок (T): встаньте на снег ¦ Bola salju (T): berdirilah di atas salju
+Levantarse (C) ¦ Stand up (C) ¦ Встать (C) ¦ Berdiri (C)
+Sentarse (X) ¦ Sit (X) ¦ Сесть (X) ¦ Duduk (X)
+Acostarse (X dos veces) ¦ Lie down (X twice) ¦ Лечь (X дважды) ¦ Berbaring (X dua kali)
+Silenciar ¦ Mute ¦ Выключить звук ¦ Bisukan
+Alejar (O) ¦ Zoom out (O) ¦ Отдалить (O) ¦ Perkecil (O)
+Acercar (P) ¦ Zoom in (P) ¦ Приблизить (P) ¦ Perbesar (P)
+Configuración ¦ Settings ¦ Настройки ¦ Pengaturan
+Salir del juego ¦ Leave the game ¦ Выйти из игры ¦ Keluar dari game
+Juego ¦ Game ¦ Игра ¦ Game
+Pantalla ¦ Display ¦ Экран ¦ Layar
+Sonido ¦ Sound ¦ Звук ¦ Suara
+Tiempo de inactividad ¦ Idle time ¦ Время бездействия ¦ Waktu tidak aktif
+minutos ¦ minutes ¦ минут ¦ menit
+{0} min ¦ {0} min ¦ {0} мин ¦ {0} mnt
+Cuánto tiempo puedes quedarte sin hacer nada antes de que el juego te saque. ¦ How long you can do nothing before the game logs you out. ¦ Сколько можно ничего не делать, прежде чем игра вас отключит. ¦ Berapa lama kamu bisa diam sebelum game mengeluarkanmu.
+Mostrar ausente después de ¦ Show as away after ¦ Показывать «Отошёл» через ¦ Tampil sebagai pergi setelah
+Nunca ¦ Never ¦ Никогда ¦ Tidak pernah
+Pone tu estado en Ausente cuando no haces nada (no cambia el estado Ocupado). ¦ Sets your status to Away when you do nothing (it doesn't change Busy). ¦ Ставит статус «Отошёл», когда вы бездействуете (статус «Занят» не меняется). ¦ Mengubah statusmu menjadi Pergi saat kamu diam (status Sibuk tidak berubah).
+Mostrar siempre los nombres ¦ Always show names ¦ Всегда показывать имена ¦ Selalu tampilkan nama
+Los nombres de todos encima de su cabeza, sin pasarles el cursor. ¦ Everyone's names above their heads, without hovering. ¦ Имена всех над головой, без наведения курсора. ¦ Nama semua orang di atas kepala, tanpa mengarahkan kursor.
+Ver a través de los obstáculos ¦ See through obstacles ¦ Видеть сквозь препятствия ¦ Tembus pandang rintangan
+Todos los árboles se ven transparentes, para ver lo que hay detrás [F4]. ¦ All trees become see-through, to see what's behind them [F4]. ¦ Деревья становятся прозрачными, чтобы видеть, что за ними [F4]. ¦ Semua pohon menjadi transparan agar terlihat yang di baliknya [F4].
+Nieve cayendo ¦ Falling snow ¦ Падающий снег ¦ Salju turun
+Desactívala si el juego va lento (las huellas se quedan). ¦ Turn it off if the game runs slowly (footprints stay). ¦ Выключите, если игра тормозит (следы останутся). ¦ Matikan jika game lambat (jejak kaki tetap ada).
+Mostrar FPS ¦ Show FPS ¦ Показывать FPS ¦ Tampilkan FPS
+Muestra cuántas imágenes por segundo dibuja el juego. ¦ Shows how many frames per second the game draws. ¦ Показывает, сколько кадров в секунду рисует игра. ¦ Menampilkan berapa gambar per detik yang digambar game.
+Volumen de la música ¦ Music volume ¦ Громкость музыки ¦ Volume musik
+Piano tranquilo de fondo. ¦ Calm background piano. ¦ Спокойное фоновое пианино. ¦ Piano tenang di latar.
+La música de fondo de cada lugar. ¦ The background music of each place. ¦ Фоновая музыка каждого места. ¦ Musik latar di setiap tempat.
+Volumen del juego ¦ Game volume ¦ Громкость игры ¦ Volume game
+Los sonidos de las bolas de nieve. ¦ The snowball sounds. ¦ Звуки снежков. ¦ Suara bola salju.
+Los sonidos del juego. ¦ The sounds of the game. ¦ Звуки игры. ¦ Suara-suara game.
+Volumen de los instrumentos ¦ Instrument volume ¦ Громкость инструментов ¦ Volume alat musik
+Los instrumentos que tocan los jugadores (y el tuyo). ¦ The instruments players play (and yours). ¦ Инструменты, на которых играют игроки (и ваш). ¦ Alat musik yang dimainkan pemain (dan milikmu).
+W A S D / flechas ¦ W A S D / arrows ¦ W A S D / стрелки ¦ W A S D / panah
+Moverse (o arrastra el dedo en el celular) ¦ Move (or drag your finger on a phone) ¦ Движение (на телефоне — ведите пальцем) ¦ Bergerak (atau geser jari di ponsel)
+Caminar en vez de correr ¦ Walk instead of running ¦ Идти вместо бега ¦ Berjalan, bukan berlari
+Sentarse; dos veces: acostarse ¦ Sit; twice: lie down ¦ Сесть; дважды — лечь ¦ Duduk; dua kali: berbaring
+Levantarse ¦ Stand up ¦ Встать ¦ Berdiri
+Doble clic ¦ Double-click ¦ Двойной клик ¦ Klik dua kali
+Mirar hacia ese lado ¦ Look that way ¦ Посмотреть туда ¦ Melihat ke arah itu
+Expresiones ¦ Expressions ¦ Эмоции ¦ Ekspresi
+Escribir en el chat ¦ Write in the chat ¦ Писать в чат ¦ Menulis di chat
+Acercar / alejar ¦ Zoom in / out ¦ Ближе / дальше ¦ Perbesar / perkecil
+Abrir la mochila ¦ Open the backpack ¦ Открыть рюкзак ¦ Buka ransel
+Cerrar menús; con un instrumento, soltarlo ¦ Close menus; with an instrument, put it down ¦ Закрыть меню; с инструментом — положить его ¦ Tutup menu; jika memegang alat musik, lepaskan
+Soltar lo que tienes en la mano (se escribe en el chat) ¦ Drop what you're holding (type it in the chat) ¦ Бросить то, что в руке (пишется в чат) ¦ Jatuhkan yang di tangan (ketik di chat)
+Restablecer ¦ Reset ¦ Сбросить ¦ Atur ulang
+Cancelar ¦ Cancel ¦ Отмена ¦ Batal
+Listo ¦ Done ¦ Готово ¦ Selesai
+Salir ¦ Exit ¦ Выйти ¦ Keluar
+Salir (Esc) ¦ Exit (Esc) ¦ Выйти (Esc) ¦ Keluar (Esc)
+
+## Expresiones y acciones
+Expresión {0} (clic derecho para quitar) ¦ Expression {0} (right-click to remove) ¦ Эмоция {0} (правый клик — убрать) ¦ Ekspresi {0} (klik kanan untuk menghapus)
+Arrastra aquí una expresión ¦ Drag an expression here ¦ Перетащите сюда эмоцию ¦ Seret ekspresi ke sini
+Crear expresión ¦ Create expression ¦ Создать эмоцию ¦ Buat ekspresi
+Acciones ¦ Actions ¦ Действия ¦ Aksi
+Acciones especiales ¦ Special actions ¦ Особые действия ¦ Aksi khusus
+Arrástrala a la barra de abajo (clic: hacerla ahora) ¦ Drag it to the bar below (click: do it now) ¦ Перетащите на панель снизу (клик — выполнить сейчас) ¦ Seret ke bilah bawah (klik: lakukan sekarang)
+Arrástrala a la barra de abajo ¦ Drag it to the bar below ¦ Перетащите на панель снизу ¦ Seret ke bilah bawah
+Ya está en tu barra ¦ It's already in your bar ¦ Уже на панели ¦ Sudah ada di bilahmu
+Poner en la barra ¦ Put in the bar ¦ На панель ¦ Taruh di bilah
+Arrastra una acción a la casilla que quieras de la barra de abajo ¦ Drag an action to any slot of the bar below ¦ Перетащите действие в любую ячейку панели снизу ¦ Seret aksi ke kotak mana pun di bilah bawah
+Igualar ¦ Match ¦ Одинаково ¦ Samakan
+Igualar ojos ¦ Match eyes ¦ Одинаковые глаза ¦ Samakan mata
+Igualar pupilas ¦ Match pupils ¦ Одинаковые зрачки ¦ Samakan pupil
+Ojo derecho ¦ Right eye ¦ Правый глаз ¦ Mata kanan
+Ojo izquierdo ¦ Left eye ¦ Левый глаз ¦ Mata kiri
+Pupila derecha ¦ Right pupil ¦ Правый зрачок ¦ Pupil kanan
+Pupila izquierda ¦ Left pupil ¦ Левый зрачок ¦ Pupil kiri
+Otros ¦ Others ¦ Другое ¦ Lainnya
+Arrástralo a la barra de abajo (clic: usarla ahora) ¦ Drag it to the bar below (click: use it now) ¦ Перетащите на панель снизу (клик — применить сейчас) ¦ Seret ke bilah bawah (klik: pakai sekarang)
+Marca algo para cambiar ¦ Tick something to change ¦ Отметьте, что изменить ¦ Centang sesuatu untuk diubah
+Arrastra este ícono a la barra de abajo ¦ Drag this icon to the bar below ¦ Перетащите этот значок на панель снизу ¦ Seret ikon ini ke bilah bawah
+Robar balón ¦ Steal the ball ¦ Отобрать мяч ¦ Rebut bola
+Se enciende cuando estás encima de alguien que lleva el balón: púlsalo rápido, aunque estés corriendo. ¦ It lights up when you're right on someone with the ball: press it fast, even while running. ¦ Загорается, когда вы вплотную к игроку с мячом: жмите быстро, даже на бегу. ¦ Menyala saat kamu menempel pada pembawa bola: tekan cepat, bahkan sambil berlari.
+Llorar ¦ Cry ¦ Плакать ¦ Menangis
+Sigue activo mientras caminas o haces otra cosa. Tócalo otra vez para parar. ¦ It stays on while you walk or do something else. Press it again to stop. ¦ Действует, пока вы ходите или заняты другим. Нажмите ещё раз, чтобы остановить. ¦ Tetap aktif saat kamu berjalan atau melakukan hal lain. Tekan lagi untuk berhenti.
+Saludar ¦ Wave ¦ Помахать ¦ Melambai
+Saluda con la mano. ¦ Wave your hand. ¦ Помахать рукой. ¦ Lambaikan tangan.
+Mueve la cabeza de arriba a abajo. ¦ Nod your head. ¦ Кивнуть головой. ¦ Mengangguk.
+Mueve la cabeza de un lado al otro. ¦ Shake your head. ¦ Покачать головой. ¦ Menggeleng.
+
+## Objetos, comida e instrumentos
+una manzana ¦ an apple ¦ яблоко ¦ apel
+una naranja ¦ an orange ¦ апельсин ¦ jeruk
+una pera ¦ a pear ¦ груша ¦ pir
+un plátano ¦ a banana ¦ банан ¦ pisang
+una palta ¦ an avocado ¦ авокадо ¦ alpukat
+una tajada de sandía ¦ a slice of watermelon ¦ ломтик арбуза ¦ irisan semangka
+unas uvas ¦ some grapes ¦ виноград ¦ anggur
+unas arvejas ¦ some peas ¦ горошек ¦ kacang polong
+una zanahoria ¦ a carrot ¦ морковь ¦ wortel
+un pan ¦ a bread roll ¦ булочка ¦ roti
+un pretzel ¦ a pretzel ¦ крендель ¦ pretzel
+un pastel ¦ a cake ¦ пирожное ¦ kue
+un caramelo ¦ a candy ¦ конфета ¦ permen
+una guitarra ¦ a guitar ¦ гитара ¦ gitar
+una trompeta ¦ a trumpet ¦ труба ¦ terompet
+un violín ¦ a violin ¦ скрипка ¦ biola
+una flauta ¦ a flute ¦ флейта ¦ seruling
+un piano ¦ a piano ¦ пианино ¦ piano
+una fresa ¦ a strawberry ¦ клубника ¦ stroberi
+un limón ¦ a lemon ¦ лимон ¦ lemon
+un tomate ¦ a tomato ¦ помидор ¦ tomat
+una lechuga ¦ a lettuce ¦ салат-латук ¦ selada
+una papa ¦ a potato ¦ картофель ¦ kentang
+albahaca ¦ basil ¦ базилик ¦ kemangi
+harina ¦ flour ¦ мука ¦ tepung
+azúcar ¦ sugar ¦ сахар ¦ gula
+sal ¦ salt ¦ соль ¦ garam
+aceite ¦ oil ¦ масло растительное ¦ minyak
+miel ¦ honey ¦ мёд ¦ madu
+chocolate ¦ chocolate ¦ шоколад ¦ cokelat
+hielo ¦ ice ¦ лёд ¦ es batu
+unos fideos ¦ some noodles ¦ спагетти сухие ¦ mi
+salsa de tomate ¦ tomato sauce ¦ томатный соус ¦ saus tomat
+un pan entero ¦ a whole loaf ¦ целый хлеб ¦ roti utuh
+un pan de hamburguesa ¦ a burger bun ¦ булочка для бургера ¦ roti burger
+una bola de masa ¦ a ball of dough ¦ шарик теста ¦ bola adonan
+un huevo ¦ an egg ¦ яйцо ¦ telur
+leche ¦ milk ¦ молоко ¦ susu
+queso ¦ cheese ¦ сыр ¦ keju
+mantequilla ¦ butter ¦ сливочное масло ¦ mentega
+carne cruda ¦ raw meat ¦ сырое мясо ¦ daging mentah
+una salchicha ¦ a sausage ¦ сосиска ¦ sosis
+una botella de agua ¦ a bottle of water ¦ бутылка воды ¦ sebotol air
+un huevo sin cocer ¦ an undercooked egg ¦ недожаренное яйцо ¦ telur belum matang
+un huevo frito ¦ a fried egg ¦ яичница ¦ telur goreng
+un huevo dorado ¦ a golden fried egg ¦ поджаристая яичница ¦ telur goreng keemasan
+un huevo quemado ¦ a burnt egg ¦ сгоревшее яйцо ¦ telur gosong
+un huevo batido ¦ a beaten egg ¦ взбитое яйцо ¦ telur kocok
+carne cocida ¦ cooked meat ¦ жареное мясо ¦ daging matang
+carne quemada ¦ burnt meat ¦ сгоревшее мясо ¦ daging gosong
+pan en rodajas ¦ sliced bread ¦ нарезанный хлеб ¦ roti iris
+tomate en rodajas ¦ sliced tomato ¦ нарезанный помидор ¦ tomat iris
+limón en rodajas ¦ sliced lemon ¦ нарезанный лимон ¦ lemon iris
+zanahoria en rodajas ¦ sliced carrot ¦ нарезанная морковь ¦ wortel iris
+papa en bastones ¦ potato sticks ¦ картофель соломкой ¦ kentang potong
+una masa estirada ¦ a rolled-out dough ¦ раскатанное тесто ¦ adonan pipih
+espagueti ¦ spaghetti ¦ спагетти ¦ spageti
+una pizza ¦ a pizza ¦ пицца ¦ pizza
+una hamburguesa ¦ a hamburger ¦ гамбургер ¦ hamburger
+un helado de fresa ¦ a strawberry ice cream ¦ клубничное мороженое ¦ es krim stroberi
+un sándwich de huevo ¦ an egg sandwich ¦ сэндвич с яйцом ¦ sandwich telur
+unos panqueques ¦ some pancakes ¦ блинчики ¦ pancake
+unas papas fritas ¦ some French fries ¦ картофель фри ¦ kentang goreng
+una ensalada ¦ a salad ¦ салат ¦ salad
+un pastel de chocolate ¦ a chocolate cake ¦ шоколадный торт ¦ kue cokelat
+una limonada ¦ a lemonade ¦ лимонад ¦ limun
+un desayuno completo ¦ a full breakfast ¦ полный завтрак ¦ sarapan lengkap
+un balón de básquet ¦ a basketball ¦ баскетбольный мяч ¦ bola basket
+una varita ¦ a pointer ¦ указка ¦ tongkat penunjuk
+un cuaderno ¦ a notebook ¦ тетрадь ¦ buku tulis
+el cuaderno «{0}» ¦ the notebook "{0}" ¦ тетрадь «{0}» ¦ buku tulis "{0}"
+Cuaderno «{0}» ¦ Notebook "{0}" ¦ Тетрадь «{0}» ¦ Buku tulis "{0}"
+la varita ¦ the pointer ¦ указка ¦ tongkat penunjuk
+el cuaderno ¦ the notebook ¦ тетрадь ¦ buku tulis
+un libro rojo ¦ a red book ¦ красная книга ¦ buku merah
+un libro azul ¦ a blue book ¦ синяя книга ¦ buku biru
+un libro verde ¦ a green book ¦ зелёная книга ¦ buku hijau
+un libro amarillo ¦ a yellow book ¦ жёлтая книга ¦ buku kuning
+un libro morado ¦ a purple book ¦ фиолетовая книга ¦ buku ungu
+un libro naranja ¦ an orange book ¦ оранжевая книга ¦ buku oranye
+un libro rosado ¦ a pink book ¦ розовая книга ¦ buku merah muda
+un libro celeste ¦ a light blue book ¦ голубая книга ¦ buku biru muda
+el libro rojo ¦ the red book ¦ красная книга ¦ buku merah
+el libro azul ¦ the blue book ¦ синяя книга ¦ buku biru
+el libro verde ¦ the green book ¦ зелёная книга ¦ buku hijau
+el libro amarillo ¦ the yellow book ¦ жёлтая книга ¦ buku kuning
+el libro morado ¦ the purple book ¦ фиолетовая книга ¦ buku ungu
+el libro naranja ¦ the orange book ¦ оранжевая книга ¦ buku oranye
+el libro rosado ¦ the pink book ¦ розовая книга ¦ buku merah muda
+el libro celeste ¦ the light blue book ¦ голубая книга ¦ buku biru muda
+Ya llevas {0*} en la mano ¦ You're already holding {0} ¦ У вас в руке уже есть: {0} ¦ Kamu sudah memegang {0}
+Ya llevas {0*} en la mano: úsalo o quítalo de tu mano ¦ You're already holding {0}: use it or put it away ¦ У вас в руке уже есть: {0}. Используйте или уберите ¦ Kamu sudah memegang {0}: pakai atau singkirkan dulu
+Acércate más para {0*} ¦ Get closer to {0} ¦ Подойдите ближе, чтобы {0} ¦ Mendekatlah untuk {0}
+tomarlo ¦ take it ¦ взять ¦ mengambilnya
+tomarla ¦ take it ¦ взять ¦ mengambilnya
+recogerla ¦ pick it up ¦ поднять ¦ mengambilnya
+Acércate más: {0*} ¦ Get closer: {0} ¦ Подойдите ближе: {0} ¦ Mendekatlah: {0}
+Acércate más para tomarlo ¦ Get closer to take it ¦ Подойдите ближе, чтобы взять ¦ Mendekatlah untuk mengambilnya
+Acércate más para recogerlo ¦ Get closer to pick it up ¦ Подойдите ближе, чтобы поднять ¦ Mendekatlah untuk mengambilnya
+Primero desequípate el instrumento ¦ Put the instrument away first ¦ Сначала уберите инструмент ¦ Lepaskan dulu alat musikmu
+Primero libera tus manos ¦ Free your hands first ¦ Сначала освободите руки ¦ Kosongkan tanganmu dulu
+Primero lanza o suelta el balón ¦ Throw or drop the ball first ¦ Сначала бросьте или положите мяч ¦ Lempar atau lepaskan bola dulu
+Primero guarda o suelta {0*} ¦ First store or drop {0} ¦ Сначала уберите или положите: {0} ¦ Simpan atau lepaskan dulu: {0}
+Párate sobre la nieve para hacer una bola ¦ Stand on the snow to make a snowball ¦ Встаньте на снег, чтобы слепить снежок ¦ Berdirilah di atas salju untuk membuat bola
+Eso no se puede comer así ¦ You can't eat that like this ¦ Это так есть нельзя ¦ Itu tidak bisa dimakan begitu saja
+¡Estás en llamas! Espera a que se apague ¦ You're on fire! Wait until it goes out ¦ Вы горите! Подождите, пока погаснет ¦ Kamu terbakar! Tunggu sampai padam
+Eso no se bota aquí ¦ That doesn't go in here ¦ Это сюда не выбрасывают ¦ Itu tidak dibuang di sini
+No llevas nada en la mano para botar ¦ You have nothing in your hand to throw away ¦ В руке нечего выбрасывать ¦ Tidak ada yang bisa dibuang di tanganmu
+Los platos preparados no se botan: cómelo, regálalo o déjalo en una mesa ¦ Cooked dishes aren't thrown away: eat it, give it away or leave it on a table ¦ Готовые блюда не выбрасывают: съешьте, подарите или оставьте на столе ¦ Masakan jadi tidak dibuang: makan, berikan, atau taruh di meja
+Botaste {0*} ¦ You threw away {0} ¦ Выброшено: {0} ¦ Kamu membuang {0}
+Muy lejos: acércate para dejarlo ahí ¦ Too far: get closer to leave it there ¦ Слишком далеко: подойдите ближе, чтобы положить ¦ Terlalu jauh: mendekatlah untuk menaruhnya di sana
+Ahí no se puede dejar ¦ You can't leave it there ¦ Сюда положить нельзя ¦ Tidak bisa ditaruh di situ
+No tienes nada en la mano ¦ You have nothing in your hand ¦ У вас в руке ничего нет ¦ Tidak ada apa-apa di tanganmu
+Soltar ¦ Drop ¦ Положить ¦ Lepas
+Guardar {0*} ¦ Store {0} ¦ Убрать: {0} ¦ Simpan {0}
+Guardar {0*} en la mochila ¦ Put {0} in the backpack ¦ Убрать в рюкзак: {0} ¦ Simpan {0} di ransel
+instrumento ¦ instrument ¦ инструмент ¦ alat musik
+Guardar el instrumento en la mochila ¦ Put the instrument in the backpack ¦ Убрать инструмент в рюкзак ¦ Simpan alat musik di ransel
+Soltar el instrumento (Esc) ¦ Put the instrument down (Esc) ¦ Положить инструмент (Esc) ¦ Lepas alat musik (Esc)
+Aparecer notas ¦ Show notes ¦ Показать ноты ¦ Tampilkan not
+Ocultar notas ¦ Hide notes ¦ Скрыть ноты ¦ Sembunyikan not
+· toca otra vez ¦ · tap again ¦ · нажмите ещё раз ¦ · ketuk lagi
+{0*} · toca otra vez ¦ {0} · tap again ¦ {0} · нажмите ещё раз ¦ {0} · ketuk lagi
+
+## Percheros (uniformes)
+Uniforme de chef ¦ Chef uniform ¦ Форма повара ¦ Seragam koki
+Uniforme de mesero ¦ Waiter uniform ¦ Форма официанта ¦ Seragam pelayan
+Uniforme de profesor(a) ¦ Teacher uniform ¦ Форма учителя ¦ Seragam guru
+Uniforme escolar ¦ School uniform ¦ Школьная форма ¦ Seragam sekolah
+¡A cocinar! ¦ Let's cook! ¦ Пора готовить! ¦ Ayo memasak!
+¡A atender las mesas! ¦ Let's wait tables! ¦ Пора обслуживать столики! ¦ Ayo melayani meja!
+¡A dar clases! ¦ Let's teach! ¦ Пора вести урок! ¦ Ayo mengajar!
+¡A clases! ¦ Off to class! ¦ На урок! ¦ Ayo masuk kelas!
+Con pantalón ¦ With pants ¦ С брюками ¦ Dengan celana
+Con falda ¦ With a skirt ¦ С юбкой ¦ Dengan rok
+lo de la cabeza ¦ headwear ¦ головной убор ¦ aksesori kepala
+lo del cuello ¦ neckwear ¦ украшение на шее ¦ aksesori leher
+la ropa de arriba ¦ top ¦ верх ¦ atasan
+la de abajo ¦ bottoms ¦ низ ¦ bawahan
+las medias ¦ socks ¦ носки ¦ kaus kaki
+el calzado ¦ shoes ¦ обувь ¦ alas kaki
+Reemplazará la ropa que llevas puesta: ¦ It will replace what you're wearing: ¦ Заменит то, что на вас надето: ¦ Ini akan menggantikan yang kamu pakai:
+. Lo demás se queda como está. ¦ . Everything else stays as it is. ¦ . Остальное останется как есть. ¦ . Sisanya tetap seperti semula.
+Antes, guarda tu personaje con tu vestuario. ¦ First, save your character with your outfit. ¦ Сначала сохраните персонажа в своей одежде. ¦ Simpan dulu karaktermu dengan pakaianmu.
+El uniforme no se guarda solo: para quitártelo entra al editor ( ¦ The uniform isn't saved by itself: to take it off, open the editor ( ¦ Форма сама не сохраняется: чтобы снять её, откройте редактор ( ¦ Seragam tidak tersimpan sendiri: untuk melepasnya, buka editor (
+y el lápiz) y dale a ¦ and the pencil) and press ¦ и карандаш) и нажмите ¦ dan pensil) lalu tekan
+atrás ↶ ¦ undo ↶ ¦ назад ↶ ¦ urungkan ↶
+. Si lo guardas con el uniforme puesto, se queda así. ¦ . If you save while wearing it, it stays. ¦ . Если сохранить в форме, она останется. ¦ . Kalau disimpan saat memakainya, seragam akan tetap.
+Volver a mi ropa ¦ Back to my clothes ¦ Вернуть мою одежду ¦ Kembali ke pakaianku
+Ponérmelo ¦ Put it on ¦ Надеть ¦ Pakai
+{0*}. Para quitártelo: editor y «atrás ↶» ¦ {0}. To take it off: editor and "undo ↶" ¦ {0}. Чтобы снять: редактор и «назад ↶» ¦ {0}. Untuk melepas: editor dan "urungkan ↶"
+Otra vez con tu ropa ¦ Back in your own clothes ¦ Вы снова в своей одежде ¦ Kembali memakai pakaianmu
+Ahora no puedes cambiarte ¦ You can't change clothes now ¦ Сейчас нельзя переодеться ¦ Kamu tidak bisa ganti baju sekarang
+
+## Cocina
+Listo: sacarlo ¦ Done: take it out ¦ Готово: снять ¦ Selesai: angkat
+Crudo ¦ Raw ¦ Сырое ¦ Mentah
+Frito ¦ Fried ¦ Жареное ¦ Goreng
+Dorado ¦ Golden ¦ Поджаристое ¦ Keemasan
+¡Quemado! ¦ Burnt! ¦ Сгорело! ¦ Gosong!
+Cruda ¦ Raw ¦ Сырое ¦ Mentah
+Cocida ¦ Cooked ¦ Готовое ¦ Matang
+¡Quemada! ¦ Burnt! ¦ Сгорело! ¦ Gosong!
+La carne ¦ The meat ¦ Мясо ¦ Daging
+El huevo ¦ The egg ¦ Яйцо ¦ Telur
+Sartén ¦ Frying pan ¦ Сковорода ¦ Wajan
+Mantén el mango y mueve la sartén. ¡Que no se caiga! ¦ Hold the handle and move the pan. Don't let it fall! ¦ Держите ручку и двигайте сковороду. Не уроните! ¦ Tahan gagangnya dan gerakkan wajan. Jangan sampai jatuh!
+¡Se cayó! ¦ It fell! ¦ Упало! ¦ Jatuh!
+¡{0*} se quema! Sácalo ya ¦ {0} is burning! Take it out now ¦ {0} горит! Снимайте скорее ¦ {0} gosong! Angkat sekarang
+Tabla de cortar ¦ Cutting board ¦ Разделочная доска ¦ Talenan
+Pulsa cada marca azul para cortar ahí ¦ Press each blue mark to cut there ¦ Нажимайте на синие метки, чтобы резать ¦ Tekan tiap tanda biru untuk memotong di sana
+¡Listo! ¦ Done! ¦ Готово! ¦ Selesai!
+Estirar la masa ¦ Roll out the dough ¦ Раскатать тесто ¦ Gilas adonan
+Mantén pulsado el rodillo y pásalo por encima de la masa ¦ Hold the rolling pin and roll it over the dough ¦ Держите скалку и водите ею по тесту ¦ Tahan penggilas dan gerakkan di atas adonan
+¡Lista para el horno! ¦ Ready for the oven! ¦ Можно в печь! ¦ Siap masuk oven!
+Batidora ¦ Mixer ¦ Миксер ¦ Mikser
+Pulsa el botón para encenderla ¦ Press the button to turn it on ¦ Нажмите кнопку, чтобы включить ¦ Tekan tombol untuk menyalakan
+Batiendo… ¦ Mixing… ¦ Взбиваем… ¦ Mengocok…
+¡Bien batido! ¦ Well mixed! ¦ Отлично взбито! ¦ Terkocok rata!
+Usar ¦ Use ¦ Использовать ¦ Pakai
+Tomar ¦ Take ¦ Взять ¦ Ambil
+Plato: ¦ Dish: ¦ Блюдо: ¦ Hidangan:
+Ingredientes ¦ Ingredients ¦ Ингредиенты ¦ Bahan
+Notas ¦ Notes ¦ Заметки ¦ Catatan
+Recetario de la casa ¦ House cookbook ¦ Домашняя книга рецептов ¦ Buku resep rumah
+Página anterior ¦ Previous page ¦ Предыдущая страница ¦ Halaman sebelumnya
+Página siguiente ¦ Next page ¦ Следующая страница ¦ Halaman berikutnya
+Cocinar ¦ Cook ¦ Готовить ¦ Masak
+Primero suelta lo que llevas en la mano ¦ First drop what you're holding ¦ Сначала положите то, что в руке ¦ Lepaskan dulu yang ada di tanganmu
+Recoger plato ¦ Take the dish ¦ Забрать блюдо ¦ Ambil hidangan
+Horno especial ¦ Special oven ¦ Особая печь ¦ Oven spesial
+Solo tú ves lo que pones aquí ¦ Only you can see what you put here ¦ Что здесь лежит, видите только вы ¦ Hanya kamu yang melihat isi oven ini
+Quitar ¦ Remove ¦ Убрать ¦ Keluarkan
+Colocar {0*} ¦ Put in: {0} ¦ Положить: {0} ¦ Masukkan: {0}
+Colocar ingrediente ¦ Put ingredient in ¦ Положить ингредиент ¦ Masukkan bahan
+Se está cocinando… ¦ Cooking… ¦ Готовится… ¦ Sedang dimasak…
+El horno está lleno ¦ The oven is full ¦ Печь заполнена ¦ Oven penuh
+Trae ingredientes en la mano y colócalos aquí ¦ Bring ingredients in your hand and put them here ¦ Приносите ингредиенты в руке и кладите сюда ¦ Bawa bahan di tanganmu dan taruh di sini
+{0*}: de vuelta en su lugar ¦ {0}: back in its place ¦ {0}: возвращено на место ¦ {0}: kembali ke tempatnya
+{0*}: tu plato está listo ¦ {0}: your dish is ready ¦ {0}: ваше блюдо готово ¦ {0}: hidanganmu siap
+{0*} no va en el horno ¦ {0} doesn't go in the oven ¦ {0}: в печь не кладут ¦ {0} tidak masuk ke oven
+{0*} no va aquí. {1*} ¦ {0} doesn't go here. {1} ¦ {0}: сюда не подходит. {1} ¦ {0} bukan untuk di sini. {1}
+¿Estás seguro de que los ingredientes son los correctos? ¦ Are you sure these are the right ingredients? ¦ Вы уверены, что ингредиенты правильные? ¦ Kamu yakin bahannya sudah benar?
+Lo llevas en la mano. ¡Cómelo o sírvelo! ¦ It's in your hand. Eat it or serve it! ¦ Оно у вас в руке. Съешьте или подайте! ¦ Ada di tanganmu. Makan atau sajikan!
+Te espera en el horno: suelta lo que llevas y recógelo ¦ It's waiting in the oven: drop what you're holding and take it ¦ Ждёт в печи: положите то, что в руке, и заберите ¦ Menunggu di oven: lepaskan yang kamu bawa dan ambil
+Trae un huevo o carne en la mano para usar la sartén ¦ Bring an egg or meat in your hand to use the pan ¦ Возьмите в руку яйцо или мясо, чтобы жарить ¦ Bawa telur atau daging di tanganmu untuk memakai wajan
+Trae algo para cortar (pan, tomate, limón, zanahoria o papa) o una bola de masa ¦ Bring something to cut (bread, tomato, lemon, carrot or potato) or a ball of dough ¦ Принесите что порезать (хлеб, помидор, лимон, морковь или картофель) или шарик теста ¦ Bawa sesuatu untuk dipotong (roti, tomat, lemon, wortel, atau kentang) atau bola adonan
+Trae un huevo en la mano para batirlo ¦ Bring an egg in your hand to beat it ¦ Возьмите в руку яйцо, чтобы взбить ¦ Bawa telur di tanganmu untuk dikocok
+Los ingredientes no fueron los correctos ¦ Those weren't the right ingredients ¦ Ингредиенты были неправильные ¦ Bahannya tidak tepat
+Estante 1 ¦ Shelf 1 ¦ Полка 1 ¦ Rak 1
+Estante 2 ¦ Shelf 2 ¦ Полка 2 ¦ Rak 2
+Estante 3 ¦ Shelf 3 ¦ Полка 3 ¦ Rak 3
+Estante 4 ¦ Shelf 4 ¦ Полка 4 ¦ Rak 4
+Frutas ¦ Fruit ¦ Фрукты ¦ Buah
+Verduras ¦ Vegetables ¦ Овощи ¦ Sayuran
+Despensa ¦ Pantry ¦ Кладовая ¦ Bahan pokok
+Panadería ¦ Bakery ¦ Выпечка ¦ Roti
+Refrigeradora ¦ Fridge ¦ Холодильник ¦ Kulkas
+Productos fríos ¦ Cold products ¦ Охлаждённые продукты ¦ Produk dingin
+Libro de cocina ¦ Cookbook ¦ Книга рецептов ¦ Buku masak
+Basurero ¦ Trash can ¦ Мусорное ведро ¦ Tempat sampah
+Todo fresco. El tomate y la zanahoria pasan antes por la tabla de cortar. ¦ All fresh. The tomato and carrot go through the cutting board first. ¦ Всё свежее. Помидор и морковь сначала нарежьте на доске. ¦ Semuanya segar. Tomat dan wortel dipotong dulu di talenan.
+Corta la papa en bastones. Crujen más si las compartes. ¦ Cut the potato into sticks. They're crunchier when shared. ¦ Нарежьте картофель соломкой. Вместе с друзьями хрустит вкуснее. ¦ Potong kentang memanjang. Lebih renyah kalau dibagi.
+El huevo, frito: ni crudo ni dorado. Ojo con la sartén. ¦ The egg, fried: not raw, not golden. Watch the pan. ¦ Яйцо — жареное: не сырое и не поджаристое. Следите за сковородой. ¦ Telurnya digoreng: jangan mentah, jangan keemasan. Awasi wajannya.
+Deja el huevo un poco más en la sartén, hasta que se dore. ¦ Leave the egg in the pan a bit longer, until golden. ¦ Подержите яйцо на сковороде подольше, пока не подрумянится. ¦ Biarkan telur sedikit lebih lama di wajan sampai keemasan.
+Los fideos no se parten. Nunca. ¦ Never break the pasta. Ever. ¦ Спагетти не ломают. Никогда. ¦ Mi tidak dipatahkan. Tidak pernah.
+Estira la masa con el rodillo de la tabla antes de llevarla al horno. ¦ Roll out the dough at the cutting board before the oven. ¦ Раскатайте тесто скалкой на доске, прежде чем ставить в печь. ¦ Gilas adonan di talenan sebelum dimasukkan ke oven.
+La carne se cocina primero en la sartén. ¦ Cook the meat in the pan first. ¦ Мясо сначала обжарьте на сковороде. ¦ Daging dimasak dulu di wajan.
+El huevo va batido. La miel, sin medida. ¦ The egg is beaten. The honey, no limits. ¦ Яйцо — взбитое. Мёда — не жалейте. ¦ Telurnya dikocok. Madunya sepuasnya.
+Aquí el huevo va entero, con cáscara y todo. El horno sabe qué hacer. ¦ Here the egg goes in whole, shell and all. The oven knows what to do. ¦ Яйцо кладут целиком, прямо в скорлупе. Печь знает, что делать. ¦ Di sini telurnya utuh, dengan cangkangnya. Oven tahu caranya.
+¿Un helado en el horno? Es un horno especial. ¦ Ice cream in the oven? It's a special oven. ¦ Мороженое в печи? Это особая печь. ¦ Es krim di oven? Ini oven spesial.
+Para acompañar cualquier plato. Bien fría. ¦ Goes with any dish. Nice and cold. ¦ К любому блюду. Хорошо охлаждённый. ¦ Cocok dengan hidangan apa pun. Dingin segar.
+
+## Escuela: cuadernos, pizarra y baloncesto
+Pizarra ¦ Blackboard ¦ Школьная доска ¦ Papan tulis
+Librero ¦ Bookshelf ¦ Книжный шкаф ¦ Rak buku
+Caballete para pintar ¦ Painting easel ¦ Мольберт ¦ Kuda-kuda lukis
+Cesta de balones ¦ Ball basket ¦ Корзина с мячами ¦ Keranjang bola
+Lanzar: mantén y apunta ¦ Throw: hold and aim ¦ Бросок: держите и цельтесь ¦ Lempar: tahan dan bidik
+Lanzar ¦ Throw ¦ Бросить ¦ Lempar
+Apunta y haz clic para lanzar ¦ Aim and click to throw ¦ Прицельтесь и кликните, чтобы бросить ¦ Bidik dan klik untuk melempar
+Leer ¦ Read ¦ Читать ¦ Baca
+Escribir ¦ Write ¦ Писать ¦ Tulis
+Firmar ¦ Sign ¦ Подписать ¦ Tanda tangani
+Acércate más al balón ¦ Get closer to the ball ¦ Подойдите ближе к мячу ¦ Mendekatlah ke bola
+Muy lejos del aro: acércate más ¦ Too far from the hoop: get closer ¦ Слишком далеко от кольца: подойдите ближе ¦ Terlalu jauh dari ring: mendekatlah
+Ponte encima de quien lleva el balón para robárselo ¦ Get right on top of whoever has the ball to steal it ¦ Встаньте вплотную к игроку с мячом, чтобы отобрать его ¦ Tempel pembawa bola untuk merebutnya
+Necesitas las manos libres para robar el balón ¦ You need free hands to steal the ball ¦ Чтобы отобрать мяч, нужны свободные руки ¦ Tanganmu harus kosong untuk merebut bola
+¡ROBADA! ¦ STOLEN! ¦ МЯЧ ОТОБРАН! ¦ DIREBUT!
+ROJO ¦ RED ¦ КРАСНЫЕ ¦ MERAH
+AZUL ¦ BLUE ¦ СИНИЕ ¦ BIRU
+¡GANÓ EL EQUIPO {0*}! ¦ {0} TEAM WINS! ¦ ПОБЕДИЛИ {0}! ¦ TIM {0} MENANG!
+¡Punto para {0*}! ¦ Point for {0}! ¦ Очко: {0}! ¦ Poin untuk {0}!
+Anotó {0} ¦ Scored by {0} ¦ Забил(а) {0} ¦ Dicetak oleh {0}
+Cuaderno ¦ Notebook ¦ Тетрадь ¦ Buku tulis
+¿Soltar {0*}? Se perderá con todo lo escrito. Si lo guardas en tu mochila, no se pierde. ¦ Drop {0}? It will be lost with everything written in it. If you keep it in your backpack, it isn't lost. ¦ Бросить: {0}? Всё написанное пропадёт. Если убрать в рюкзак, ничего не потеряется. ¦ Lepaskan {0}? Semua tulisannya akan hilang. Kalau disimpan di ransel, tidak hilang.
+Cuaderno firmado: ahora solo se puede leer ¦ Notebook signed: now it can only be read ¦ Тетрадь подписана: теперь её можно только читать ¦ Buku tulis ditandatangani: sekarang hanya bisa dibaca
+No se pudo firmar ¦ Could not sign it ¦ Не удалось подписать ¦ Gagal menandatangani
+No se pudo abrir el cuaderno. Prueba otra vez. ¦ Could not open the notebook. Try again. ¦ Не удалось открыть тетрадь. Попробуйте ещё раз. ¦ Gagal membuka buku tulis. Coba lagi.
+Recuperamos lo último que escribiste ¦ We recovered the last thing you wrote ¦ Мы восстановили последнее, что вы написали ¦ Kami memulihkan tulisan terakhirmu
+Agregar hoja ¦ Add page ¦ Добавить лист ¦ Tambah halaman
+El cuaderno tiene {0} hojas como máximo ¦ The notebook has {0} pages at most ¦ В тетради не больше {0} листов ¦ Buku tulis maksimal {0} halaman
+¿Quitar la hoja {0}? Puedes recuperarla con Deshacer. ¦ Remove page {0}? You can get it back with Undo. ¦ Убрать лист {0}? Его можно вернуть кнопкой «Отменить». ¦ Hapus halaman {0}? Bisa dikembalikan dengan Urungkan.
+Esta hoja está llena: pulsa Enter para seguir en otra ¦ This page is full: press Enter to continue on another ¦ Лист заполнен: нажмите Enter, чтобы продолжить на другом ¦ Halaman ini penuh: tekan Enter untuk lanjut ke halaman lain
+El cuaderno está lleno ¦ The notebook is full ¦ Тетрадь заполнена ¦ Buku tulis penuh
+Negrita (Ctrl+B) ¦ Bold (Ctrl+B) ¦ Жирный (Ctrl+B) ¦ Tebal (Ctrl+B)
+Cursiva (Ctrl+I) ¦ Italic (Ctrl+I) ¦ Курсив (Ctrl+I) ¦ Miring (Ctrl+I)
+Subrayado (Ctrl+U) ¦ Underline (Ctrl+U) ¦ Подчёркнутый (Ctrl+U) ¦ Garis bawah (Ctrl+U)
+Tachado ¦ Strikethrough ¦ Зачёркнутый ¦ Coret
+Título (letra grande) ¦ Title (big letters) ¦ Заголовок (крупные буквы) ¦ Judul (huruf besar)
+Símbolo {0} ¦ Symbol {0} ¦ Символ {0} ¦ Simbol {0}
+Símbolos ¦ Symbols ¦ Символы ¦ Simbol
+Deshacer (Ctrl+Z) ¦ Undo (Ctrl+Z) ¦ Отменить (Ctrl+Z) ¦ Urungkan (Ctrl+Z)
+Rehacer (Ctrl+Y) ¦ Redo (Ctrl+Y) ¦ Повторить (Ctrl+Y) ¦ Ulangi (Ctrl+Y)
+Limpiar ¦ Clear ¦ Очистить ¦ Bersihkan
+Borrar todo lo de esta hoja ¦ Erase everything on this page ¦ Стереть всё на этом листе ¦ Hapus semua di halaman ini
+A la izquierda ¦ Align left ¦ По левому краю ¦ Rata kiri
+Al centro ¦ Center ¦ По центру ¦ Rata tengah
+A la derecha ¦ Align right ¦ По правому краю ¦ Rata kanan
+Primera hoja ¦ First page ¦ Первый лист ¦ Halaman pertama
+Hoja anterior ¦ Previous page ¦ Предыдущий лист ¦ Halaman sebelumnya
+Hoja siguiente ¦ Next page ¦ Следующий лист ¦ Halaman berikutnya
+Última hoja ¦ Last page ¦ Последний лист ¦ Halaman terakhir
++ Hoja ¦ + Page ¦ + Лист ¦ + Halaman
+Agregar una hoja después de esta ¦ Add a page after this one ¦ Добавить лист после этого ¦ Tambah halaman setelah ini
+− Hoja ¦ − Page ¦ − Лист ¦ − Halaman
+Quitar esta hoja ¦ Remove this page ¦ Убрать этот лист ¦ Hapus halaman ini
+{0#} de {1#} ¦ {0} of {1} ¦ {0} из {1} ¦ {0} dari {1}
+No se pudo guardar el cuaderno. Revisa tu conexión. ¦ Could not save the notebook. Check your connection. ¦ Не удалось сохранить тетрадь. Проверьте соединение. ¦ Gagal menyimpan buku tulis. Periksa koneksimu.
+Escrito y firmado por {0} ¦ Written and signed by {0} ¦ Автор и подпись: {0} ¦ Ditulis dan ditandatangani oleh {0}
+Se guarda solo ¦ Saves by itself ¦ Сохраняется автоматически ¦ Tersimpan otomatis
+Guardar y cerrar (Esc) ¦ Save and close (Esc) ¦ Сохранить и закрыть (Esc) ¦ Simpan dan tutup (Esc)
+✓ Listo ¦ ✓ Done ¦ ✓ Готово ¦ ✓ Selesai
+No se pudo guardar. ¿Cerrar de todos modos? Lo escrito queda en este navegador. ¦ Could not save. Close anyway? What you wrote stays in this browser. ¦ Не удалось сохранить. Всё равно закрыть? Написанное останется в этом браузере. ¦ Gagal menyimpan. Tetap tutup? Tulisanmu tetap ada di browser ini.
+Título del cuaderno ¦ Notebook title ¦ Название тетради ¦ Judul buku tulis
+Firmar cuaderno ¦ Sign notebook ¦ Подписать тетрадь ¦ Tanda tangani buku tulis
+Si lo firmas, el cuaderno NO se podrá editar nunca más: solo se podrá ver. ¦ If you sign it, the notebook can NEVER be edited again: only viewed. ¦ После подписи тетрадь больше НЕЛЬЗЯ будет изменить: только смотреть. ¦ Jika ditandatangani, buku tulis TIDAK bisa diedit lagi: hanya bisa dilihat.
+Borrador: sostenlo y pásalo por la pizarra ¦ Eraser: hold it and rub it over the board ¦ Губка: держите и водите по доске ¦ Penghapus: tahan dan gosokkan di papan
+Tiza blanca ¦ White chalk ¦ Белый мел ¦ Kapur putih
+Tiza amarilla ¦ Yellow chalk ¦ Жёлтый мел ¦ Kapur kuning
+Tiza rosada ¦ Pink chalk ¦ Розовый мел ¦ Kapur merah muda
+Tiza celeste ¦ Light blue chalk ¦ Голубой мел ¦ Kapur biru muda
+Tiza verde ¦ Green chalk ¦ Зелёный мел ¦ Kapur hijau
+Tiza naranja ¦ Orange chalk ¦ Оранжевый мел ¦ Kapur oranye
+Punta fina ¦ Fine tip ¦ Тонкий ¦ Ujung halus
+Punta normal ¦ Normal tip ¦ Средний ¦ Ujung sedang
+Punta gruesa ¦ Thick tip ¦ Толстый ¦ Ujung tebal
+✓ Terminar ¦ ✓ Finish ¦ ✓ Завершить ¦ ✓ Selesai
+Dejarlo en la pizarra: todos lo verán ¦ Leave it on the board: everyone will see it ¦ Оставить на доске: увидят все ¦ Biarkan di papan: semua orang akan melihatnya
+Guardando… ¦ Saving… ¦ Сохранение… ¦ Menyimpan…
+No se pudo guardar. Prueba otra vez. ¦ Could not save. Try again. ¦ Не удалось сохранить. Попробуйте ещё раз. ¦ Gagal menyimpan. Coba lagi.
+¿Salir sin dejarlo en la pizarra? Se perderá lo que escribiste. ¦ Leave without putting it on the board? What you wrote will be lost. ¦ Выйти, не оставив на доске? Написанное пропадёт. ¦ Keluar tanpa membiarkannya di papan? Tulisanmu akan hilang.
+La pizarra está vacía: escribe algo con la tiza ¦ The board is empty: write something with the chalk ¦ Доска пуста: напишите что-нибудь мелом ¦ Papan kosong: tulis sesuatu dengan kapur
+La pizarra está vacía ¦ The board is empty ¦ Доска пуста ¦ Papan kosong
+Escribieron: ¦ Written by: ¦ Писали: ¦ Ditulis oleh:
+tú ¦ you ¦ вы ¦ kamu
+No ver lo que escribe {0} por 5 horas ¦ Don't see what {0} writes for 5 hours ¦ Не видеть написанное {0} 5 часов ¦ Jangan lihat tulisan {0} selama 5 jam
+Ocultar lo que escribió {0} ¦ Hide what {0} wrote ¦ Скрыть написанное {0} ¦ Sembunyikan tulisan {0}
+¿No ver lo que escribe y dibuja {0} por 5 horas? ¦ Hide what {0} writes and draws for 5 hours? ¦ Скрыть на 5 часов всё, что пишет и рисует {0}? ¦ Sembunyikan tulisan dan gambar {0} selama 5 jam?
+No verás lo que escribe por 5 horas ¦ You won't see what they write for 5 hours ¦ Вы не увидите написанное им(ей) 5 часов ¦ Kamu tidak akan melihat tulisannya selama 5 jam
+Lo que escribas se verá cuando pulses Terminar ¦ What you write shows when you press Finish ¦ Написанное появится, когда вы нажмёте «Завершить» ¦ Tulisanmu terlihat setelah kamu menekan Selesai
+Acércate para escribir en ella ¦ Get closer to write on it ¦ Подойдите ближе, чтобы писать ¦ Mendekatlah untuk menulis
+Gira tu celular para ver la pizarra más grande. Con dos dedos la acercas. ¦ Turn your phone to see the board bigger. Zoom with two fingers. ¦ Поверните телефон, чтобы доска была больше. Двумя пальцами — приблизить. ¦ Putar ponselmu agar papan lebih besar. Perbesar dengan dua jari.
+La pizarra todavía está cargando ¦ The board is still loading ¦ Доска ещё загружается ¦ Papan masih dimuat
+
+## Dibujos y mochila
+Pincel ¦ Brush ¦ Кисть ¦ Kuas
+Lápiz ¦ Pencil ¦ Карандаш ¦ Pensil
+Marcador ¦ Marker ¦ Маркер ¦ Spidol
+Aerógrafo ¦ Airbrush ¦ Аэрограф ¦ Airbrush
+Pluma ¦ Pen ¦ Перо ¦ Pena
+Destello ¦ Sparkle ¦ Блёстка ¦ Kilau
+Flor ¦ Flower ¦ Цветок ¦ Bunga
+Copo ¦ Snowflake ¦ Снежинка ¦ Kepingan salju
+Nube ¦ Cloud ¦ Облако ¦ Awan
+Luna ¦ Moon ¦ Луна ¦ Bulan
+Huella ¦ Paw print ¦ След ¦ Jejak kaki
+Círculo ¦ Circle ¦ Круг ¦ Lingkaran
+Cuadrado ¦ Square ¦ Квадрат ¦ Persegi
+Triángulo ¦ Triangle ¦ Треугольник ¦ Segitiga
+Mensaje ¦ Message ¦ Сообщение ¦ Pesan
+Esta capa está oculta: muéstrala con el ojo para dibujar en ella ¦ This layer is hidden: show it with the eye to draw on it ¦ Слой скрыт: включите его глазком, чтобы рисовать ¦ Lapisan ini tersembunyi: tampilkan dengan ikon mata untuk menggambar
+Esta capa no tiene nada para mover ¦ This layer has nothing to move ¦ На этом слое нечего двигать ¦ Tidak ada yang bisa dipindah di lapisan ini
+Código del color ¦ Color code ¦ Код цвета ¦ Kode warna
+Brillo ¦ Brightness ¦ Яркость ¦ Kecerahan
+Rueda ¦ Wheel ¦ Круг ¦ Roda
+Básico ¦ Basic ¦ Основные ¦ Dasar
+Pastel ¦ Pastel ¦ Пастель ¦ Pastel
+Tonos ¦ Shades ¦ Оттенки ¦ Rona
+Cambiar de pincel ¦ Change brush ¦ Сменить кисть ¦ Ganti kuas
+Menos ¦ Less ¦ Меньше ¦ Kurangi
+Más ¦ More ¦ Больше ¦ Tambah
+Tamaño del pincel ¦ Brush size ¦ Размер кисти ¦ Ukuran kuas
+Opacidad ¦ Opacity ¦ Непрозрачность ¦ Opasitas
+Estabilizador ¦ Stabilizer ¦ Стабилизатор ¦ Stabilisator
+Arrastra para cambiar el orden ¦ Drag to change the order ¦ Перетащите, чтобы изменить порядок ¦ Seret untuk mengubah urutan
+Ocultar la capa ¦ Hide the layer ¦ Скрыть слой ¦ Sembunyikan lapisan
+Mostrar la capa ¦ Show the layer ¦ Показать слой ¦ Tampilkan lapisan
+Eliminar la capa ¦ Delete the layer ¦ Удалить слой ¦ Hapus lapisan
+¿Eliminar «{0*}»? ¦ Delete "{0}"? ¦ Удалить «{0}»? ¦ Hapus "{0}"?
+Máximo {0} capas: une o elimina una ¦ {0} layers at most: merge or delete one ¦ Не больше {0} слоёв: объедините или удалите один ¦ Maksimal {0} lapisan: gabungkan atau hapus satu
+No hay otra capa debajo ¦ There's no layer below ¦ Ниже нет другого слоя ¦ Tidak ada lapisan di bawahnya
+Nueva capa ¦ New layer ¦ Новый слой ¦ Lapisan baru
+Duplicar la capa ¦ Duplicate the layer ¦ Копировать слой ¦ Duplikat lapisan
+Unir ¦ Merge ¦ Объединить ¦ Gabung
+Unir con la capa de abajo ¦ Merge with the layer below ¦ Объединить с нижним слоем ¦ Gabung dengan lapisan di bawah
+Tamaño ¦ Size ¦ Размер ¦ Ukuran
+Estilo ¦ Style ¦ Стиль ¦ Gaya
+Capas ¦ Layers ¦ Слои ¦ Lapisan
+Historial de colores ¦ Color history ¦ Недавние цвета ¦ Riwayat warna
+Colores, pinceles y capas ¦ Colors, brushes and layers ¦ Цвета, кисти и слои ¦ Warna, kuas, dan lapisan
+Panel ¦ Panel ¦ Панель ¦ Panel
+Borrador ¦ Eraser ¦ Ластик ¦ Penghapus
+Rellenar ¦ Fill ¦ Заливка ¦ Isi warna
+Líneas y formas ¦ Lines and shapes ¦ Линии и фигуры ¦ Garis dan bentuk
+Tomar un color ¦ Pick a color ¦ Пипетка ¦ Ambil warna
+Voltear la capa ¦ Flip the layer ¦ Отразить слой ¦ Balik lapisan
+Mover la capa ¦ Move the layer ¦ Двигать слой ¦ Pindahkan lapisan
+Sellos ¦ Stamps ¦ Штампы ¦ Stempel
+Mano: mover, girar y alejar la hoja ¦ Hand: move, turn and zoom the sheet ¦ Рука: двигать, вращать и масштабировать лист ¦ Tangan: geser, putar, dan zoom kertas
+Centrar la hoja (derecha y al 100%) ¦ Center the sheet (straight, at 100%) ¦ Выровнять лист (ровно, 100%) ¦ Tengahkan kertas (lurus, 100%)
+Girar a la izquierda ¦ Turn left ¦ Повернуть влево ¦ Putar ke kiri
+Girar a la derecha ¦ Turn right ¦ Повернуть вправо ¦ Putar ke kanan
+Alejar ¦ Zoom out ¦ Отдалить ¦ Perkecil
+Acercar ¦ Zoom in ¦ Приблизить ¦ Perbesar
+Arrastra: mover · Clic derecho o Shift: girar · Rueda: zoom ¦ Drag: move · Right-click or Shift: turn · Wheel: zoom ¦ Перетащить: двигать · Правый клик или Shift: вращать · Колесо: масштаб ¦ Seret: geser · Klik kanan atau Shift: putar · Roda: zoom
+Línea ¦ Line ¦ Линия ¦ Garis
+Rectángulo ¦ Rectangle ¦ Прямоугольник ¦ Persegi panjang
+Óvalo ¦ Oval ¦ Овал ¦ Oval
+Borrar todo el dibujo ¦ Erase the whole drawing ¦ Стереть весь рисунок ¦ Hapus seluruh gambar
+¿Borrar todo el dibujo? (puedes deshacerlo) ¦ Erase the whole drawing? (you can undo it) ¦ Стереть весь рисунок? (можно отменить) ¦ Hapus seluruh gambar? (bisa diurungkan)
+Baja la hoja para ver el juego ¦ Lower the sheet to see the game ¦ Опустить лист, чтобы видеть игру ¦ Turunkan kertas untuk melihat game
+Ocultar hoja ¦ Hide sheet ¦ Скрыть лист ¦ Sembunyikan kertas
+Guardar para seguir después ¦ Save to continue later ¦ Сохранить и продолжить позже ¦ Simpan untuk dilanjutkan nanti
+Guardar borrador ¦ Save draft ¦ Сохранить черновик ¦ Simpan draf
+Terminar el dibujo ¦ Finish the drawing ¦ Завершить рисунок ¦ Selesaikan gambar
+Terminar ¦ Finish ¦ Завершить ¦ Selesai
+Volver a 100% ¦ Back to 100% ¦ Вернуть 100% ¦ Kembali ke 100%
+Contraer las herramientas ¦ Collapse the tools ¦ Свернуть инструменты ¦ Lipat alat
+Mostrar las herramientas ¦ Show the tools ¦ Показать инструменты ¦ Tampilkan alat
+Seguir dibujando ¦ Keep drawing ¦ Рисовать дальше ¦ Lanjut menggambar
+Sube la hoja ¦ Raise the sheet ¦ Поднять лист ¦ Naikkan kertas
+No se pudo guardar el dibujo. Revisa tu conexión y prueba otra vez. ¦ Could not save the drawing. Check your connection and try again. ¦ Не удалось сохранить рисунок. Проверьте соединение и попробуйте ещё раз. ¦ Gagal menyimpan gambar. Periksa koneksimu dan coba lagi.
+No se pudo guardar el dibujo. ¦ Could not save the drawing. ¦ Не удалось сохранить рисунок. ¦ Gagal menyimpan gambar.
+Tu hoja está en blanco ¦ Your sheet is blank ¦ Лист пуст ¦ Kertasmu kosong
+Borrador guardado en tu mochila ¦ Draft saved in your backpack ¦ Черновик сохранён в рюкзаке ¦ Draf disimpan di ranselmu
+Mi dibujo ¦ My drawing ¦ Мой рисунок ¦ Gambarku
+Nombra tu dibujo ¦ Name your drawing ¦ Назовите рисунок ¦ Beri nama gambarmu
+Cuando lo termines ya no podrás editarlo. ¦ Once finished, you can't edit it anymore. ¦ После завершения изменить его будет нельзя. ¦ Setelah selesai, gambar tidak bisa diedit lagi.
+Siguiente ¦ Next ¦ Далее ¦ Lanjut
+Dibujo guardado en tu mochila ¦ Drawing saved in your backpack ¦ Рисунок сохранён в рюкзаке ¦ Gambar disimpan di ranselmu
+Sin título ¦ Untitled ¦ Без названия ¦ Tanpa judul
+¿Dónde lo dejas? ¦ Where do you want it? ¦ Куда его поместить? ¦ Mau ditaruh di mana?
+En el mundo, los demás podrán ver tu dibujo en un caballete. ¦ In the world, others can see your drawing on an easel. ¦ В мире другие увидят ваш рисунок на мольберте. ¦ Di dunia, orang lain bisa melihat gambarmu di kuda-kuda.
+Guardar en la mochila ¦ Keep in the backpack ¦ Убрать в рюкзак ¦ Simpan di ransel
+Colocar en el mundo ¦ Place in the world ¦ Поставить в мире ¦ Taruh di dunia
+¿Salir sin terminar? ¦ Leave without finishing? ¦ Выйти, не закончив? ¦ Keluar tanpa menyelesaikan?
+Si guardas un borrador puedes seguir después. ¦ If you save a draft you can continue later. ¦ Сохраните черновик, чтобы продолжить позже. ¦ Jika menyimpan draf, kamu bisa melanjutkannya nanti.
+Guardar borrador y salir ¦ Save draft and leave ¦ Сохранить черновик и выйти ¦ Simpan draf dan keluar
+Descartar el dibujo ¦ Discard the drawing ¦ Удалить рисунок ¦ Buang gambar
+Ahora no puedes pintar ¦ You can't draw now ¦ Сейчас нельзя рисовать ¦ Kamu tidak bisa menggambar sekarang
+Sobre el hielo no se puede pintar: párate en la nieve o en el camino ¦ You can't draw on the ice: stand on the snow or the path ¦ На льду рисовать нельзя: встаньте на снег или дорожку ¦ Tidak bisa menggambar di atas es: berdirilah di salju atau jalan
+No se pudo abrir el borrador. Prueba otra vez. ¦ Could not open the draft. Try again. ¦ Не удалось открыть черновик. Попробуйте ещё раз. ¦ Gagal membuka draf. Coba lagi.
+Dejaste un dibujo a medias. ¿Quieres recuperarlo? ¦ You left a drawing unfinished. Do you want it back? ¦ У вас остался незаконченный рисунок. Восстановить? ¦ Ada gambar yang belum selesai. Mau dipulihkan?
+Colocar ¦ Place ¦ Поставить ¦ Taruh
+Rotar horizontalmente ¦ Flip horizontally ¦ Отразить по горизонтали ¦ Balik mendatar
+⇄ Rotar ¦ ⇄ Flip ¦ ⇄ Отразить ¦ ⇄ Balik
+El dibujo sigue en tu mochila ¦ The drawing is still in your backpack ¦ Рисунок остался в рюкзаке ¦ Gambarnya masih di ranselmu
+Ya existe un dibujo tuyo en el mundo. ¿Quieres retirarlo y colocar uno nuevo? ¦ You already have a drawing in the world. Remove it and place a new one? ¦ В мире уже стоит ваш рисунок. Убрать его и поставить новый? ¦ Sudah ada gambarmu di dunia. Mau diambil dan diganti yang baru?
+Espera la respuesta o cancela el envío de tu dibujo ¦ Wait for the answer or cancel sending your drawing ¦ Дождитесь ответа или отмените отправку рисунка ¦ Tunggu jawaban atau batalkan pengiriman gambarmu
+Selecciona al jugador ¦ Select the player ¦ Выберите игрока ¦ Pilih pemain
+Toca a quien quieras regalarle «{0}» ¦ Tap whoever you want to give "{0}" to ¦ Нажмите на того, кому подарить «{0}» ¦ Ketuk orang yang ingin kamu beri "{0}"
+¿Quieres regalar tu dibujo «{0}» al jugador {1}? ¦ Do you want to give your drawing "{0}" to {1}? ¦ Подарить рисунок «{0}» игроку {1}? ¦ Mau memberikan gambarmu "{0}" kepada {1}?
+Esperando respuesta… ¦ Waiting for an answer… ¦ Ждём ответа… ¦ Menunggu jawaban…
+Cancelar envío ¦ Cancel sending ¦ Отменить отправку ¦ Batalkan pengiriman
+Muy lejos: acércalo a ti ¦ Too far: bring it closer to you ¦ Слишком далеко: поставьте ближе к себе ¦ Terlalu jauh: dekatkan ke kamu
+Ahí no se puede: busca un lugar libre en el suelo o la nieve ¦ Not there: find a free spot on the ground or snow ¦ Сюда нельзя: найдите свободное место на земле или снегу ¦ Tidak bisa di situ: cari tempat kosong di tanah atau salju
+Toca o arrastra para moverlo ¦ Tap or drag to move it ¦ Нажмите или перетащите, чтобы передвинуть ¦ Ketuk atau seret untuk memindahkannya
+de {0} y de quien lo colocó aquí ¦ by {0} and by whoever placed it here ¦ {0} и того, кто его здесь поставил ¦ dari {0} dan dari yang menaruhnya di sini
+de esta persona ¦ by this person ¦ этого игрока ¦ dari orang ini
+¿Bloquear los dibujos {0*} por 5 horas? ¦ Block the drawings {0} for 5 hours? ¦ Скрыть на 5 часов рисунки {0}? ¦ Blokir gambar {0} selama 5 jam?
+No verás sus dibujos por 5 horas ¦ You won't see their drawings for 5 hours ¦ Вы не увидите рисунки этого игрока 5 часов ¦ Kamu tidak akan melihat gambarnya selama 5 jam
+Ese dibujo ya no está en el mapa ¦ That drawing is no longer on the map ¦ Этого рисунка больше нет на карте ¦ Gambar itu sudah tidak ada di peta
+Recoger ¦ Pick up ¦ Забрать ¦ Ambil
+Ver ¦ View ¦ Смотреть ¦ Lihat
+Tu dibujo «{0}» fue recogido y guardado en tu mochila. ¦ Your drawing "{0}" was picked up and put in your backpack. ¦ Ваш рисунок «{0}» убран и лежит в рюкзаке. ¦ Gambarmu "{0}" diambil dan disimpan di ranselmu.
+No se pudo colocar ¦ Could not place it ¦ Не удалось поставить ¦ Gagal menaruhnya
+Recoge o guarda tu dibujo: si no lo haces, en 1 minuto se guarda solo en tu mochila. ¦ Pick up or store your drawing: if you don't, in 1 minute it goes back to your backpack by itself. ¦ Заберите рисунок: иначе через 1 минуту он сам вернётся в рюкзак. ¦ Ambil atau simpan gambarmu: jika tidak, dalam 1 menit akan tersimpan sendiri di ranselmu.
+Dibujo de {0} ¦ Drawing by {0} ¦ Рисунок: {0} ¦ Gambar karya {0}
+No se pudo cargar el dibujo ¦ Could not load the drawing ¦ Не удалось загрузить рисунок ¦ Gagal memuat gambar
+de {0} ¦ by {0} ¦ автор: {0} ¦ oleh {0}
+No ver los dibujos de esta persona por 5 horas ¦ Don't see this person's drawings for 5 hours ¦ Не видеть рисунки этого игрока 5 часов ¦ Jangan lihat gambar orang ini selama 5 jam
+Bloquear sus dibujos ¦ Block their drawings ¦ Скрыть его рисунки ¦ Blokir gambarnya
+Bloquear ¦ Block ¦ Заблокировать ¦ Blokir
+Mochila (I) ¦ Backpack (I) ¦ Рюкзак (I) ¦ Ransel (I)
+Mochila ¦ Backpack ¦ Рюкзак ¦ Ransel
+No hay espacio en el inventario: quita algo primero ¦ No room in the inventory: remove something first ¦ В рюкзаке нет места: сначала уберите что-нибудь ¦ Inventaris penuh: keluarkan sesuatu dulu
+Pintar ¦ Draw ¦ Рисовать ¦ Menggambar
+¿Quieres pintar? ¦ Want to draw? ¦ Хотите порисовать? ¦ Mau menggambar?
+Dibuja en una hoja ¦ Draw on a sheet ¦ Рисуйте на листе ¦ Gambar di selembar kertas
+Inventario ¦ Inventory ¦ Инвентарь ¦ Inventaris
+Dibujo: {0} ¦ Drawing: {0} ¦ Рисунок: {0} ¦ Gambar: {0}
+Borrador: {0} ¦ Draft: {0} ¦ Черновик: {0} ¦ Draf: {0}
+Abriendo tu mochila… ¦ Opening your backpack… ¦ Открываем рюкзак… ¦ Membuka ranselmu…
+Juegas como invitado: tu mochila se guarda solo unos días en este navegador. Inicia sesión para no perderla. ¦ You're a guest: your backpack is kept only a few days in this browser. Sign in so you don't lose it. ¦ Вы гость: рюкзак хранится в этом браузере лишь несколько дней. Войдите, чтобы не потерять его. ¦ Kamu main sebagai tamu: ranselmu hanya disimpan beberapa hari di browser ini. Masuk agar tidak hilang.
+Presiona un objeto para ver sus opciones. Arrástralo para cambiarlo de lugar. ¦ Press an item to see its options. Drag it to move it. ¦ Нажмите на предмет, чтобы увидеть действия. Перетащите, чтобы переложить. ¦ Tekan benda untuk melihat opsinya. Seret untuk memindahkannya.
+En el mapa ¦ On the map ¦ На карте ¦ Di peta
+Eliminar ¦ Delete ¦ Удалить ¦ Hapus
+¿Eliminar {0*}? No se puede recuperar. ¦ Delete {0}? It can't be recovered. ¦ Удалить: {0}? Вернуть будет нельзя. ¦ Hapus {0}? Tidak bisa dikembalikan.
+{0*} con todo lo escrito ¦ {0} with everything written in it ¦ {0} со всем написанным ¦ {0} beserta semua tulisannya
+Continuar borrador ¦ Continue draft ¦ Продолжить черновик ¦ Lanjutkan draf
+este borrador ¦ this draft ¦ этот черновик ¦ draf ini
+Está puesto en el mapa: tócalo ahí para recogerlo. ¦ It's on the map: tap it there to pick it up. ¦ Он на карте: нажмите на него там, чтобы забрать. ¦ Sedang dipajang di peta: ketuk di sana untuk mengambilnya.
+Regalar a alguien ¦ Give to someone ¦ Подарить кому-то ¦ Berikan ke seseorang
+el dibujo «{0}» ¦ the drawing "{0}" ¦ рисунок «{0}» ¦ gambar "{0}"
+Me gusta ¦ Like ¦ Нравится ¦ Suka
+No me gusta ¦ Dislike ¦ Не нравится ¦ Tidak suka
+Me encanta ¦ Love ¦ Обожаю ¦ Cinta
+Like ¦ Like ¦ Нравится ¦ Suka
+Dislike ¦ Dislike ¦ Не нравится ¦ Tidak suka
+
+## Amigos y otros jugadores
+Mapa principal ¦ Main map ¦ Главная карта ¦ Peta utama
+Cafetería ¦ Café ¦ Кафе ¦ Kafe
+Restaurante ¦ Restaurant ¦ Ресторан ¦ Restoran
+Montaña ¦ Mountain ¦ Гора ¦ Gunung
+Escuela ¦ School ¦ Школа ¦ Sekolah
+hace un momento ¦ a moment ago ¦ только что ¦ baru saja
+hace 1 minuto ¦ 1 minute ago ¦ 1 мин. назад ¦ 1 menit lalu
+hace {0} minutos ¦ {0} minutes ago ¦ {0} мин. назад ¦ {0} menit lalu
+hace 1 hora ¦ 1 hour ago ¦ 1 ч. назад ¦ 1 jam lalu
+hace {0} horas ¦ {0} hours ago ¦ {0} ч. назад ¦ {0} jam lalu
+hace 1 día ¦ 1 day ago ¦ 1 дн. назад ¦ 1 hari lalu
+hace {0} días ¦ {0} days ago ¦ {0} дн. назад ¦ {0} hari lalu
+Desde {0*} ¦ Last seen {0} ¦ Был(а): {0} ¦ Terakhir {0}
+¿Quitar a {0} de tus amigos? ¦ Remove {0} from your friends? ¦ Удалить {0} из друзей? ¦ Hapus {0} dari temanmu?
+15 minutos ¦ 15 minutes ¦ 15 минут ¦ 15 menit
+24 horas ¦ 24 hours ¦ 24 часа ¦ 24 jam
+¿Ocultar a {0} por {1*}? Durante ese tiempo no se verán ni podrán hablarse. ¦ Hide {0} for {1}? During that time you won't see or talk to each other. ¦ Скрыть {0} на {1}? В это время вы не увидите друг друга и не сможете общаться. ¦ Sembunyikan {0} selama {1}? Selama itu kalian tidak saling melihat atau bicara.
+{0} quedó oculto por {1*}. ¦ {0} is hidden for {1}. ¦ {0}: скрыт(а) на {1}. ¦ {0} disembunyikan selama {1}.
+¿Bloquear a {0}? No se verán ni podrán hablarse, y dejarán de ser amigos. ¦ Block {0}? You won't see or talk to each other, and you'll stop being friends. ¦ Заблокировать {0}? Вы не увидите друг друга, не сможете общаться и перестанете быть друзьями. ¦ Blokir {0}? Kalian tidak akan saling melihat atau bicara, dan tidak lagi berteman.
+¿Bloquear a {0}? No se verán ni podrán hablarse. ¦ Block {0}? You won't see or talk to each other. ¦ Заблокировать {0}? Вы не увидите друг друга и не сможете общаться. ¦ Blokir {0}? Kalian tidak akan saling melihat atau bicara.
+Bloqueaste a {0}. ¦ You blocked {0}. ¦ Вы заблокировали {0}. ¦ Kamu memblokir {0}.
+Opciones ¦ Options ¦ Действия ¦ Opsi
+AMIGO ¦ FRIEND ¦ ДРУГ ¦ TEMAN
+Desconectado ¦ Disconnected ¦ Не в сети ¦ Terputus
+Está desconectado ¦ They're offline ¦ Сейчас не в сети ¦ Sedang offline
+Agregar a amigos ¦ Add friend ¦ Добавить в друзья ¦ Tambah teman
+Inicia sesión para tener amigos ¦ Sign in to have friends ¦ Войдите, чтобы заводить друзей ¦ Masuk untuk punya teman
+Juega como invitado: no puede tener amigos ¦ They're playing as a guest: they can't have friends ¦ Это гость: он не может иметь друзей ¦ Dia main sebagai tamu: tidak bisa punya teman
+Quitar de amigos ¦ Remove friend ¦ Удалить из друзей ¦ Hapus teman
+Solicitud enviada ¦ Request sent ¦ Заявка отправлена ¦ Permintaan terkirim
+Dar objeto ¦ Give item ¦ Дать предмет ¦ Beri benda
+Está en otro lugar ¦ They're somewhere else ¦ Сейчас в другом месте ¦ Sedang di tempat lain
+Ya ofreciste algo: espera la respuesta ¦ You already offered something: wait for the answer ¦ Вы уже что-то предложили: дождитесь ответа ¦ Kamu sudah menawarkan sesuatu: tunggu jawabannya
+Necesitas tener algo en la mano (recoge comida del mapa) ¦ You need something in your hand (pick up food from the map) ¦ Нужно держать что-то в руке (возьмите еду на карте) ¦ Kamu harus memegang sesuatu (ambil makanan di peta)
+Dar {0*} ¦ Give {0} ¦ Дать: {0} ¦ Beri {0}
+Acércate más para dárselo ¦ Get closer to give it ¦ Подойдите ближе, чтобы отдать ¦ Mendekatlah untuk memberikannya
+No tiene un instrumento en la mano ¦ They aren't holding an instrument ¦ У игрока нет инструмента в руках ¦ Dia tidak memegang alat musik
+Enviar susurro ¦ Whisper ¦ Шепнуть ¦ Bisikkan
+Ocultar por 15 minutos ¦ Hide for 15 minutes ¦ Скрыть на 15 минут ¦ Sembunyikan 15 menit
+Ocultar por 24 horas ¦ Hide for 24 hours ¦ Скрыть на 24 часа ¦ Sembunyikan 24 jam
+Bloquear… ¦ Block… ¦ Заблокировать… ¦ Blokir…
+Buscar amigos ¦ Search friends ¦ Поиск друзей ¦ Cari teman
+Inicia sesión para agregar amigos y verlos aquí. ¦ Sign in to add friends and see them here. ¦ Войдите, чтобы добавлять друзей и видеть их здесь. ¦ Masuk untuk menambah teman dan melihat mereka di sini.
+Fijados ¦ Pinned ¦ Закреплённые ¦ Disematkan
+General ¦ General ¦ Остальные ¦ Umum
+Aún no tienes amigos. Haz clic en alguien y elige «Agregar a amigos». ¦ You have no friends yet. Click someone and choose "Add friend". ¦ Друзей пока нет. Кликните по игроку и выберите «Добавить в друзья». ¦ Kamu belum punya teman. Klik seseorang dan pilih "Tambah teman".
+Ningún amigo con ese nombre. ¦ No friend with that name. ¦ Нет друга с таким именем. ¦ Tidak ada teman dengan nama itu.
+Editar nota ¦ Edit note ¦ Изменить заметку ¦ Edit catatan
+Escribe una nota (solo tú la ves) ¦ Write a note (only you see it) ¦ Напишите заметку (её видите только вы) ¦ Tulis catatan (hanya kamu yang melihat)
+Guardar nota ¦ Save note ¦ Сохранить заметку ¦ Simpan catatan
+Amigo ¦ Friend ¦ Друг ¦ Teman
+Ver perfil ¦ View profile ¦ Профиль ¦ Lihat profil
+Quitar de fijados ¦ Unpin ¦ Открепить ¦ Lepas sematan
+Fijar en la lista ¦ Pin to the list ¦ Закрепить ¦ Sematkan di daftar
+te quiere dar {0*} ¦ wants to give you {0} ¦ хочет дать вам: {0} ¦ ingin memberimu {0}
+{0} te quiere dar {1*}. ¦ {0} wants to give you {1}. ¦ {0} хочет дать вам: {1}. ¦ {0} ingin memberimu {1}.
+{0} quiso darte {1*}. ¦ {0} tried to give you {1}. ¦ {0} хотел(а) дать вам: {1}. ¦ {0} tadi ingin memberimu {1}.
+Aceptar ¦ Accept ¦ Принять ¦ Terima
+Rechazar ¦ Decline ¦ Отклонить ¦ Tolak
+te quiere regalar el dibujo «{0}» ¦ wants to give you the drawing "{0}" ¦ хочет подарить вам рисунок «{0}» ¦ ingin memberimu gambar "{0}"
+{0} te quiere regalar el dibujo «{1}». ¦ {0} wants to give you the drawing "{1}". ¦ {0} хочет подарить вам рисунок «{1}». ¦ {0} ingin memberimu gambar "{1}".
+Ver el dibujo ¦ View the drawing ¦ Посмотреть рисунок ¦ Lihat gambar
+Verlo en grande ¦ View it larger ¦ Посмотреть крупно ¦ Lihat lebih besar
+quiere ser tu amigo ¦ wants to be your friend ¦ хочет дружить с вами ¦ ingin berteman denganmu
+{0} quiere ser tu amigo. ¦ {0} wants to be your friend. ¦ {0} хочет дружить с вами. ¦ {0} ingin berteman denganmu.
+No tienes notificaciones. ¦ You have no notifications. ¦ Уведомлений нет. ¦ Tidak ada notifikasi.
+{0} rechazó tu objeto. ¦ {0} declined your item. ¦ {0} не принял(а) предмет. ¦ {0} menolak bendamu.
+{0} aceptó tu objeto. ¦ {0} accepted your item. ¦ {0} принял(а) предмет. ¦ {0} menerima bendamu.
+{0} no respondió a tu objeto. ¦ {0} didn't answer your offer. ¦ {0} не ответил(а) на предложение. ¦ {0} tidak menjawab tawaranmu.
+Tu mochila está llena: guarda o suelta tu cuaderno antes de aceptar. ¦ Your backpack is full: store or drop your notebook before accepting. ¦ Рюкзак полон: уберите или бросьте тетрадь, прежде чем принимать. ¦ Ranselmu penuh: simpan atau lepaskan buku tulismu sebelum menerima.
+Esa persona ya no está conectada. ¦ That person is no longer online. ¦ Этот игрок уже не в сети. ¦ Orang itu sudah tidak online.
+Inicia sesión para tener amigos. ¦ Sign in to have friends. ¦ Войдите, чтобы заводить друзей. ¦ Masuk untuk punya teman.
+Esa persona juega como invitado: no puede tener amigos. ¦ That person is playing as a guest: they can't have friends. ¦ Этот игрок — гость: он не может иметь друзей. ¦ Orang itu main sebagai tamu: tidak bisa punya teman.
+Solicitud de amistad enviada a {0}. ¦ Friend request sent to {0}. ¦ Заявка в друзья отправлена: {0}. ¦ Permintaan teman dikirim ke {0}.
+No puedes agregar a esa persona. ¦ You can't add that person. ¦ Этого игрока нельзя добавить. ¦ Kamu tidak bisa menambahkan orang itu.
+La lista de amigos está llena. ¦ The friends list is full. ¦ Список друзей заполнен. ¦ Daftar teman penuh.
+Ahora son amigos. ¦ You're friends now. ¦ Теперь вы друзья. ¦ Sekarang kalian berteman.
+regalo para ti ¦ a gift for you ¦ подарок для вас ¦ hadiah untukmu
+
+## Carrera de trineos y montaña
+Toca ◀ ▶ (o cada lado de la pantalla) para cambiar de carril ¦ Tap ◀ ▶ (or each side of the screen) to change lanes ¦ Нажимайте ◀ ▶ (или края экрана), чтобы сменить полосу ¦ Ketuk ◀ ▶ (atau sisi layar) untuk pindah jalur
+Usa ← → (o A y D) para cambiar de carril ¦ Use ← → (or A and D) to change lanes ¦ Клавиши ← → (или A и D) меняют полосу ¦ Pakai ← → (atau A dan D) untuk pindah jalur
+Carril de abajo ¦ Lower lane ¦ Нижняя полоса ¦ Jalur bawah
+Carril de arriba ¦ Upper lane ¦ Верхняя полоса ¦ Jalur atas
+Salir de la carrera ¦ Leave the race ¦ Выйти из гонки ¦ Keluar dari balapan
+¿Salir de la carrera? ¦ Leave the race? ¦ Выйти из гонки? ¦ Keluar dari balapan?
+¡Llegaste a la meta! ¦ You reached the finish! ¦ Вы добрались до финиша! ¦ Kamu sampai di garis akhir!
+¡Ganaste la carrera! ¦ You won the race! ¦ Вы выиграли гонку! ¦ Kamu menang balapan!
+Llegaste en {0}.º lugar ¦ You finished in place {0} ¦ Ваше место: {0} ¦ Kamu finis di posisi {0}
+bajando… ¦ sledding… ¦ спускается… ¦ meluncur…
+Ver a los demás ¦ Watch the others ¦ Смотреть на других ¦ Lihat yang lain
+Volver a la cima ¦ Back to the top ¦ Вернуться на вершину ¦ Kembali ke puncak
+¡Ya! ¦ Go! ¦ Вперёд! ¦ Mulai!
+Mirando a {0} ¦ Watching {0} ¦ Смотрим: {0} ¦ Menonton {0}
+Carrera de trineos ¦ Sled race ¦ Гонка на санях ¦ Balap kereta luncur
+¿Quieres bajar tú solo contra el reloj? ¦ Want to go down alone against the clock? ¦ Спуститься в одиночку на время? ¦ Mau meluncur sendiri melawan waktu?
+¿Quieres unirte a la carrera de {0}? Hay {1} esperando. ¦ Join the {0}-player race? {1} waiting. ¦ Присоединиться к гонке на {0}? Ждут: {1}. ¦ Ikut balapan {0} pemain? {1} menunggu.
+¿Quieres unirte a la carrera de {0}? Aún no hay nadie. ¦ Join the {0}-player race? Nobody's here yet. ¦ Присоединиться к гонке на {0}? Пока никого нет. ¦ Ikut balapan {0} pemain? Belum ada siapa-siapa.
+Empezar ¦ Start ¦ Начать ¦ Mulai
+Unirme ¦ Join ¦ Присоединиться ¦ Ikut
+Carrera de {0} ¦ {0}-player race ¦ Гонка на {0} ¦ Balapan {0} pemain
+Esperando jugadores… {0}/{1} ¦ Waiting for players… {0}/{1} ¦ Ждём игроков… {0}/{1} ¦ Menunggu pemain… {0}/{1}
+Lugar libre ¦ Free spot ¦ Свободное место ¦ Tempat kosong
+Bajarme del trineo ¦ Get off the sled ¦ Слезть с саней ¦ Turun dari kereta luncur
+Falta {0} ¦ {0} is missing ¦ Не хватает {0} ¦ {0} tidak ada
+
+## Otros
+Borrador sin título ¦ Untitled draft ¦ Черновик без названия ¦ Draf tanpa judul
+Los sonidos del juego: bolas de nieve, cocina, escuela… ¦ The game's sounds: snowballs, kitchen, school… ¦ Звуки игры: снежки, кухня, школа… ¦ Suara game: bola salju, dapur, sekolah…
+{0} te regaló el dibujo «{1}». Está en tu mochila. ¦ {0} gave you the drawing "{1}". It's in your backpack. ¦ {0} дарит вам рисунок «{1}». Он в вашем рюкзаке. ¦ {0} memberimu gambar "{1}". Ada di ranselmu.
+El jugador ¦ The player ¦ Игрок ¦ Pemain
+{0*} (acción; clic derecho para quitar) ¦ {0} (action; right-click to remove) ¦ {0} (действие; правый клик — убрать) ¦ {0} (aksi; klik kanan untuk menghapus)

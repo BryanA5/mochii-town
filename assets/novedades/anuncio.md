@@ -53,6 +53,11 @@
     Tamaño recomendado: 1200×700 o parecido (se ajusta al ancho del panel).
     Que pesen poco (una imagen < 1 MB, un video < 5 MB): se descargan al entrar.
 
+  EN OTROS IDIOMAS
+    El mismo anuncio en inglés, ruso e indonesio está en la carpeta "idiomas":
+    anuncio.en.md, anuncio.ru.md y anuncio.id.md. Se escriben igual que este.
+    La línea "version:" tiene que ser la misma; si no, en ese idioma se ve este.
+
   COMENTARIOS
     Todo lo que esté entre  <!- -  y  - ->  (sin los espacios) no se muestra,
     como este bloque. Sirve para dejarte notas o esconder algo sin borrarlo.
@@ -89,5 +94,24 @@ Toma un balón de la cesta, apunta al aro y lanza. Si apuntas a un compañero, s
 ---
 
 🎨 Y en el **salón de arte** te esperan los caballetes para pintar.
+
+---
+
+## ✨ También es nuevo
+
+- 💇 **Cabellos por secciones:** en el editor ahora armas tu propio peinado combinando **base**, **flequillo**, **mechones**, **cabello de atrás** y **coletas**
+- 🎨 Cada parte del cabello puede tener su color, o marca **Mismo color en todo el cabello**. Algunos peinados traen además su **Diseño original**
+- 🌎 **El juego en más idiomas:** español, inglés, ruso e indonesio. Elígelo con **Selecciona tu idioma**, debajo del botón Jugar
+- 🎵 La escuela tiene su **propia música**
+- 🏀 Los balones olvidados en el suelo desaparecen después de **1 minuto** (el del centro de la cancha se queda)
+
+## 🔧 Errores corregidos
+
+- Si se te iba la conexión y volvías a entrar, tu personaje anterior se quedaba en el mapa como un **clon**. Ya no pasa
+- Ya no se puede tener el mismo personaje en dos pestañas a la vez: se queda en la última que abriste
+- Los jugadores que perdían la conexión se quedaban **congelados** en el mapa. Ahora desaparecen en unos segundos
+- En la lista de amigos, el nombre de la escuela salía mal escrito
+
+---
 
 ¿Ideas o problemas? Cuéntanos en [nuestro Discord](https://discord.gg/Q9uQ4dF4Vx).

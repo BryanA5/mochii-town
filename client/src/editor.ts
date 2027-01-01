@@ -1,3 +1,4 @@
+import { tr } from './idioma.ts';
 import { h, modal, toast } from './dom.ts';
 import { floatingFigure, previewBox } from './preview.ts';
 import { charBar } from './charbar.ts';
@@ -241,9 +242,9 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     onPick: (x) => switchTo(x, false),
     onDelete: async () => {
       if (isNew) {
-        if (!confirm('¿Descartar este personaje nuevo?')) return;
+        if (!confirm(tr('¿Descartar este personaje nuevo?'))) return;
       } else {
-        if (!confirm(`¿Borrar a ${c.name}?`)) return;
+        if (!confirm(tr(`¿Borrar a ${c.name}?`))) return;
         try { await deleteCharacter(c.id); } catch (e: any) { return toast('Error al borrar: ' + (e?.message ?? e)); }
         hooks.onDeleted(c.id);
         toast('Personaje borrado');
@@ -280,7 +281,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       h('button.btn', { onclick: () => { if (!dirty()) return; undo.push(c.appearance); redo.length = 0; c = structuredClone(saved); matchHair = sameHair(c.appearance); bar.setName(c.name); renderPanel(); renderToolbar(); } }, 'Revertir'),
       h('button.btn.white', { onclick: doSave }, 'Guardar'),
     ),
-    hooks.inGame ? null : h('button.play', { onclick: async () => { if (await doSave()) hooks.onPlay(); } }, h('b', {}, 'Guardar y Jugar'), ' en Servidor Latino'),
+    hooks.inGame ? null : h('button.play', { onclick: async () => { if (await doSave()) hooks.onPlay(); } }, h('b', {}, 'Guardar y Jugar')),
   );
 
   // ---------------- right column helpers

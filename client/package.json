@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build && node ../tools/comprimir.mjs",
+    "dev": "node ../tools/idiomas.mjs --solo && vite",
+    "build": "node ../tools/idiomas.mjs --solo && tsc --noEmit && vite build && node ../tools/comprimir.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

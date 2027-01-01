@@ -12,6 +12,7 @@
 import type { Anim, PoseName } from '../../shared/src/character.ts';
 import { NOTE_DIST, NOTE_NAMES } from '../../shared/src/protocol.ts';
 import { h } from './dom.ts';
+import { tr } from './idioma.ts';
 import { instrumentVolume } from './volume.ts';
 
 export type Instrument = 'guitarra' | 'trompeta' | 'violin' | 'flauta' | 'piano';
@@ -349,7 +350,7 @@ export function notePanel(onDown: (n: string) => void, onUp: (n: string) => void
     isOpen: () => !el.classList.contains('hidden') && !folded,
     /** Called every frame: shows or hides it, and follows what changes around it (the chat, the window). */
     /** Which instrument (the "Guardar" button's name). */
-    held(inst: string) { const t = `Guardar ${INST_NAME[inst] ?? 'instrumento'}`; if (store.textContent !== t) store.textContent = t; },
+    held(inst: string) { const t = tr(`Guardar ${INST_NAME[inst] ?? 'instrumento'}`); if (store.textContent !== t) store.textContent = t; },
     show(on: boolean, now: number) {
       if (on && (el.classList.contains('hidden') || now - placedAt > 250)) { placedAt = now; el.classList.remove('hidden'); place(); }
       else if (!on) el.classList.add('hidden');

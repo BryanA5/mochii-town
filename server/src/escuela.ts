@@ -34,14 +34,14 @@ interface Host<C extends Who> {
 interface Author { n: string; key: string; uid?: string; k: string }
 interface Kept extends Stroke { a: Author }
 interface Board { ver: number; trazos: Kept[] }
-interface Court { loose: Map<string, Loose & { timer: ReturnType<typeof setTimeout> }>; flying: number; r: number; a: number; emptySince: number; over: boolean }
+interface Court { loose: Map<string, Loose & { timer: ReturnType<typeof setTimeout>; main?: true }>; flying: number; r: number; a: number; emptySince: number; over: boolean }
 
 /** Room for a position that is one update behind. */
 const SLACK = 30;
 /** Numbers of points kept in a board: past it, what was rubbed out goes first, then the oldest. */
 const BOARD_ROOM = 160_000;
-/** A ball left on the floor (not the first one of the court) goes away after this. */
-const BALL_MS = 90_000, BALLS_MAX = 8, BALL_BACK = 2500;
+/** A ball nobody uses goes away after this on the floor; not the one waiting in the middle of the court (main). */
+const BALL_MS = 60_000, BALLS_MAX = 8, BALL_BACK = 2500;
 const MAX_BODY = 600_000;
 
 export class School<C extends Who & object> {
@@ -121,7 +121,7 @@ export class School<C extends Who & object> {
   private tellLoose(mapa: string) { this.host.broadcast({ t: 'balones', list: this.looseOf(mapa) }, undefined, mapa); }
   private land(mapa: string, x: number, y: number) {
     const q = this.court(mapa), at = worldOf(mapa).freeSpotNear(Math.round(x), Math.round(y)), id = randomUUID().slice(0, 8);
-    if (q.loose.size >= BALLS_MAX) { const old = q.loose.values().next().value!; clearTimeout(old.timer); q.loose.delete(old.id); }
+    if (q.loose.size >= BALLS_MAX) { const old = [...q.loose.values()].find((b) => !b.main)!; clearTimeout(old.timer); q.loose.delete(old.id); }
     q.loose.set(id, { id, x: at.x, y: at.y, timer: setTimeout(() => { q.loose.delete(id); this.tellLoose(mapa); }, BALL_MS) });
     this.tellLoose(mapa);
   }
@@ -137,7 +137,7 @@ export class School<C extends Who & object> {
       q.emptySince = 0;
       const id = randomUUID().slice(0, 8);
       // this one waits there for as long as it takes
-      q.loose.set(id, { id, x: spot[0], y: spot[1], timer: setTimeout(() => {}, 0) });
+      q.loose.set(id, { id, x: spot[0], y: spot[1], main: true, timer: setTimeout(() => {}, 0) });
       this.tellLoose(mapa);
     }
   }

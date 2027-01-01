@@ -5,6 +5,7 @@
  */
 import './trineos.css';
 import { ask, h } from './dom.ts';
+import { tr } from './idioma.ts';
 import { drawCharacter, getFrame } from './sprites.ts';
 import { gameVolume } from './volume.ts';
 import { PIECES } from './trineos.gen.ts';
@@ -496,12 +497,12 @@ export class SledRace {
 
     // 3, 2, 1, ¡Ya!
     if (secs < 0.9 && -secs * 1000 < this.o.ms - 300) {
-      const f = secs < 0 ? 1 - (-secs % 1) : secs, n = secs < 0 ? String(Math.min(3, Math.ceil(-secs))) : '¡Ya!';
+      const f = secs < 0 ? 1 - (-secs % 1) : secs, n = secs < 0 ? String(Math.min(3, Math.ceil(-secs))) : tr('¡Ya!');
       ctx.globalAlpha = secs < 0 ? 1 : Math.max(0, 1 - secs / 0.9);
       text(n, W / 2, H * 0.44, Math.min(W, H) * (0.3 - 0.07 * Math.min(1, f * 3)), secs < 0 ? '#fff' : '#ffd75a');
       ctx.globalAlpha = 1;
     }
-    if (m.pos !== null && this.folded) text(`Mirando a ${this.watch.p.name}`, W / 2, H - 28 * dpr, 15 * dpr);
+    if (m.pos !== null && this.folded) text(tr(`Mirando a ${this.watch.p.name}`), W / 2, H - 28 * dpr, 15 * dpr);
   }
 }
 

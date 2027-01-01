@@ -3,6 +3,7 @@
  * is announced (a point, a steal). The server decides what happens (server/src/escuela.ts).
  */
 import { h } from './dom.ts';
+import { tr } from './idioma.ts';
 import { playSchool } from './escuela-sonidos.ts';
 import { ballImage } from './escuela-mano.ts';
 import { volumeAt } from './winter.ts';
@@ -52,7 +53,7 @@ export class Court {
     this.bannerTimer = setTimeout(() => this.banner.classList.remove('on'), m.gana ? 5200 : 2200);
     playSchool(m.gana ? 'cancha-gana' : 'cancha-punto', 0.8);
   }
-  pop(id: string, text: string) { this.pops = this.pops.filter((p) => p.id !== id); this.pops.push({ id, text, t0: performance.now() }); }
+  pop(id: string, text: string) { this.pops = this.pops.filter((p) => p.id !== id); this.pops.push({ id, text: tr(text), t0: performance.now() }); }
 
   /** The ball leaves the hand at (x0, y0); g0: the ground under it. */
   launch(w: World, m: Extract<SchoolServerMsg, { t: 'tiro' }>, x0: number, y0: number, g0: number, now: number, dist: number) {

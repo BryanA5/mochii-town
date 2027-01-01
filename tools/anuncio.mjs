@@ -15,10 +15,6 @@ const MEDIA = /\.(png|gif|jpe?g|webp|mp4|webm)$/i;
 const fail = (msg) => { console.log(`\n✗ ${msg}`); process.exit(1); };
 if (!fs.existsSync(SRC)) fail('No existe assets/novedades/anuncio.md');
 
-// quita los comentarios <!-- ... --> (pueden ocupar varias líneas)
-const text = fs.readFileSync(SRC, 'utf8').replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '');
-const lines = text.split(/\r?\n/);
-
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** **negrita**, *cursiva*, ~~tachado~~, [texto](enlace) y {color}texto{/} */
 const COLORS = { verde: '#69db7c', rojo: '#ff8787', azul: '#74c0fc', amarillo: '#ffd43b', morado: '#b197fc', rosado: '#f783ac', naranja: '#ffa94d', gris: '#adb5bd' };
@@ -37,6 +33,9 @@ function youtube(u) {
   return m ? `https://www.youtube.com/embed/${m[1]}` : null;
 }
 
+function leer(file) {
+// quita los comentarios <!-- ... --> (pueden ocupar varias líneas)
+const lines = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/);
 let version = '', titulo = '';
 const bloques = [];
 let para = null, list = null;
@@ -79,7 +78,18 @@ for (const raw of lines.flatMap(split)) {
   if (para) para.html += '<br>' + inline(line);
   else { para = { t: 'p', html: inline(line) }; bloques.push(para); }
 }
+return { version, titulo, bloques };
+}
 
+let { version, titulo, bloques } = leer(SRC);
+// el anuncio en otros idiomas: idiomas/anuncio.en.md, .ru.md, .id.md. Si uno es de otra versión, en ese idioma se ve en español
+const idiomas = {}, viejos = [];
+for (const l of ['en', 'ru', 'id']) {
+  const f = path.join(DIR, 'idiomas', `anuncio.${l}.md`);
+  if (!fs.existsSync(f)) continue;
+  const t = leer(f);
+  if (t.version === version && t.titulo && t.bloques.length) idiomas[l] = { titulo: t.titulo, bloques: t.bloques }; else viejos.push(l);
+}
 if (problems.length) fail('Hay que arreglar el anuncio (no se cambió nada):\n  - ' + problems.join('\n  - '));
 if (!version) fail('Falta la línea "version: ..." al principio del anuncio.');
 if (!bloques.length) fail('El anuncio está vacío.');
@@ -88,7 +98,7 @@ if (!titulo) titulo = `¡Bienvenido a la v${version}!`;
 // el mismo anuncio que ya está publicado conserva su id: nadie lo vuelve a ver
 let prev = null;
 try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8').match(/= (\{[\s\S]*\});/)[1]); } catch { /* primera vez */ }
-const same = prev && prev.id && JSON.stringify([prev.version, prev.titulo, prev.bloques]) === JSON.stringify([version, titulo, bloques]);
+const same = prev && prev.id && JSON.stringify([prev.version, prev.titulo, prev.bloques]) === JSON.stringify([version, titulo, bloques]) /* corregir una traducción no lo vuelve a mostrar */;
 const quiet = process.argv.includes('--sin-aviso');
 let pub = null;
 if (quiet) {
@@ -96,10 +106,10 @@ if (quiet) {
   try { pub = JSON.parse(g.stdout.replace(/\r/g, '').match(/= (\{[\s\S]*\});/)[1]).id; } catch { fail('No encuentro el anuncio publicado: corre npm run anuncio sin --sin-aviso.'); }
 }
 const id = pub ?? (same ? prev.id : new Date().toISOString());
-const data = { id, version, titulo, bloques };
+const data = { id, version, titulo, bloques, idiomas };
 fs.writeFileSync(OUT,
   '// Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.\n' +
-  `export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[] } = ${JSON.stringify(data, null, 2)};\n`);
+  `export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[]; idiomas?: Record<string, { titulo: string; bloques: any[] }> } = ${JSON.stringify(data, null, 2)};\n`);
 // la primera imagen de cada video: es lo que se ve hasta darle play (así el video no se descarga antes)
 for (const b of bloques) {
   if (b.t !== 'video' || !b.file) continue;
@@ -115,5 +125,7 @@ fs.utimesSync(path.join(ROOT, 'client', 'src', 'anuncio.ts'), now, now);
 const imgs = bloques.filter((b) => b.t === 'img' || b.t === 'video' || b.t === 'youtube').length;
 console.log(`\n${pub ? '✓ Anuncio listo, sin aviso: no le salta a quien ya vio el anterior.' : same ? '= El anuncio no cambió: quien ya lo vio no lo verá de nuevo.' : '✓ Anuncio listo.'}`);
 console.log(`  ${titulo}  (versión ${version}, ${bloques.length} bloques${imgs ? `, ${imgs} imagen/video` : ''})`);
+if (Object.keys(idiomas).length) console.log(`  También en: ${Object.keys(idiomas).join(', ')}`);
+if (viejos.length) console.log(`  (en ${viejos.join(', ')} se verá en español: su archivo de assets/novedades/idiomas es de otra versión)`);
 console.log('  Para verlo en tu computadora: npm run dev');
 console.log('  Para que lo vean los jugadores: npm run publicar');

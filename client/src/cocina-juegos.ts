@@ -4,6 +4,7 @@
  * done(what came out), done(null): it fell out of the pan; done(undefined): closed, nothing changes.
  */
 import { h, ownPresses } from './dom.ts';
+import { tr } from './idioma.ts';
 import { bigUrl } from './food.ts';
 import { loopCook, playCook } from './cocina-sonidos.ts';
 
@@ -54,7 +55,7 @@ function stage(host: HTMLElement, title: string, hint: string, check: boolean, d
   }
   let ending = false;
   const s: Stage = {
-    ctx, ok, say: (t) => { if (tip.textContent !== t) tip.textContent = t; },
+    ctx, ok, say: (es) => { const t = tr(es); if (tip.textContent !== t) tip.textContent = t; },
     end: (made, wait = 0) => { if (ending) return; ending = true; ok.disabled = true; setTimeout(() => finish(made), wait); },
   };
   const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); finish(undefined); } };
