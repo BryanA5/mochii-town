@@ -46,10 +46,10 @@ export function drawFlyShadow(ctx: CanvasRenderingContext2D, f: Flight, x: numbe
 }
 
 const LOW = new WeakMap<MapObject, boolean>();
-/** Is this thing of the map under someone who flies (drawn behind them even when it is nearer)? */
-export function isLow(o: MapObject): boolean {
+/** Is this thing of the map (inside: of an interior) under someone who flies (drawn behind them even when it is nearer)? */
+export function isLow(o: MapObject, inside: boolean): boolean {
   let v = LOW.get(o);
-  if (v === undefined) LOW.set(o, (v = canFlyOver(o.name)));
+  if (v === undefined) LOW.set(o, (v = canFlyOver(o.name, inside ? o.y - o.y0 : undefined)));
   return v;
 }
 

@@ -62,6 +62,12 @@ const rel = (d: Tsj, file: string) => {
   return relative(ROOT, abs).split('\\').join('/');
 };
 
+const mp = props(tmj.properties);
+/** Tiled writes colors as #AARRGGBB. */
+const color = (v: unknown, def: string) => { const s = String(v ?? def); return s.length === 9 ? '#' + s.slice(3) : s; };
+/** Only an interior has it. */
+const fondo = mp.fondo ? color(mp.fondo, '') : undefined;
+
 // ---------------- ground
 const groundLayers = tmj.layers.filter((l: TmjLayer) => l.type === 'tilelayer') as TmjLayer[];
 if (groundLayers.length !== 1) warn(`Se esperaba 1 capa de casillas y hay ${groundLayers.length}; se usa la primera.`);
@@ -151,6 +157,8 @@ const byHand = new Map<number, [number, number, number, number][]>();
     for (const o of L.objects ?? []) if (!o.gid && !o.polyline && o.width && o.height && !props(o.properties).objeto) blocks.push([Math.round(o.x), Math.round(o.y), Math.round(o.width), Math.round(o.height)]);
   }
 }
+// inside, what is blocked so far (by the floor, or drawn by hand) are the walls; outside it is the cliff, which is flown over
+if (fondo) altos.push(...blocks);
 /** Tables and counters (tile property "mesa"): what stands on them is drawn over them, whatever covers their base. */
 const tables: { rect: [number, number, number, number]; y: number; top?: true }[] = [];
 /** Furniture with its own order line (a chair, the end of a counter): never something standing on a table that says where its top is. */
@@ -187,6 +195,7 @@ for (const L of tmj.layers as TmjLayer[]) {
     for (const o of L.objects ?? []) {
       if (o.gid || o.polyline || o.point || o.visible === false || !o.width || !o.height) continue;
       blocks.push([Math.round(o.x), Math.round(o.y), Math.round(o.width), Math.round(o.height)]);
+      if (fondo) altos.push(blocks[blocks.length - 1]);
     }
     continue;
   }
@@ -323,7 +332,7 @@ for (const L of tmj.layers as TmjLayer[]) {
       for (const r of rects) if (r[1] + r[3] >= bottom - 0.5) r[3] = Math.max(r[3], (out.sortY ?? o.y) + FRONT - r[1]);
     }
     blocks.push(...rects);
-    if (!canFlyOver(out.name)) altos.push(...rects);
+    if (!canFlyOver(out.name, fondo ? o.y - y0 : undefined)) altos.push(...rects);
     else if (!out.name.startsWith('colina-')) bajos.push(...rects);
     if (L.name === 'decoracion_suelo' && !out.flat) warn(`${out.name} está en decoracion_suelo pero su capa no es "suelo".`);
     objects.push(out);
@@ -342,15 +351,11 @@ for (const [out, file, x, y] of foodShadows) {
 }
 if (!spawn) { warn('No hay punto "spawn" en la capa marcas: se usa el centro del mapa.'); spawn = [W / 2, H / 2]; }
 
-const mp = props(tmj.properties);
-/** Tiled writes colors as #AARRGGBB. */
-const color = (v: unknown, def: string) => { const s = String(v ?? def); return s.length === 9 ? '#' + s.slice(3) : s; };
 const shadow = { color: color(mp.sombra_color, '#1c2440'), opacity: Number(mp.sombra_opacidad ?? 0.22) };
-const fondo = mp.fondo ? color(mp.fondo, '') : undefined;
 const night = { color: color(mp.noche_color, '#2d3a5f'), darkness: Number(mp.noche_oscuridad ?? 1) };
 
 console.log(`${mapName}: ${MW}x${MH} casillas de ${TW} px, ${objects.length} objetos (${objects.filter((o) => o.flat).length} en el suelo), ${blocks.length} zonas de choque, ${shadows.length} sombras sueltas, spawn ${spawn.join(',')}`);
-return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, balon, blocks, ...(!fondo && { altos, bajos }), ice, exits, garlands, shadows, telesilla, carreras: carreras.length ? carreras : undefined, objects };
+return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, balon, blocks, altos, bajos, ice, exits, garlands, shadows, telesilla, carreras: carreras.length ? carreras : undefined, objects };
 }
 
 /** Interiors kept as files but out of the game: the first café, now the restaurant (take it out of here to bring it back). */
@@ -428,8 +433,8 @@ const lines = [
   '  balon?: [number, number];',
   '  /** Blocked rectangles in world pixels: the objects\' "choque", the walls and the blocked ice. */',
   '  blocks: [number, number, number, number][];',
-  '  /** Only where you can fly (outside): of the blocks, those that also stop whoever flies, and the low things they fly over (see vuelo.ts). */',
-  '  altos?: [number, number, number, number][]; bajos?: [number, number, number, number][];',
+  '  /** Of the blocks, those that also stop whoever flies, and the low things they fly over (see vuelo.ts). */',
+  '  altos: [number, number, number, number][]; bajos: [number, number, number, number][];',
   '  /** Ice: world rectangles [x, y, w, h] where the feet skate. */',
   '  ice: [number, number, number, number][];',
   '  /** Ways out: stepping on rect leads to the map destino, in front of its door object puerta. */',

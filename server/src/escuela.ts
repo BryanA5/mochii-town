@@ -57,6 +57,8 @@ export class School<C extends Who & object> {
     setInterval(() => this.tick(), 500).unref();
   }
   private free(c: C) { const f = c.p!.food; return !f || f === SNOWBALL; }
+  /** Basketball is played on the floor: nobody flying takes the ball. */
+  private canBall(c: C) { return this.free(c) && !c.p!.fly; }
   private hold(c: C, n: string | null) {
     c.p!.food = n;
     if (n === BALL) this.ballAt.set(c, Date.now());
@@ -111,7 +113,7 @@ export class School<C extends Who & object> {
     if (o.cosa === WAND) this.hold(c, WAND);
     else if (o.cosa && isNotebook(o.cosa)) this.hold(c, `${baseOf(o.cosa)}#${randomUUID()}`);
     else if (o.uso === 'librero') { const others = BOOKS.filter((b) => b !== p.food); this.hold(c, others[Math.floor(Math.random() * others.length)]); }
-    else if (o.uso === 'cesta-balones') this.hold(c, BALL);
+    else if (o.uso === 'cesta-balones' && !p.fly) this.hold(c, BALL);
   }
 
   // ---------------- the court
@@ -143,7 +145,7 @@ export class School<C extends Who & object> {
   }
   private pickUp(c: C, id: string) {
     const p = c.p!, q = this.court(p.mapa), b = q.loose.get(id);
-    if (!b || !this.free(c) || Math.hypot(b.x - p.x, b.y - p.y) > PICK_BALL + SLACK) return;
+    if (!b || !this.canBall(c) || Math.hypot(b.x - p.x, b.y - p.y) > PICK_BALL + SLACK) return;
     clearTimeout(b.timer);
     q.loose.delete(id);
     this.hold(c, BALL);
@@ -151,7 +153,7 @@ export class School<C extends Who & object> {
   }
   private steal(c: C) {
     const p = c.p!, now = Date.now();
-    if (!this.free(c)) return;
+    if (!this.canBall(c)) return;
     let best: C | null = null, d = STEAL_REACH + SLACK;
     for (const o of this.host.online()) {
       if (o === c || o.p!.mapa !== p.mapa || o.p!.food !== BALL || this.host.shuns(c, { key: this.host.keyOf(o), uid: o.userId ?? undefined })) continue;
@@ -194,7 +196,7 @@ export class School<C extends Who & object> {
       q.flying--;
       let best: C | null = null, d = Infinity;
       for (const o of this.host.online()) {
-        if (o === c || o.p!.mapa !== mapa || !this.free(o)) continue;
+        if (o === c || o.p!.mapa !== mapa || !this.canBall(o)) continue;
         const k = Math.hypot(o.p!.x - x, (o.p!.y - y) * 1.3);
         if (k <= (o === to ? CATCH_REACH * 3 : CATCH_REACH) && k < d) { d = k; best = o; }
       }

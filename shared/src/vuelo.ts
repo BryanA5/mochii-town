@@ -1,5 +1,5 @@
 /**
- * Flying with wings (only outside): what can be flown over, how high, and how each pair of wings beats. Shared by the
+ * Flying with wings: what can be flown over, how high, and how each pair of wings beats. Shared by the
  * client, the server and tools/map-import.ts (which marks the collisions that also stop whoever flies).
  */
 import type { ArtStamp } from './poses.gen.ts';
@@ -12,7 +12,13 @@ export const FLY_UP = 30, FLY_MS = 420;
  * stops whoever flies too, so something new and tall is never flown over by mistake.
  */
 const LOW = /^(colina-|roca|piedr|arbusto|matorral|matita|planta-hojas|banca$|cerca|tocon|tronco-|canasta|regalo|sandia|plato$|fogata|trineo(-espejo)?$|muneco-nieve|farolito|farol-redondo-(?!colgado))/;
-export const canFlyOver = (name: string) => LOW.test(name);
+/**
+ * Inside, the other way round: furniture is flown over, unless it is as tall as you (a bookcase, the lockers) or a post (a
+ * lamp, a coat rack, the baskets, a door's frame). Some are only drawn tall because they are long, seen from above.
+ */
+const TALL_IN = 76, POST_IN = /lampara|perchero|busto|aro-|marco-|arco-|puerta|cortina|coc-cocina/, LONG_IN = /^rest-(barra|reservado|mesa-reservado)|^rest-piano/;
+/** tall: how high (px) its picture is, only for things inside. */
+export const canFlyOver = (name: string, tall?: number) => (tall === undefined ? LOW.test(name) : LONG_IN.test(name) || (tall < TALL_IN && !POST_IN.test(name)));
 
 /** Frames of a beat. */
 export const BEATS = 8;

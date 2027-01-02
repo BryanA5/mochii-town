@@ -246,7 +246,7 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   const back = Array.isArray(m.at) && m.at.length === 2 && m.at.every((v) => Number.isFinite(v)) ? m.at : null;
   const mapa = back && isMap(m.mapa) ? m.mapa : MAIN_MAP, world = worldOf(mapa), appearance = sanitizeAppearance(m.appearance);
   // who left flying comes back flying, over the same place; without the wings, on the ground near it
-  const flew = m.vuela === true && world.canFly, fly = flew && !!appearance.wings.id;
+  const flew = m.vuela === true, fly = flew && !!appearance.wings.id;
   const at = back && flew ? world[fly ? 'skyNear' : 'landNear'](Math.max(0, Math.min(world.w, back[0])), Math.max(0, Math.min(world.h, back[1]))) : back
     ? world.freeSpotNear(Math.max(8, Math.min(world.w - 8, Math.round(back[0]))), Math.max(20, Math.min(world.h - 4, Math.round(back[1]))))
     : world.freeSpotNear(Math.round(world.spawn.x + (Math.random() - 0.5) * 64), Math.round(world.spawn.y + (Math.random() - 0.5) * 48));
@@ -383,8 +383,8 @@ function onFly(c: Client, m: Extract<ClientMsg, { t: 'fly' }>) {
   const p = c.p;
   if (!p || !!m.on === !!p.fly) return;
   if (!m.on) return land(c);
-  // only outside, with wings, and with nothing else going on (drawing, waiting on a sled)
-  if (!worldOf(p.mapa).canFly || !p.appearance.wings.id || p.pinta || Object.values(sleds.queues).some((q) => q.includes(p.id))) return send(c, { t: 'fly', id: p.id, on: false, x: p.x, y: p.y });
+  // only with wings, and with nothing else going on (drawing, playing basketball, waiting on a sled)
+  if (!p.appearance.wings.id || p.pinta || p.food === BALL || Object.values(sleds.queues).some((q) => q.includes(p.id))) return send(c, { t: 'fly', id: p.id, on: false, x: p.x, y: p.y });
   p.fly = true;
   broadcast({ t: 'fly', id: p.id, on: true }, c);
 }

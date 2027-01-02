@@ -39,11 +39,10 @@ function build(name: string) {
     return mask;
   };
   const blocked = maskOf(m.blocks), ice = maskOf(m.ice);
-  /** Flying (only outside): what stops you too, and the low things you fly over. */
-  const canFly = !!m.altos;
-  const high = m.altos && maskOf(m.altos), low = m.bajos && maskOf(m.bajos);
+  /** Flying: what stops you too, and the low things you fly over. */
+  const high = maskOf(m.altos), low = maskOf(m.bajos);
   /** The buildings' pictures: behind a roof nobody would see you, so you fly there only where you can also walk. */
-  const roofs = canFly ? m.objects.filter((o) => o.door && !o.flat && o.y - o.y0 > 200).map((o): Rect => [o.x0 + 8, o.y0 + 8, (o.x - o.x0) * 2 - 16, o.y - o.y0 - 8]) : [];
+  const roofs = m.objects.filter((o) => o.door && !o.flat && o.y - o.y0 > 200).map((o): Rect => [o.x0 + 8, o.y0 + 8, (o.x - o.x0) * 2 - 16, o.y - o.y0 - 8]);
   const isBlocked = (px: number, py: number): boolean => {
     if (px < EDGE.side || py < EDGE.top || px >= w - EDGE.side || py >= h - EDGE.bottom) return true;
     return blocked[Math.floor(py) * w + Math.floor(px)] === 1;
@@ -52,7 +51,6 @@ function build(name: string) {
   const feetBlocked = (px: number, py: number) => FEET.some((d) => isBlocked(px + d, py));
   /** Flying: can't you be over this place? A tree, a post or a building is there, or the sky's upper edge (you would leave the screen). */
   const flyBlocked = (px: number, py: number) => {
-    if (!high) return true;
     if (px < EDGE.side + FEET_HALF || px >= w - EDGE.side - FEET_HALF || py < EDGE.top || py >= h - EDGE.bottom) return true;
     if (FEET.some((d) => high[Math.floor(py) * w + Math.floor(px + d)] === 1)) return true;
     return (py < SKY || roofs.some(([x, y, rw, rh]) => px >= x && px <= x + rw && py >= y && py <= y + rh)) && feetBlocked(px, py);
@@ -78,7 +76,7 @@ function build(name: string) {
   };
   /** Can whoever flies here come down? */
   const canLand = (px: number, py: number) => {
-    if (!canFly || feetBlocked(px, py)) return false;
+    if (feetBlocked(px, py)) return false;
     const { cols, rows, on } = walkable(), cx = Math.floor(px / STEP), cy = Math.floor(py / STEP);
     for (let y = Math.max(0, cy - 1); y <= Math.min(rows - 1, cy + 1); y++) for (let x = Math.max(0, cx - 1); x <= Math.min(cols - 1, cx + 1); x++) if (on[y * cols + x]) return true;
     return false;
@@ -86,7 +84,6 @@ function build(name: string) {
   /** The nearest place to come down to (here, if it is one). */
   const landNear = (px: number, py: number): { x: number; y: number } => {
     const x = Math.round(px), y = Math.round(py);
-    if (!canFly) return freeSpotNear(x, y);
     if (canLand(x, y)) return { x, y };
     const { cols, on } = walkable();
     let best = -1, d = Infinity;
@@ -103,7 +100,7 @@ function build(name: string) {
   const shadowAt = (px: number, py: number): boolean => {
     const x = Math.floor(px), y = Math.floor(py);
     if (x < 0 || y < 0 || x >= w || y >= h) return false;
-    return blocked[y * w + x] !== 1 || low?.[y * w + x] === 1 || high?.[y * w + x] === 1;
+    return blocked[y * w + x] !== 1 || low[y * w + x] === 1 || high[y * w + x] === 1;
   };
   /** Are the feet (x, y) on ice? */
   const isOnIce = (px: number, py: number): boolean => {
@@ -163,7 +160,7 @@ function build(name: string) {
   const doorAt = (px: number, py: number, margin = 0) => doors.find(({ rect: [x, y, rw, rh] }) =>
     px >= x - margin && px <= x + rw + margin && py >= y - margin && py <= y + rh + margin) ?? null;
 
-  return { name, map: m, w, h, spawn: { x: m.spawn[0], y: m.spawn[1] }, objects: m.objects, feetBlocked, isOnIce, groundAt, onSnow, seatNear, seatLift, freeSpotNear, canFly, flyBlocked, canLand, landNear, skyNear, shadowAt, doors, doorAt };
+  return { name, map: m, w, h, spawn: { x: m.spawn[0], y: m.spawn[1] }, objects: m.objects, feetBlocked, isOnIce, groundAt, onSnow, seatNear, seatLift, freeSpotNear, flyBlocked, canLand, landNear, skyNear, shadowAt, doors, doorAt };
 }
 export type World = ReturnType<typeof build>;
 

@@ -276,7 +276,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       map = m;
       if (!world.map.fondo) snow = snowOut ??= new Snow(m.surface, world.w, world.h);
       // where you could come down, found out now and not when you take off
-      if (world.canFly && me.appearance.wings.id) setTimeout(() => worldOf(name).canLand(world.spawn.x, world.spawn.y), 400);
+      if (me.appearance.wings.id) setTimeout(() => worldOf(name).canLand(world.spawn.x, world.spawn.y), 400);
       // the maps behind its doors, ready before they are needed
       for (const d of world.doors) void loadMap(d.mapa).catch(() => {});
     } catch (e) { console.error(e); toast('No se pudo cargar el mapa'); }
@@ -427,7 +427,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const flyBtn = h('button.abtn.flybtn', { onclick: () => toggleFly() });
   /** Why it can't be used now ('' = it can). */
   const flyProblem = () => (self.fly ? (world.canLand(Math.round(self.x), Math.round(self.y)) ? '' : 'Aquí no puedes bajar: busca un lugar libre')
-    : !me.appearance.wings.id ? 'Para volar, ponte unas alas: editor, Accesorios, Alas' : !world.canFly ? 'Aquí adentro no se puede volar' : '');
+    : !me.appearance.wings.id ? 'Para volar, ponte unas alas: editor, Accesorios, Alas'
+    : self.food === BALL ? 'Con el balón no se puede volar: suéltalo primero' : '');
   let flyShown = '';
   function paintFly() {
     const why = flyProblem(), key = (self.fly ? 'baja' : 'vuela') + why;
@@ -881,6 +882,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (self.fire > performance.now()) { toast('¡Estás en llamas! Espera a que se apague', 1800); return; }
     if (u === 'basurero') { throwAway(); return; }
     keys.clear(); bag.toggle(false); setSleep(false);
+    if (upThere()) return;
     kitchen.use(u);
   }
   // ---------------- the school (escuela.ts): the blackboard, the notebooks, what is carried, and the court
@@ -901,6 +903,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (o.uso === 'pizarra') { closeAll(); pizarras.open(i); return; } // from far it can be looked at
     if (d > SCHOOL_REACH) { toast(`Acércate más: ${USE_NAMES[o.uso!]}`, 1500); return; }
     if (isRack(o.uso)) { atRack(o.uso!); return; }
+    if ((o.uso === 'caballete' || o.uso === 'cesta-balones') && upThere()) return;
     if (o.uso === 'caballete') { paintAt(o); return; }
     if (o.uso === 'librero' ? !isBook(self.food) && (handsBusy() || handFull()) : handsBusy() || handFull()) return;
     if (isFood(self.food)) { toast(`Ya llevas ${foodName(self.food)} en la mano`, 2000); return; }
@@ -963,7 +966,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   function pickBall(id: string) { send({ t: 'agarra', id }); playSchool('balon-tomar', 0.7); }
   /** Whoever is right here with the ball, when it can be taken from them. */
   function robbable(): Remote | null {
-    if (!handsFree() || seated(self.anim)) return null;
+    if (!handsFree() || seated(self.anim) || self.fly) return null;
     for (const p of others.values()) if (p.food === BALL && Math.hypot(p.rx - self.x, p.ry - self.y) <= STEAL_REACH) return p;
     return null;
   }
@@ -2106,7 +2109,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     manos.show(!travel && !editing && !table && !mountain.busy && !mountain.asking ? self.food : null, lastPointer !== 'mouse' || COARSE);
     exBar.setReady(!!robbable());
     // a ball right under your feet is taken on the way
-    if (handsFree() && !frozen && !table && !opening && !seated(self.anim) && now - lastPick > 350) { const b = court.underfoot(self.x, self.y, now); if (b) { lastPick = now; pickBall(b.id); } }
+    if (handsFree() && !flying && !frozen && !table && !opening && !seated(self.anim) && now - lastPick > 350) { const b = court.underfoot(self.x, self.y, now); if (b) { lastPick = now; pickBall(b.id); } }
     placeTick();
     const playing = isInstrument(self.food) && !travel && !editing && !mountain.busy && !mountain.asking && (still || self.anim === 'sit' || self.anim === 'lie');
     if (playing) { void loadNotes(self.food); notes.held(self.food!); }
@@ -2277,8 +2280,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         box[3] += y - feet + 4; // down to the shadow
         for (const bl of stx?.bulbsOver(box, y, ord) ?? []) listed.add(bl);
         let last = y;
-        for (const i of stx?.moving ?? []) { const o = stx!.items[i].sp!.o, oy = o.sortY ?? o.y; if (oy >= y && oy < y + 44 && Math.abs(o.x - x) < 40 && isLow(o)) last = Math.max(last, oy + 0.01); }
-        return { y: last, ord, box, front: stx?.front(box, y, ord).filter((i) => { const sp = stx!.items[i].sp; return !sp || !isLow(sp.o); }), draw };
+        for (const i of stx?.moving ?? []) { const o = stx!.items[i].sp!.o, oy = o.sortY ?? o.y; if (oy >= y && oy < y + (inside ? 100 : 44) && Math.abs(o.x - x) < 24 + o.x - o.x0 && isLow(o, !!inside)) last = Math.max(last, oy + 0.01); }
+        return { y: last, ord, box, front: stx?.front(box, y, ord).filter((i) => { const sp = stx!.items[i].sp; return !sp || !isLow(sp.o, !!inside); }), draw };
       }
       if (stx) for (const bl of stx.bulbsOver(box, y, ord)) listed.add(bl);
       return { y, ord, box, front: stx?.front(box, y, ord), draw };
