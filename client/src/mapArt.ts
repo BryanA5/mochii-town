@@ -7,6 +7,7 @@
  */
 import { RELIEVE } from '../../shared/src/relieve.ts';
 import { MAPS, MAP_TILE as T, type MapObject } from '../../shared/src/map.gen.ts';
+import type { Real } from './luces.ts';
 
 // only the game's images (not the vista_previa ones)
 const URLS = import.meta.glob(['../../assets/mapa/suelo/*.png', '../../assets/mapa/objetos/*.png', '../../assets/mapa/interiores/*.png', '!../../assets/mapa/interiores/vista_previa*.png'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -23,9 +24,11 @@ function loadImage(file: string): Promise<HTMLImageElement> {
   });
 }
 
+/** A picture of the map: as it was loaded, or made from it (luces.ts). */
+export type Pic = HTMLImageElement | HTMLCanvasElement;
 export interface MapSprite {
   o: MapObject;
-  frames: HTMLImageElement[];
+  frames: Pic[];
   /** Total animation time (0 = still). */
   cycle: number;
   /** Size scale from Tiled (1, 1 = the image's own size). */
@@ -43,7 +46,7 @@ export const scaleOf = (o: MapObject): [number, number] => o.scale ?? [1, 1];
  * h: how far above that point the lantern or flame is (its small glow goes there). kind: 'flame'
  * (torches, campfire: flickers), 'lamp' (lanterns: almost steady), 'bulb' (garland and tree bulbs: twinkle).
  */
-export interface Light { x: number; y: number; r: number; color: [number, number, number]; h: number; kind: 'flame' | 'lamp' | 'bulb'; seed: number }
+export interface Light { x: number; y: number; r: number; color: [number, number, number]; h: number; kind: 'flame' | 'lamp' | 'bulb'; seed: number; /** Lights what is around, but nothing shines there. */ soft?: boolean }
 /** oy: the tree's base y (whoever stands lower is in front and hides the glow). px: x, y pairs, world. */
 export interface Glow { i: number; oy: number; px: number[]; fill: string; star: boolean }
 export interface Garland { ax: number; ay: number; bx: number; by: number; ya: number; yb: number; sag: number }
@@ -62,6 +65,8 @@ export interface MapArt {
   bulbs: (Light & { i: number })[];
   /** The Christmas tree's baubles and star: their pixels shine on their own at night (drawn over the darkness). */
   glows: Glow[];
+  /** With the realistic lights on: what they add to this map (luces.ts). */
+  real?: Real;
 }
 
 export const rgb01 = (hex: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
@@ -255,9 +260,9 @@ async function build(name: string): Promise<MapArt> {
 /** Trees and pines (the ones that turn see-through when you walk behind them). */
 export const isTree = (o: MapObject) => /^(arbol|pino)/.test(o.name);
 
-const ALPHA = new WeakMap<HTMLImageElement, Uint8Array>();
+const ALPHA = new WeakMap<Pic, Uint8Array>();
 /** Is the image's pixel (x, y) solid? Read once per image. */
-export function opaqueAt(im: HTMLImageElement, x: number, y: number): boolean {
+export function opaqueAt(im: Pic, x: number, y: number): boolean {
   let a = ALPHA.get(im);
   if (!a) {
     const c = document.createElement('canvas');
@@ -273,7 +278,7 @@ export function opaqueAt(im: HTMLImageElement, x: number, y: number): boolean {
 }
 
 /** The frame an object shows at `now` (ms). */
-export function spriteFrame(s: MapSprite, now: number): HTMLImageElement {
+export function spriteFrame(s: MapSprite, now: number): Pic {
   if (!s.cycle) return s.frames[0];
   let t = now % s.cycle;
   for (let i = 0; i < s.frames.length; i++) {

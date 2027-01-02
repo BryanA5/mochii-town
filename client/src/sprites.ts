@@ -282,7 +282,7 @@ function leaned(cv: HTMLCanvasElement, pose: PoseName, k: number): HTMLCanvasEle
   return o;
 }
 /** What is drawn for a look, from back to front: one frame, or flying, the wings (they beat on their own, so few pictures are needed) and the body. */
-function framesOf(app: Appearance, pose: PoseName, headFlip: boolean, gaze: number, look: FaceOverride): HTMLCanvasElement[] {
+export function framesOf(app: Appearance, pose: PoseName, headFlip: boolean, gaze: number, look: FaceOverride): HTMLCanvasElement[] {
   if (look.fly === undefined) return [getFrame(app, pose, headFlip, gaze, look, true)];
   const { lean = 0, fly, ...rest } = look, legs = look.legs ?? pose;
   return [

@@ -1,9 +1,32 @@
 // Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.
 export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[]; idiomas?: Record<string, { titulo: string; bloques: any[] }> } = {
-  "id": "2027-01-02T06:10:04.882Z",
-  "version": "0.1.7-beta",
-  "titulo": "¡Ahora puedes volar con tus alas!",
+  "id": "2027-01-02T14:27:27.954Z",
+  "version": "0.1.8-beta",
+  "titulo": "¡Nuevo: luces realistas!",
   "bloques": [
+    {
+      "t": "h1",
+      "html": "💡 Luces realistas"
+    },
+    {
+      "t": "p",
+      "html": "<b>El pueblo ahora tiene luz de verdad</b>, y cambia de día, al atardecer y de noche."
+    },
+    {
+      "t": "img",
+      "file": "luces.png",
+      "alt": "La plaza de día, al atardecer y de noche"
+    },
+    {
+      "t": "ul",
+      "items": [
+        "☀️ El sol, los faroles y las lucecitas iluminan todo, también a tu mochi, y hacen <b>sombras</b>",
+        "⚙️ ¿Te va lento? Apágalas en <b>Configuración</b>, pestaña <b>Pantalla</b>"
+      ]
+    },
+    {
+      "t": "hr"
+    },
     {
       "t": "h1",
       "html": "🪽 ¡A volar!"
@@ -179,8 +202,31 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
   ],
   "idiomas": {
     "en": {
-      "titulo": "You can now fly with your wings!",
+      "titulo": "New: realistic lighting!",
       "bloques": [
+        {
+          "t": "h1",
+          "html": "💡 Realistic lighting"
+        },
+        {
+          "t": "p",
+          "html": "<b>The town now has real light</b>, and it changes by day, at sunset and at night."
+        },
+        {
+          "t": "img",
+          "file": "luces.png",
+          "alt": "The square by day, at sunset and at night"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "☀️ The sun, the lanterns and the little lights brighten everything, your mochi too, and cast <b>shadows</b>",
+            "⚙️ Running slowly? Turn it off in <b>Settings</b>, <b>Display</b> tab"
+          ]
+        },
+        {
+          "t": "hr"
+        },
         {
           "t": "h1",
           "html": "🪽 Time to fly!"
@@ -356,8 +402,31 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
       ]
     },
     "ru": {
-      "titulo": "Теперь с крыльями можно летать!",
+      "titulo": "Новое: реалистичный свет!",
       "bloques": [
+        {
+          "t": "h1",
+          "html": "💡 Реалистичный свет"
+        },
+        {
+          "t": "p",
+          "html": "<b>В городке теперь настоящий свет</b>, и он меняется днём, на закате и ночью."
+        },
+        {
+          "t": "img",
+          "file": "luces.png",
+          "alt": "Площадь днём, на закате и ночью"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "☀️ Солнце, фонари и огоньки освещают всё вокруг, и вашего мочи тоже, и отбрасывают <b>тени</b>",
+            "⚙️ Игра тормозит? Выключите его: <b>Настройки</b>, вкладка <b>Экран</b>"
+          ]
+        },
+        {
+          "t": "hr"
+        },
         {
           "t": "h1",
           "html": "🪽 Полетели!"
@@ -533,8 +602,31 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
       ]
     },
     "id": {
-      "titulo": "Sekarang kamu bisa terbang dengan sayapmu!",
+      "titulo": "Baru: cahaya realistis!",
       "bloques": [
+        {
+          "t": "h1",
+          "html": "💡 Cahaya realistis"
+        },
+        {
+          "t": "p",
+          "html": "<b>Kota sekarang punya cahaya sungguhan</b>, yang berubah saat siang, senja, dan malam."
+        },
+        {
+          "t": "img",
+          "file": "luces.png",
+          "alt": "Alun-alun saat siang, senja, dan malam"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "☀️ Matahari, lentera, dan lampu-lampu kecil menerangi semuanya, termasuk mochi-mu, dan membuat <b>bayangan</b>",
+            "⚙️ Gamenya lambat? Matikan di <b>Pengaturan</b>, tab <b>Layar</b>"
+          ]
+        },
+        {
+          "t": "hr"
+        },
         {
           "t": "h1",
           "html": "🪽 Ayo terbang!"

@@ -1,5 +1,16 @@
-version: 0.1.7-beta
-titulo: Sekarang kamu bisa terbang dengan sayapmu!
+version: 0.1.8-beta
+titulo: Baru: cahaya realistis!
+
+# 💡 Cahaya realistis
+
+**Kota sekarang punya cahaya sungguhan**, yang berubah saat siang, senja, dan malam.
+
+![Alun-alun saat siang, senja, dan malam](luces.png)
+
+- ☀️ Matahari, lentera, dan lampu-lampu kecil menerangi semuanya, termasuk mochi-mu, dan membuat **bayangan**
+- ⚙️ Gamenya lambat? Matikan di **Pengaturan**, tab **Layar**
+
+---
 
 # 🪽 Ayo terbang!
 

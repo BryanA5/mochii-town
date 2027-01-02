@@ -13,16 +13,17 @@ import './escuela.css';
 import { BALL, BOARD_REACH, SCHOOL_REACH, STEAL_REACH, USE_NAMES, isBook, isNotebook, isSchool, notebookTitle, isSigned, reachOf } from '../../shared/src/escuela.ts';
 import { drawFire, drawFright, panicArms } from './fuego.ts';
 import { FIRE_SPEED, PICK_REACH, cookItem, isDish, nearUse, servingSpot, useName, type Served } from '../../shared/src/cocina.ts';
-import { Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf, mixShift } from './sprites.ts';
+import { framesOf, Animator, Blinker, drawCharacter, drawCharacterOutline, gazeToward, getFrame, headCenterOf, headTopOf, mixShift } from './sprites.ts';
 import { expressionBar } from './expressions.ts';
 import { gestureFace, gestureNow, startGesture, type Action, type Gesturing } from './gestos.ts';
 import { Conejos } from './conejos.ts';
 import { socialUI } from './social.ts';
 import { faceIcon } from './charbar.ts';
 import { drawText, textUnits, wrapText, FONT_LINE, FONT_TOP } from './pixelfont.ts';
-import { loadMap, spriteFrame, garlandPieces, bulbOn, cycleBulbs, isTree, opaqueAt, type Glow, type Light, type MapArt, type MapSprite } from './mapArt.ts';
+import { loadMap, spriteFrame, garlandPieces, bulbOn, cycleBulbs, isTree, opaqueAt, type Glow, type Light, type MapArt, type MapSprite, type Pic } from './mapArt.ts';
 import { staticsOf, tiled, ORD_PEOPLE, type Statics, type Box, type Bulb } from './statics.ts';
 import { Lighting, lightsOn } from './lighting.ts';
+import { castOf, drawGlints, drawMirror, drawRim, dropReal, litBy, litMap, ownLight, RealLight, REAL_KEY, realOn, toneAt } from './luces.ts';
 import { Snow } from './snow.ts';
 import { Music } from './music.ts';
 import { gameVolume, instrumentVolume, playerVolume, setPlayerVolume, INSTRUMENT_DEFAULT, VOLUME_DEFAULT, type VolumeControl } from './volume.ts';
@@ -74,6 +75,8 @@ const MAX_VIEW_AREA = 1400 * 800;
 /** The old limit: zoom 1 shows a bit more than it did with it (CSS px per world px × ZOOM1_K). */
 const OLD_VIEW_AREA = 1024 * 640, ZOOM1_K = 0.75;
 /** Phones and tablets draw the world at most at this pixel ratio (and the names at HUD_DPR): far fewer pixels each frame. */
+/** The angel's halo (CATALOG.head). */
+const ANGEL = 17;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const WORLD_DPR = COARSE ? 1.5 : Infinity, HUD_DPR = COARSE ? 2 : Infinity;
 
@@ -264,21 +267,36 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let snowOut: Snow | null = null;
   /** Changes to a map: its collisions now, its art as soon as it is loaded. Interiors have no snow. */
   const music = new Music();
+  /** The realistic lights (luces.ts), and a map's art with or without them. */
+  let real = realOn();
+  const artOf = async (name: string) => {
+    const a = await loadMap(name);
+    return real ? litMap(name, a).catch((e) => { console.error(e); return a; }) : a;
+  };
+  function setReal(on: boolean) {
+    localStorage.setItem(REAL_KEY, on ? 'on' : 'off');
+    if (on === real) return;
+    real = on;
+    if (!on) dropReal();
+    const name = world.name;
+    void artOf(name).then((m) => { if (world.name === name && real === on) map = m; });
+  }
   async function useMap(name: string) {
     world = worldOf(name);
     map = null; snow = null;
     lighting.night = world.map.night;
+    if (COARSE) dropReal(); // a phone keeps only the place it is in
     music.setPlace(name);
     mountain.setMap(world);
     try {
-      const m = await loadMap(name);
+      const m = await artOf(name);
       if (world.name !== name) return;
       map = m;
       if (!world.map.fondo) snow = snowOut ??= new Snow(m.surface, world.w, world.h);
       // where you could come down, found out now and not when you take off
       if (me.appearance.wings.id) setTimeout(() => worldOf(name).canLand(world.spawn.x, world.spawn.y), 400);
       // the maps behind its doors, ready before they are needed
-      for (const d of world.doors) void loadMap(d.mapa).catch(() => {});
+      for (const d of world.doors) void (COARSE ? loadMap : artOf)(d.mapa).catch(() => {});
     } catch (e) { console.error(e); toast('No se pudo cargar el mapa'); }
   }
 
@@ -357,7 +375,10 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   let clockOffset = 0;
   let timeOverride: number | null = null;
   const lighting = new Lighting();
-  if (COARSE) lighting.every = 80;
+  const realLight = new RealLight();
+  if (COARSE) lighting.every = realLight.every = 80;
+  /** What each character looked like in the last frame: its shadow goes on the ground, before the things standing on it. */
+  const casts = new Map<string, { pics: HTMLCanvasElement[]; face: 1 | -1; air: number; lift: number }>();
   const fireflies = new Fireflies();
   let smoke = new SmokeFx();
   const blink = new Blinker();
@@ -1001,8 +1022,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     else { send({ t: 'servir', x: Math.round(wx), y: Math.round(wy) }); playCook('plato-poner', 0.7); animator.turn(wx - self.x); }
   }
   /** Its white line: the pixels around the picture. */
-  const rings = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
-  function ringOf(im: HTMLImageElement) {
+  const rings = new WeakMap<Pic, HTMLCanvasElement>();
+  function ringOf(im: Pic) {
     let c = rings.get(im);
     if (c) return c;
     c = document.createElement('canvas');
@@ -1110,6 +1131,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   function toggleGear(open = gearMenu.classList.contains('hidden')) {
     gearMenu.classList.toggle('hidden', !open);
     if (!open) { gearMenu.replaceChildren(); return; }
+    hideLightsTip();
     popup.classList.add('hidden'); toggleSwap(false); social.toggleFriends(false);
     gearMenu.replaceChildren(
       h('div.gzoom', {}, svg('search'), h('span', {}, 'Zoom '), zoomLabel, h('span.grow', {}),
@@ -1143,12 +1165,12 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
    * The settings window: tabs (Juego, Pantalla, Sonido, Controles). Changes apply with OK; Cancelar
    * puts everything back (the volume is heard while moving it, and goes back too).
    */
-  function openSettings() {
+  function openSettings(first = 'Juego') {
     if (settingsBg) return;
-    const start = { afk: afkMin, away: awayMin, names: showNames, see: seeThrough, snow: localStorage.getItem('ht.nieve') !== 'off', fps: showFps };
+    const start = { afk: afkMin, away: awayMin, names: showNames, see: seeThrough, snow: localStorage.getItem('ht.nieve') !== 'off', fps: showFps, real };
     const startVol = [music, gameVolume, instrumentVolume].map((v) => [v, v.volume] as const);
     const d = { ...start };
-    const DEFAULTS = { afk: 15, away: 0, names: false, see: false, snow: true, fps: false };
+    const DEFAULTS = { afk: 15, away: 0, names: false, see: false, snow: true, fps: false, real: true };
 
     const select = (opts: number[], val: number, label: (n: number) => string, set: (n: number) => void) => {
       const s = h('select.sselect', {}, ...opts.map((n) => h('option', { value: n, selected: n === val }, label(n)))) as HTMLSelectElement;
@@ -1174,6 +1196,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       Pantalla: () => [
         check('Mostrar siempre los nombres', d.names, 'Los nombres de todos encima de su cabeza, sin pasarles el cursor.', (v) => (d.names = v)),
         check('Ver a través de los obstáculos', d.see, 'Todos los árboles se ven transparentes, para ver lo que hay detrás [F4].', (v) => (d.see = v)),
+        check('Luces realistas', d.real, 'Sol, sombras, reflejos y faroles que iluminan de verdad. Apágalas si el juego va lento.', (v) => (d.real = v)),
         check('Nieve cayendo', d.snow, 'Desactívala si el juego va lento (las huellas se quedan).', (v) => (d.snow = v)),
         check('Mostrar FPS', d.fps, 'Muestra cuántas imágenes por segundo dibuja el juego.', (v) => (d.fps = v)),
       ],
@@ -1221,6 +1244,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       setSeeThrough(d.see);
       if (snowOut) snowOut.setFalling(d.snow); else localStorage.setItem('ht.nieve', d.snow ? 'on' : 'off');
       setShowFps(d.fps);
+      setReal(d.real);
       close();
     };
     const reset = () => { Object.assign(d, DEFAULTS); music.setVolume(0.4); gameVolume.setVolume(VOLUME_DEFAULT); instrumentVolume.setVolume(INSTRUMENT_DEFAULT); show(tab); };
@@ -1235,9 +1259,26 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
           h('span.grow', {}),
           h('button.btn.ghost', { onclick: cancel }, 'Cancelar'),
           h('button.btn.ghost', { onclick: ok }, 'OK'))));
-    show('Juego');
+    show(first);
     root.querySelector('.game')?.append(settingsBg);
   }
+
+  /** On entering, until it is closed once: where the realistic lights are turned off (it points at the gear). */
+  const TIP_KEY = 'ht.luces.aviso';
+  const lightsTip = h('div.lucestip', { role: 'status' },
+    h('b', {}, 'Nuevo: luces realistas'),
+    h('span', {}, 'Si el juego te va lento, apágalas aquí arriba: Configuración, pestaña Pantalla.'),
+    h('div.ltbtns', {},
+      h('button.btn.ghost', { onclick: () => { hideLightsTip(); openSettings('Pantalla'); } }, 'Ver la opción'),
+      h('button.btn.green', { onclick: () => hideLightsTip() }, 'Entendido')));
+  const gearBtn = topbar.lastElementChild;
+  function hideLightsTip() {
+    if (!lightsTip.isConnected) return;
+    lightsTip.remove(); gearBtn?.classList.remove('senalado');
+    localStorage.setItem(TIP_KEY, '1');
+  }
+  const tipOn = real && localStorage.getItem(TIP_KEY) !== '1';
+  gearBtn?.classList.toggle('senalado', tipOn);
 
   /** The bottom bar of face expressions (and its editor, from the pencil). */
   // using an expression also drops the double-click gaze (the expression's face is what shows)
@@ -1251,7 +1292,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const joyKnob = h('div.joyknob', {});
   const joyEl = h('div.joy.hidden', {}, joyKnob);
   root.append(h('div.game', {},
-    canvas, hud, fade, joyEl, status, bag.button, bag.win, placeBar, giveBar, easelMenu, fpsEl, social.card, social.toasts, chatpanel, topbar, popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, notes.el, manos.el, court.banner, chatbar,
+    canvas, hud, fade, joyEl, status, bag.button, bag.win, placeBar, giveBar, easelMenu, fpsEl, social.card, social.toasts, chatpanel, topbar, tipOn ? lightsTip : '', popup, swapPanel, gearMenu, social.fpanel, actionBar, exBar.el, notes.el, manos.el, court.banner, chatbar,
     logBtn,
     h('button.ibtn.chatbtn', { title: 'Chat (Enter)', onclick: () => openChat() }, svg('chat')),
     // the zoom, also here (many don't look for it in the settings)
@@ -1892,7 +1933,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
   const SEE_THROUGH = 0.45;
   const treeFade = new Map<MapSprite, number>();
   /** True when the tree is drawn over your character: you are behind it and it covers you. */
-  function behindTree(sp: MapSprite, im: HTMLImageElement, pose: PoseName) {
+  function behindTree(sp: MapSprite, im: Pic, pose: PoseName) {
     const o = sp.o;
     if (!isTree(o) || self.y >= o.y) return false;
     const x0 = Math.round(self.x) - 9, x1 = Math.round(self.x) + 9;
@@ -1905,7 +1946,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     return false;
   }
   /** The tree's opacity this frame, easing towards see-through or back. */
-  function treeAlpha(sp: MapSprite, im: HTMLImageElement, pose: PoseName, dt: number) {
+  function treeAlpha(sp: MapSprite, im: Pic, pose: PoseName, dt: number) {
     const target = (seeThrough && isTree(sp.o)) || behindTree(sp, im, pose) ? SEE_THROUGH : 1;
     const cur = treeFade.get(sp) ?? 1;
     if (cur === target) return cur;
@@ -2198,7 +2239,8 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     ctx.fillStyle = inside ?? '#e6ecf7';
     ctx.fillRect(0, 0, W, H);
     // the time of day (the same for everyone)
-    const sky = skyAt(timeOverride ?? phaseAt(Date.now() + clockOffset));
+    const phase = timeOverride ?? phaseAt(Date.now() + clockOffset), sky = skyAt(phase);
+    const tone = (realLight.tone = toneAt(phase)), lit = map?.real ?? null;
     // ground and flat decorations; footprints and fallen snow; the shadows (at night they fade: hardly any sun)
     const sv = { camX: cam.x, camY: cam.y, vw, vh, scale };
     let stx: Statics | null = null;
@@ -2211,8 +2253,24 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         snow.update(dt, now, sv, cssW * cssH * Math.min(rdpr, 2) ** 2, walkers);
         snow.drawGround(ctx, sv, now);
       }
+      if (lit) {
+        realLight.ground(ctx, sv, lit);
+        if (!inside) drawGlints(ctx, sv, map.surface, map.ground.width, tone, now);
+        for (const [id, c] of casts) {
+          const p = id === 'me' ? { x: self.x, y: self.y } : others.has(id) ? { x: others.get(id)!.rx, y: others.get(id)!.ry } : null;
+          if (!p) continue;
+          const sx = (Math.round(p.x) - cam.x) * scale, sy = (Math.round(p.y) - cam.y) * scale;
+          castOf(ctx, c.pics, p.x, p.y, sx, sy, scale, c.face, c.air, tone, lit, map.lights, now);
+          // upside down on the ice (indoors only the furniture is reflected)
+          if (inside || c.air > 4 || c.lift > 6) continue;
+          let room = 0;
+          while (room < 60 && world.isOnIce(p.x, p.y + room + 4)) room += 4;
+          drawMirror(ctx, c.pics, sx, sy, scale, c.face, room, 0.24);
+        }
+        casts.clear();
+      }
       ctx.globalAlpha = inside ? 1 : 1 - 0.75 * sky.night;
-      tiled(map.shadows).draw(ctx, cam.x, cam.y, vw, vh, scale);
+      if (!lit) tiled(map.shadows).draw(ctx, cam.x, cam.y, vw, vh, scale);
       // the shadows of the food still on the map (they go away with it)
       for (const sp of map.sprites) {
         const fs = sp.foodShadow;
@@ -2233,6 +2291,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         if (a < 1) faded.push([i, a]);
       }
       stx.layer.draw(ctx, cam.x, cam.y, vw, vh, scale);
+      if (lit) realLight.panes(ctx, sv, lit);
     }
 
     const toScreen = (x: number, y: number) => [(Math.round(x) - cam.x) * scale, (Math.round(y) - cam.y) * scale];
@@ -2371,6 +2430,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       const sheet: Sheet = hoja ? { seed: seedOf(id) } : null;
       easelItem(x + PAINT_DX * face, y + 1, (sx, sy) => drawEasel(ctx, sx, sy, scale, face === -1, sheet, t));
     };
+    /** A character just drawn: the light on its edge, and its frames for the shadow of the next frame. */
+    const lightUp = (id: string, pics: HTMLCanvasElement[], x: number, y: number, sx: number, sy: number, face: 1 | -1, air: number, lift: number, rim: boolean) => {
+      casts.set(id, { pics, face, air, lift });
+      if (rim) drawRim(ctx, pics, sx, sy, scale, face, litBy(x, y, tone, lit!, map!.lights));
+    };
     for (const p of others.values()) {
       if (mountain.hides(p.id, now)) {
         const at = mountain.placeOf(p.id, now);
@@ -2402,6 +2466,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         if (picked) drawCharacterOutline(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, p.g, look);
         if (burning) drawFire(ctx, 'atras', sx, by, scale, now, seedOf(p.id) % 7, Math.min(1, ((p.fire ?? 0) - now) / 1200));
         drawCharacter(ctx, p.appearance, pose, sx, by, scale, p.animator.face, p.hf, burning ? 0 : p.g, look);
+        if (lit) lightUp(p.id, framesOf(p.appearance, pose, p.hf, burning ? 0 : p.g, look), p.rx, p.ry, sx, by, p.animator.face, p.air, lift, !COARSE || picked);
         if (held) drawHeldFood(ctx, held, eat?.bites ?? 0, pose, sx, by, scale, p.animator.face, eat?.atMouth, mix?.legs && mixShift(pose, mix.legs));
         if (isSchool(p.food) && !paints && !burning && !thr) drawSchool(ctx, p.food, openBook(p.food, p.ui), p.appearance, pose, getFrame(p.appearance, pose, p.hf, p.g, look, true), sx, by, scale, p.animator.face, now + seedOf(p.id) * 37, p.rx !== p.x || p.ry !== p.y, mix?.legs && mixShift(pose, mix.legs));
         if (burning) fright(sx, by, p.animator.face, p.animator.pose(now), seedOf(p.id) % 7, (p.fire ?? 0) - now);
@@ -2427,6 +2492,7 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
         if (sk) { drawSkateShadow(ctx, sx, sy, scale); drawBlades(ctx, myMix?.legs ?? pose, sx, by, scale, animator.face); }
         if (burning) drawFire(ctx, 'atras', sx, by, scale, now, 1, Math.min(1, (self.fire - now) / 1200));
         drawCharacter(ctx, me.appearance, pose, sx, by, scale, animator.face, self.hf, burning ? 0 : g, lookS);
+        if (lit) lightUp('me', framesOf(me.appearance, pose, self.hf, burning ? 0 : g, lookS), self.x, self.y, sx, by, animator.face, self.air, lift, true);
         if (held && !burning) drawHeldFood(ctx, held, bites, pose, sx, by, scale, animator.face, atMouth, myMix?.legs && mixShift(pose, myMix.legs));
         if (isSchool(self.food) && !self.pinta && !burning && !myThrow) drawSchool(ctx, self.food, openBook(self.food, nota.isOpen() && 'cuaderno'), me.appearance, pose, getFrame(me.appearance, pose, self.hf, g, lookS, true), sx, by, scale, animator.face, now, !still, myMix?.legs && mixShift(pose, myMix.legs));
         if (burning) fright(sx, by, animator.face, animator.pose(now), 1, self.fire - now);
@@ -2483,12 +2549,18 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
     if (map) {
       const near = (l: Light) => l.x + l.r * 2 > cam.x - 48 && l.x - l.r * 2 < cam.x + vw + 48 && l.y + l.r * 2 > cam.y - 48 && l.y - l.h - l.r * 2 < cam.y + vh + 48;
       cycleBulbs(map.bulbs, now);
-      const nightOn = inside ? 0 : lightsOn(sky);
+      const nightOn = inside ? 0 : lit ? lightsOn(sky) * Math.max(0, tone.lamps * 2 - 1) : lightsOn(sky);
       fireflies.update(now, { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, nightOn);
       const lights: Light[] = [...map.lights.filter(near), ...fireflies.lights(now, nightOn)];
-      lighting.apply(ctx, { camX: cam.x, camY: cam.y, vw, vh, scale }, lights, sky, now,
-        (l) => ('a' in l ? (l as Light & { a: number }).a : l.kind === 'bulb' ? 0.7 * bulbOn((l as Light & { i: number }).i, now) : 1),
-        map.bulbs);
+      const shine = (l: Light) => ('a' in l ? (l as Light & { a: number }).a : l.kind === 'bulb' ? 0.7 * bulbOn((l as Light & { i: number }).i, now) : 1);
+      if (lit) {
+        // each character is seen a little better than the night around; an angel's halo gives light
+        for (const [x, y, a, air] of [[self.x, self.y, me.appearance, self.air] as const, ...[...others.values()].map((p) => [p.rx, p.ry, p.appearance, p.air] as const)])
+          if (near({ x, y, r: 60, h: 40 } as Light)) lights.push(...ownLight(x, y, air, a.head.id === ANGEL));
+        realLight.light(ctx, sv, lit, lights, now, shine, map.bulbs);
+        // the garlands' bulbs shine by themselves, over the darkness
+        if (!COARSE && tone.lamps > 0.3) stx?.drawBulbs(ctx, bulbs.filter((b) => !b.occ.length), cam.x, cam.y, scale, now);
+      } else lighting.apply(ctx, { camX: cam.x, camY: cam.y, vw, vh, scale }, lights, sky, now, shine, map.bulbs);
       // fireflies over everything, glowing in the dark
       fireflies.draw(ctx, toScreen, scale, now, nightOn);
       // the Christmas tree's baubles and star shine by themselves (over the darkness), twinkling

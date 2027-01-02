@@ -62,8 +62,19 @@
     Todo lo que esté entre  <!- -  y  - ->  (sin los espacios) no se muestra,
     como este bloque. Sirve para dejarte notas o esconder algo sin borrarlo.
 -->
-version: 0.1.7-beta
-titulo: ¡Ahora puedes volar con tus alas!
+version: 0.1.8-beta
+titulo: ¡Nuevo: luces realistas!
+
+# 💡 Luces realistas
+
+**El pueblo ahora tiene luz de verdad**, y cambia de día, al atardecer y de noche.
+
+![La plaza de día, al atardecer y de noche](luces.png)
+
+- ☀️ El sol, los faroles y las lucecitas iluminan todo, también a tu mochi, y hacen **sombras**
+- ⚙️ ¿Te va lento? Apágalas en **Configuración**, pestaña **Pantalla**
+
+---
 
 # 🪽 ¡A volar!
 

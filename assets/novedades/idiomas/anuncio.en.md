@@ -1,5 +1,16 @@
-version: 0.1.7-beta
-titulo: You can now fly with your wings!
+version: 0.1.8-beta
+titulo: New: realistic lighting!
+
+# 💡 Realistic lighting
+
+**The town now has real light**, and it changes by day, at sunset and at night.
+
+![The square by day, at sunset and at night](luces.png)
+
+- ☀️ The sun, the lanterns and the little lights brighten everything, your mochi too, and cast **shadows**
+- ⚙️ Running slowly? Turn it off in **Settings**, **Display** tab
+
+---
 
 # 🪽 Time to fly!
 

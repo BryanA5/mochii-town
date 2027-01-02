@@ -535,6 +535,11 @@ Configuración ¦ Settings ¦ Настройки ¦ Pengaturan
 Salir del juego ¦ Leave the game ¦ Выйти из игры ¦ Keluar dari game
 Juego ¦ Game ¦ Игра ¦ Game
 Pantalla ¦ Display ¦ Экран ¦ Layar
+Luces realistas ¦ Realistic lighting ¦ Реалистичный свет ¦ Cahaya realistis
+Sol, sombras, reflejos y faroles que iluminan de verdad. Apágalas si el juego va lento. ¦ Sun, shadows, reflections and lanterns that really light things up. Turn it off if the game runs slowly. ¦ Солнце, тени, отражения и фонари, которые по-настоящему светят. Выключи, если игра тормозит. ¦ Matahari, bayangan, pantulan, dan lentera yang benar-benar menerangi. Matikan kalau gamenya lambat.
+Nuevo: luces realistas ¦ New: realistic lighting ¦ Новое: реалистичный свет ¦ Baru: cahaya realistis
+Si el juego te va lento, apágalas aquí arriba: Configuración, pestaña Pantalla. ¦ If the game runs slowly for you, turn it off up here: Settings, Display tab. ¦ Если игра тормозит, выключи его здесь, наверху: Настройки, вкладка «Экран». ¦ Kalau gamenya lambat, matikan di atas sini: Pengaturan, tab Layar.
+Ver la opción ¦ Show me ¦ Показать ¦ Lihat opsinya
 Sonido ¦ Sound ¦ Звук ¦ Suara
 Tiempo de inactividad ¦ Idle time ¦ Время бездействия ¦ Waktu tidak aktif
 minutos ¦ minutes ¦ минут ¦ menit

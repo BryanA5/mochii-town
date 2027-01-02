@@ -158,7 +158,7 @@
 .apaisado .ddraft span { display: inline; }
 
 /* ---------------- the game's own things while drawing: only the chat stays, over the table and clear of the tools */
-.dibujando .topbar, .dibujando .actions, .dibujando .exbar, .dibujando .expanel, .dibujando .zoombox, .dibujando .bagbtn, .dibujando .notes, .dibujando .pcard, .dibujando .fps, .dibujando .popup, .dibujando .fwrap { display: none !important; }
+.dibujando .topbar, .dibujando .lucestip, .dibujando .actions, .dibujando .exbar, .dibujando .expanel, .dibujando .zoombox, .dibujando .bagbtn, .dibujando .notes, .dibujando .pcard, .dibujando .fps, .dibujando .popup, .dibujando .fwrap { display: none !important; }
 .dibujando.mirando .pcard { display: grid !important; } .dibujando.mirando .zoombox { display: flex !important; } .dibujando.mirando .pcard.hidden { display: none !important; }
 .dibujando .chatbtn, .dibujando .logbtn { z-index: 12; } .dibujando .toasts { z-index: 18; top: 60px; }
 .dibujando .chatpanel { z-index: 13; left: calc(var(--chx) * 1px / var(--gz)); width: calc(var(--chw) * 1px / var(--gz)); bottom: calc(var(--chl) * 1px / var(--gz)); height: calc(var(--chh) * 1px / var(--gz)); }

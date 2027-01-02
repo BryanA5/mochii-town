@@ -17,7 +17,7 @@
  *   of wire meet). A bulb with something that moves under it (a character behind it) is drawn
  *   instead in its place in the order, after that thing.
  */
-import { bulbColor, bulbOn, garlandPieces, opaqueAt, WIRE, type GarlandPiece, type MapArt, type MapSprite } from './mapArt.ts';
+import { bulbColor, bulbOn, garlandPieces, opaqueAt, WIRE, type GarlandPiece, type MapArt, type MapSprite, type Pic } from './mapArt.ts';
 
 /** A thing of the map in drawing order: (y, ord) as the old list sorted it; its box in world px. */
 export interface Item { y: number; ord: number; x: number; top: number; w: number; h: number; sp?: MapSprite; piece?: GarlandPiece; still: boolean }
@@ -34,7 +34,7 @@ const CELL = 64;
 
 const PIXELS = new WeakMap<CanvasImageSource, Uint8ClampedArray>();
 /** A picture's RGBA pixels, read once. */
-function pixelsOf(im: HTMLImageElement | HTMLCanvasElement): Uint8ClampedArray {
+function pixelsOf(im: Pic): Uint8ClampedArray {
   let d = PIXELS.get(im);
   if (!d) {
     const c = document.createElement('canvas');
@@ -47,7 +47,7 @@ function pixelsOf(im: HTMLImageElement | HTMLCanvasElement): Uint8ClampedArray {
   return d;
 }
 /** Every pixel solid or empty (no soft edges): drawing it twice gives the same picture. */
-function hardEdged(im: HTMLImageElement | HTMLCanvasElement): boolean {
+function hardEdged(im: Pic): boolean {
   const d = pixelsOf(im);
   for (let i = 3; i < d.length; i += 4) if (d[i] !== 0 && d[i] !== 255) return false;
   return true;
@@ -368,7 +368,7 @@ export class Statics {
    * Moving thing i (frame im, opacity a) and the still things in front of it. When it can, as one
    * picture made once per frame of its animation: the frame with those things already on top.
    */
-  drawMoving(ctx: CanvasRenderingContext2D, i: number, im: HTMLImageElement, a: number, camX: number, camY: number, scale: number) {
+  drawMoving(ctx: CanvasRenderingContext2D, i: number, im: Pic, a: number, camX: number, camY: number, scale: number) {
     const it = this.items[i], sp = it.sp!, front = this.frontOf(i);
     const [sx, sy] = [(it.x - camX) * scale, (it.top - camY) * scale];
     if (a === 1 && sp.sx === 1 && sp.sy === 1 && !front.some((j) => this.out.has(j))) {
