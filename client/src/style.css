@@ -756,6 +756,8 @@ img.logo { display: block; image-rendering: auto; user-select: none; }
   .abtn canvas { width: 32px; height: 34px; }
   .abtn img { width: 22px; height: 27px; }
 }
+/* even less height: the buttons in two columns, or the last one (flying) would go under the expressions */
+@media (max-height: 376px) { .actions { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); } }
 /* the sections of the hair with something put on */
 .subtabs button.used::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ffd117; margin-left: 6px; vertical-align: middle; }
 /* the colors its author painted a hair with */

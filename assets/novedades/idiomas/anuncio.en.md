@@ -1,5 +1,20 @@
 version: 0.1.7-beta
-titulo: Hoods, capes and wings are here!
+titulo: You can now fly with your wings!
+
+# 🪽 Time to fly!
+
+**You asked for it and it's here: with wings on, your mochi can fly.** Every pair of wings in the game works.
+
+![Mochis flying over the hill with their wings](vuelo.png)
+
+- 🦋 **To fly:** put on some wings (in **Characters**, **accessories** tab) and tap the little wings button on the right. On PC, press **C** while standing
+- ⬇️ **To land:** tap the same button. On PC, press **X**
+- ⛰️ **Fly over** the hill, the fences, the rocks and even the mountain's cliff. You can't go through trees, posts or buildings
+- 🚪 To go into the school or the restaurant, land first
+
+---
+
+# 🎀 New accessories
 
 **🎀 58 new accessories for your character!** Find them in **Characters**, in the **accessories** tab.
 

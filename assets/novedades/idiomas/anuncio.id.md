@@ -1,5 +1,20 @@
 version: 0.1.7-beta
-titulo: Tudung, jubah, dan sayap sudah hadir!
+titulo: Sekarang kamu bisa terbang dengan sayapmu!
+
+# 🪽 Ayo terbang!
+
+**Kalian memintanya dan sekarang sudah ada: dengan memakai sayap, mochi-mu bisa terbang.** Semua sayap di game bisa dipakai.
+
+![Para mochi terbang di atas bukit dengan sayapnya](vuelo.png)
+
+- 🦋 **Untuk terbang:** pakai sayap (di **Karakter**, tab **aksesori**) lalu ketuk tombol sayap kecil di sebelah kanan. Di PC, tekan **C** saat berdiri
+- ⬇️ **Untuk turun:** ketuk tombol yang sama. Di PC, tekan **X**
+- ⛰️ **Lewati dari udara** bukit, pagar, batu, bahkan tebing di gunung. Pohon, tiang, dan bangunan tidak bisa ditembus
+- 🚪 Untuk masuk ke sekolah atau restoran, turun dulu ke tanah
+
+---
+
+# 🎀 Aksesori baru
 
 **🎀 58 aksesori baru untuk karaktermu!** Temukan di **Karakter**, di tab **aksesori**.
 

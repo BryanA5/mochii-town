@@ -14,7 +14,8 @@ export interface MountainHost {
   /** Where the questions and lists go (the game's root). */
   root: HTMLElement;
   send: (m: ClientMsg) => void;
-  me: () => Who & { x: number; y: number };
+  /** air: flying over there (nothing asks or takes you until you come down). */
+  me: () => Who & { x: number; y: number; air: boolean };
   player: (id: string) => Who | undefined;
   /** Goes through the door under you (the fade, 'enter', the other map). */
   goThrough: () => void;
@@ -112,8 +113,8 @@ export class Mountain {
 
   /** The place whose rectangle you are in (0 = none). */
   private placeHere(): number {
-    const { x, y } = this.o.me();
-    return this.world?.map.carreras?.find(({ rect: [rx, ry, w, hh] }) => x >= rx && x <= rx + w && y >= ry && y <= ry + hh)?.cupo ?? 0;
+    const { x, y, air } = this.o.me();
+    return air ? 0 : this.world?.map.carreras?.find(({ rect: [rx, ry, w, hh] }) => x >= rx && x <= rx + w && y >= ry && y <= ry + hh)?.cupo ?? 0;
   }
 
   /** Every frame, before drawing. */

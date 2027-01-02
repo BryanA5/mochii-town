@@ -25,7 +25,8 @@ export interface Layers {
 type Out = Uint8ClampedArray;
 
 /** Right under what casts it, and the rest of the shadow. */
-const NEAR = [0.75, 0.69, 0.74], SOFT = [0.89, 0.865, 0.885];
+export const NEAR = [0.75, 0.69, 0.74];
+const SOFT = [0.89, 0.865, 0.885];
 const mul = (o: Out, i: number, k: readonly number[]) => { const p = i * 4; o[p] *= k[0]; o[p + 1] *= k[1]; o[p + 2] *= k[2]; };
 const HAIR_SIDE = [0.87, 0.845, 0.87];
 /** The shine: a lighter tone of the same color (nearly nothing on dark hair). */

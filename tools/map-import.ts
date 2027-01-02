@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { groupChoques, readChoques } from './choques-lib.ts';
+import { canFlyOver } from '../shared/src/vuelo.ts';
 
 const ROOT = fileURLToPath(new URL('../assets/mapa/', import.meta.url));
 const OUT = fileURLToPath(new URL('../shared/src/map.gen.ts', import.meta.url));
@@ -69,6 +70,8 @@ let groundSet: Tsj | null = null;
 const tiles: number[] = [];
 /** Blocked 8x8 cells of the ice, merged into rectangles. */
 const blocks: [number, number, number, number][] = [];
+/** Of those, the ones that also stop whoever flies: trees, posts, signs and buildings (shared/src/vuelo.ts); and the low things flown over (rocks, fences; not the hill). */
+const altos: [number, number, number, number][] = [], bajos: [number, number, number, number][] = [];
 /** Ice (tile property "hielo": the same 4x4 mask of 8 px cells): you skate on it. */
 const ice: [number, number, number, number][] = [];
 /** A 4x4 mask of 8 px cells as rectangles (one per run of 1s in a row). */
@@ -320,6 +323,8 @@ for (const L of tmj.layers as TmjLayer[]) {
       for (const r of rects) if (r[1] + r[3] >= bottom - 0.5) r[3] = Math.max(r[3], (out.sortY ?? o.y) + FRONT - r[1]);
     }
     blocks.push(...rects);
+    if (!canFlyOver(out.name)) altos.push(...rects);
+    else if (!out.name.startsWith('colina-')) bajos.push(...rects);
     if (L.name === 'decoracion_suelo' && !out.flat) warn(`${out.name} está en decoracion_suelo pero su capa no es "suelo".`);
     objects.push(out);
   }
@@ -345,7 +350,7 @@ const fondo = mp.fondo ? color(mp.fondo, '') : undefined;
 const night = { color: color(mp.noche_color, '#2d3a5f'), darkness: Number(mp.noche_oscuridad ?? 1) };
 
 console.log(`${mapName}: ${MW}x${MH} casillas de ${TW} px, ${objects.length} objetos (${objects.filter((o) => o.flat).length} en el suelo), ${blocks.length} zonas de choque, ${shadows.length} sombras sueltas, spawn ${spawn.join(',')}`);
-return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, balon, blocks, ice, exits, garlands, shadows, telesilla, carreras: carreras.length ? carreras : undefined, objects };
+return { cols: MW, rows: MH, groundImage, groundColumns: gs.columns, ground: tiles, kinds, shadow, night, fondo, spawn, balon, blocks, ...(!fondo && { altos, bajos }), ice, exits, garlands, shadows, telesilla, carreras: carreras.length ? carreras : undefined, objects };
 }
 
 /** Interiors kept as files but out of the game: the first café, now the restaurant (take it out of here to bring it back). */
@@ -423,6 +428,8 @@ const lines = [
   '  balon?: [number, number];',
   '  /** Blocked rectangles in world pixels: the objects\' "choque", the walls and the blocked ice. */',
   '  blocks: [number, number, number, number][];',
+  '  /** Only where you can fly (outside): of the blocks, those that also stop whoever flies, and the low things they fly over (see vuelo.ts). */',
+  '  altos?: [number, number, number, number][]; bajos?: [number, number, number, number][];',
   '  /** Ice: world rectangles [x, y, w, h] where the feet skate. */',
   '  ice: [number, number, number, number][];',
   '  /** Ways out: stepping on rect leads to the map destino, in front of its door object puerta. */',

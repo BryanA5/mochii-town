@@ -1,9 +1,38 @@
 // Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.
 export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[]; idiomas?: Record<string, { titulo: string; bloques: any[] }> } = {
-  "id": "2027-01-02T01:27:59.805Z",
+  "id": "2027-01-02T06:10:04.882Z",
   "version": "0.1.7-beta",
-  "titulo": "¡Llegaron las capuchas, las capas y las alas!",
+  "titulo": "¡Ahora puedes volar con tus alas!",
   "bloques": [
+    {
+      "t": "h1",
+      "html": "🪽 ¡A volar!"
+    },
+    {
+      "t": "p",
+      "html": "<b>Lo pidieron y ya está aquí: con unas alas puestas, tu mochi puede volar.</b> Sirven todas las alas del juego."
+    },
+    {
+      "t": "img",
+      "file": "vuelo.png",
+      "alt": "Mochis volando sobre la colina con sus alas"
+    },
+    {
+      "t": "ul",
+      "items": [
+        "🦋 <b>Para volar:</b> ponte unas alas (en <b>Personajes</b>, pestaña <b>accesorios</b>) y toca el botón de las alitas, a la derecha. En PC, pulsa <b>C</b> estando de pie",
+        "⬇️ <b>Para bajar:</b> toca el mismo botón. En PC, pulsa <b>X</b>",
+        "⛰️ <b>Cruza por el aire</b> la colina, las cercas, las piedras y hasta el acantilado de la montaña. Los árboles, los postes y los edificios no se pueden atravesar",
+        "🚪 Para entrar a la escuela o al restaurante, primero baja al suelo"
+      ]
+    },
+    {
+      "t": "hr"
+    },
+    {
+      "t": "h1",
+      "html": "🎀 Accesorios nuevos"
+    },
     {
       "t": "p",
       "html": "<b>🎀 ¡58 accesorios nuevos para tu personaje!</b> Búscalos en <b>Personajes</b>, en la pestaña <b>accesorios</b>."
@@ -150,8 +179,37 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
   ],
   "idiomas": {
     "en": {
-      "titulo": "Hoods, capes and wings are here!",
+      "titulo": "You can now fly with your wings!",
       "bloques": [
+        {
+          "t": "h1",
+          "html": "🪽 Time to fly!"
+        },
+        {
+          "t": "p",
+          "html": "<b>You asked for it and it's here: with wings on, your mochi can fly.</b> Every pair of wings in the game works."
+        },
+        {
+          "t": "img",
+          "file": "vuelo.png",
+          "alt": "Mochis flying over the hill with their wings"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "🦋 <b>To fly:</b> put on some wings (in <b>Characters</b>, <b>accessories</b> tab) and tap the little wings button on the right. On PC, press <b>C</b> while standing",
+            "⬇️ <b>To land:</b> tap the same button. On PC, press <b>X</b>",
+            "⛰️ <b>Fly over</b> the hill, the fences, the rocks and even the mountain's cliff. You can't go through trees, posts or buildings",
+            "🚪 To go into the school or the restaurant, land first"
+          ]
+        },
+        {
+          "t": "hr"
+        },
+        {
+          "t": "h1",
+          "html": "🎀 New accessories"
+        },
         {
           "t": "p",
           "html": "<b>🎀 58 new accessories for your character!</b> Find them in <b>Characters</b>, in the <b>accessories</b> tab."
@@ -298,8 +356,37 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
       ]
     },
     "ru": {
-      "titulo": "Капюшоны, плащи и крылья уже здесь!",
+      "titulo": "Теперь с крыльями можно летать!",
       "bloques": [
+        {
+          "t": "h1",
+          "html": "🪽 Полетели!"
+        },
+        {
+          "t": "p",
+          "html": "<b>Вы просили — и вот оно: с крыльями ваш мочи умеет летать.</b> Подходят любые крылья из игры."
+        },
+        {
+          "t": "img",
+          "file": "vuelo.png",
+          "alt": "Мочи летят над холмом на своих крыльях"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "🦋 <b>Чтобы взлететь:</b> наденьте крылья (раздел <b>Персонажи</b>, вкладка <b>аксессуары</b>) и нажмите кнопку с крылышками справа. На компьютере нажмите <b>C</b>, когда стоите",
+            "⬇️ <b>Чтобы приземлиться:</b> нажмите ту же кнопку. На компьютере нажмите <b>X</b>",
+            "⛰️ <b>Перелетайте</b> через холм, заборы, камни и даже обрыв на горе. Сквозь деревья, столбы и здания пролететь нельзя",
+            "🚪 Чтобы войти в школу или ресторан, сначала приземлитесь"
+          ]
+        },
+        {
+          "t": "hr"
+        },
+        {
+          "t": "h1",
+          "html": "🎀 Новые аксессуары"
+        },
         {
           "t": "p",
           "html": "<b>🎀 58 новых аксессуаров для вашего персонажа!</b> Ищите их в разделе <b>Персонажи</b>, на вкладке <b>аксессуары</b>."
@@ -446,8 +533,37 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
       ]
     },
     "id": {
-      "titulo": "Tudung, jubah, dan sayap sudah hadir!",
+      "titulo": "Sekarang kamu bisa terbang dengan sayapmu!",
       "bloques": [
+        {
+          "t": "h1",
+          "html": "🪽 Ayo terbang!"
+        },
+        {
+          "t": "p",
+          "html": "<b>Kalian memintanya dan sekarang sudah ada: dengan memakai sayap, mochi-mu bisa terbang.</b> Semua sayap di game bisa dipakai."
+        },
+        {
+          "t": "img",
+          "file": "vuelo.png",
+          "alt": "Para mochi terbang di atas bukit dengan sayapnya"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "🦋 <b>Untuk terbang:</b> pakai sayap (di <b>Karakter</b>, tab <b>aksesori</b>) lalu ketuk tombol sayap kecil di sebelah kanan. Di PC, tekan <b>C</b> saat berdiri",
+            "⬇️ <b>Untuk turun:</b> ketuk tombol yang sama. Di PC, tekan <b>X</b>",
+            "⛰️ <b>Lewati dari udara</b> bukit, pagar, batu, bahkan tebing di gunung. Pohon, tiang, dan bangunan tidak bisa ditembus",
+            "🚪 Untuk masuk ke sekolah atau restoran, turun dulu ke tanah"
+          ]
+        },
+        {
+          "t": "hr"
+        },
+        {
+          "t": "h1",
+          "html": "🎀 Aksesori baru"
+        },
         {
           "t": "p",
           "html": "<b>🎀 58 aksesori baru untuk karaktermu!</b> Temukan di <b>Karakter</b>, di tab <b>aksesori</b>."

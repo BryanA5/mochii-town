@@ -513,6 +513,13 @@ unos segundos ¦ a few seconds ¦ несколько секунд ¦ beberapa de
 {0} segundos ¦ {0} seconds ¦ {0} сек. ¦ {0} detik
 El juego se reiniciará en {0*}, por una actualización. ¦ The game will restart in {0}, for an update. ¦ Игра перезапустится через {0} из-за обновления. ¦ Game akan dimulai ulang dalam {0} karena ada pembaruan.
 Girar la cabeza (H) ¦ Turn your head (H) ¦ Повернуть голову (H) ¦ Putar kepala (H)
+Volar (C) ¦ Fly (C) ¦ Взлететь (C) ¦ Terbang (C)
+Bajar al suelo (X) ¦ Land (X) ¦ Приземлиться (X) ¦ Turun ke tanah (X)
+De pie y con alas puestas: volar / bajar al suelo ¦ Standing, wearing wings: fly / land ¦ Стоя, с крыльями: взлететь / приземлиться ¦ Berdiri dengan sayap: terbang / turun ke tanah
+Primero baja al suelo ¦ Land first ¦ Сначала приземлитесь ¦ Turun ke tanah dulu
+Aquí no puedes bajar: busca un lugar libre ¦ You can't land here: look for a clear spot ¦ Здесь нельзя приземлиться: найдите свободное место ¦ Kamu tidak bisa turun di sini: cari tempat kosong
+Para volar, ponte unas alas: editor, Accesorios, Alas ¦ To fly, put on some wings: editor, Accessories, Wings ¦ Чтобы летать, наденьте крылья: редактор, Аксессуары, Крылья ¦ Untuk terbang, pakai sayap: editor, Aksesori, Sayap
+Aquí adentro no se puede volar ¦ You can't fly indoors ¦ В помещении летать нельзя ¦ Tidak bisa terbang di dalam ruangan
 Girar la cabeza ¦ Turn your head ¦ Повернуть голову ¦ Putar kepala
 Comer (E) ¦ Eat (E) ¦ Съесть (E) ¦ Makan (E)
 Comer (E): recoge comida del mapa primero ¦ Eat (E): pick up food from the map first ¦ Съесть (E): сначала возьмите еду на карте ¦ Makan (E): ambil makanan di peta dulu

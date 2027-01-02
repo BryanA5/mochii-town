@@ -244,17 +244,20 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
   const name = cleanChat(String(m.name ?? '').trim().slice(0, NAME_MAX)) || 'Invitado';
   // where they were last time (a free spot near it), or around the spawn point
   const back = Array.isArray(m.at) && m.at.length === 2 && m.at.every((v) => Number.isFinite(v)) ? m.at : null;
-  const mapa = back && isMap(m.mapa) ? m.mapa : MAIN_MAP, world = worldOf(mapa);
-  const at = back
+  const mapa = back && isMap(m.mapa) ? m.mapa : MAIN_MAP, world = worldOf(mapa), appearance = sanitizeAppearance(m.appearance);
+  // who left flying comes back flying, over the same place; without the wings, on the ground near it
+  const flew = m.vuela === true && world.canFly, fly = flew && !!appearance.wings.id;
+  const at = back && flew ? world[fly ? 'skyNear' : 'landNear'](Math.max(0, Math.min(world.w, back[0])), Math.max(0, Math.min(world.h, back[1]))) : back
     ? world.freeSpotNear(Math.max(8, Math.min(world.w - 8, Math.round(back[0]))), Math.max(20, Math.min(world.h - 4, Math.round(back[1]))))
     : world.freeSpotNear(Math.round(world.spawn.x + (Math.random() - 0.5) * 64), Math.round(world.spawn.y + (Math.random() - 0.5) * 48));
   c.p = {
     id: randomUUID().slice(0, 8),
     mapa,
     name,
-    appearance: sanitizeAppearance(m.appearance),
+    appearance,
     x: at.x,
     y: at.y,
+    ...(fly && { fly }),
     anim: 'idle',
     hf: false,
     g: 0,
@@ -285,7 +288,7 @@ async function onHello(c: Client, m: Extract<ClientMsg, { t: 'hello' }>) {
 function onMove(c: Client, m: Extract<ClientMsg, { t: 'move' }>) {
   const p = c.p;
   if (!p || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
-  const { isOnIce, feetBlocked } = worldOf(p.mapa);
+  const { isOnIce, feetBlocked, flyBlocked } = worldOf(p.mapa);
   const now = Date.now();
   const dt = Math.min(1, (now - c.lastMoveAt) / 1000);
   c.lastMoveAt = now;
@@ -296,7 +299,7 @@ function onMove(c: Client, m: Extract<ClientMsg, { t: 'move' }>) {
   // same collisions as the client; the client checks unrounded positions, so a step that rounds
   // onto the edge of a blocked area is still accepted if a neighbouring pixel is free
   const nx = Math.round(p.x + dx * k), ny = Math.round(p.y + dy * k);
-  const free = (x: number, y: number) => !feetBlocked(x, y);
+  const free = (x: number, y: number) => !(p.fly ? flyBlocked : feetBlocked)(x, y);
   if (free(nx, ny) || free(nx - 1, ny) || free(nx + 1, ny) || free(nx, ny - 1) || free(nx, ny + 1)) { p.x = nx; p.y = ny; }
   if (NET_ANIMS.includes(m.anim as Anim)) p.anim = m.anim;
   p.hf = m.hf === true;
@@ -310,7 +313,8 @@ function onEnter(c: Client, m: Extract<ClientMsg, { t: 'enter' }>) {
   const p = c.p;
   if (!p) return;
   // a little room: the position here may be one update behind
-  const door = worldOf(p.mapa).doorAt(p.x, p.y, 16);
+  // (flying, you don't go in: first you come down)
+  const door = p.fly ? null : worldOf(p.mapa).doorAt(p.x, p.y, 16);
   let lift = false;
   if (door && door.mapa === m.mapa) {
     sleds.leave(p.id);
@@ -344,6 +348,7 @@ function onLook(c: Client, m: Extract<ClientMsg, { t: 'look' }>) {
   c.p.name = cleanChat(String(m.name ?? '').trim().slice(0, NAME_MAX)) || c.p.name;
   c.p.appearance = sanitizeAppearance(m.appearance);
   broadcast({ t: 'look', id: c.p.id, name: c.p.name, appearance: c.p.appearance });
+  if (c.p.fly && !c.p.appearance.wings.id) land(c); // the wings are gone
   if (c.userId) { social.touch(c.userId, c.p.name, c.p.appearance); refreshAround(c.userId); }
 }
 
@@ -365,6 +370,23 @@ function onSleep(c: Client, m: Extract<ClientMsg, { t: 'sleep' }>) {
   if (!c.p || !!m.on === !!c.p.sleep) return;
   c.p.sleep = !!m.on;
   broadcast({ t: 'sleep', id: c.p.id, on: c.p.sleep }, c);
+}
+
+/** Comes down: here, or at the nearest place where that can be done (then it is told where). */
+function land(c: Client) {
+  const p = c.p!, at = worldOf(p.mapa).landNear(p.x, p.y), moved = at.x !== p.x || at.y !== p.y;
+  p.fly = false; p.x = at.x; p.y = at.y;
+  if (moved) { c.dirty = true; c.lastMoveAt = Date.now(); }
+  broadcast({ t: 'fly', id: p.id, on: false, ...(moved && at) }, moved ? undefined : c);
+}
+function onFly(c: Client, m: Extract<ClientMsg, { t: 'fly' }>) {
+  const p = c.p;
+  if (!p || !!m.on === !!p.fly) return;
+  if (!m.on) return land(c);
+  // only outside, with wings, and with nothing else going on (drawing, waiting on a sled)
+  if (!worldOf(p.mapa).canFly || !p.appearance.wings.id || p.pinta || Object.values(sleds.queues).some((q) => q.includes(p.id))) return send(c, { t: 'fly', id: p.id, on: false, x: p.x, y: p.y });
+  p.fly = true;
+  broadcast({ t: 'fly', id: p.id, on: true }, c);
 }
 
 function onCry(c: Client, m: Extract<ClientMsg, { t: 'cry' }>) {
@@ -411,7 +433,7 @@ function onTake(c: Client, m: Extract<ClientMsg, { t: 'take' }>) {
 /** A snowball in the hand: only on plain snow (a little room: the position here may be one update behind). */
 function onSnowball(c: Client) {
   const p = c.p;
-  if (!p || p.food === SNOWBALL || isInstrument(p.food) || isSchool(p.food) || cookItem(p.food)) return;
+  if (!p || p.fly || p.food === SNOWBALL || isInstrument(p.food) || isSchool(p.food) || cookItem(p.food)) return;
   const { onSnow } = worldOf(p.mapa);
   if (![[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([dx, dy]) => onSnow(p.x + dx, p.y + dy))) return;
   p.food = SNOWBALL;
@@ -669,6 +691,7 @@ wss.on('connection', (ws) => {
     else if (m.t === 'friendSet') onFriendSet(c, m);
     else if (m.t === 'sleep') onSleep(c, m);
     else if (m.t === 'cry') onCry(c, m);
+    else if (m.t === 'fly') onFly(c, m);
     else if (m.t === 'gesture') onGesture(c, m);
     else if (m.t === 'take') onTake(c, m);
     else if (m.t === 'drop') onDrop(c);
@@ -677,8 +700,8 @@ wss.on('connection', (ws) => {
     else if (m.t === 'eaten') onEaten(c);
     else if (m.t === 'give') onGive(c, m);
     else if (m.t === 'giftAnswer') onGiftAnswer(c, m);
-    else if (m.t === 'silla') onChair(c);
-    else if (m.t === 'trineo') { if (c.p) sleds.on(c.p.id, m); }
+    else if (m.t === 'silla') { if (!c.p?.fly) onChair(c); }
+    else if (m.t === 'trineo') { if (c.p && !(c.p.fly && m.op === 'unir')) sleds.on(c.p.id, m); }
   });
   ws.on('close', () => leaveGame(c));
 });

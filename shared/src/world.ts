@@ -18,6 +18,9 @@ const EDGE = { side: 6, top: 18, bottom: 2 };
 export const FEET_HALF = 8;
 const FEET = [-FEET_HALF, -FEET_HALF / 2, 0, FEET_HALF / 2, FEET_HALF];
 
+/** Flying: over this line (px from the top) only where you can also walk; and the size of the cells of the ground you can walk to. */
+const SKY = 100, STEP = 2;
+
 type Rect = [x: number, y: number, w: number, h: number];
 /** A way to another map: stepping on rect puts you on `mapa` at (x, y), looking up or down. */
 export interface Door { rect: Rect; mapa: string; x: number; y: number; look: 'up' | 'down' }
@@ -36,12 +39,72 @@ function build(name: string) {
     return mask;
   };
   const blocked = maskOf(m.blocks), ice = maskOf(m.ice);
+  /** Flying (only outside): what stops you too, and the low things you fly over. */
+  const canFly = !!m.altos;
+  const high = m.altos && maskOf(m.altos), low = m.bajos && maskOf(m.bajos);
+  /** The buildings' pictures: behind a roof nobody would see you, so you fly there only where you can also walk. */
+  const roofs = canFly ? m.objects.filter((o) => o.door && !o.flat && o.y - o.y0 > 200).map((o): Rect => [o.x0 + 8, o.y0 + 8, (o.x - o.x0) * 2 - 16, o.y - o.y0 - 8]) : [];
   const isBlocked = (px: number, py: number): boolean => {
     if (px < EDGE.side || py < EDGE.top || px >= w - EDGE.side || py >= h - EDGE.bottom) return true;
     return blocked[Math.floor(py) * w + Math.floor(px)] === 1;
   };
   /** Can a character NOT stand here? Its feet (x - FEET_HALF … x + FEET_HALF, at y) must all be free. */
   const feetBlocked = (px: number, py: number) => FEET.some((d) => isBlocked(px + d, py));
+  /** Flying: can't you be over this place? A tree, a post or a building is there, or the sky's upper edge (you would leave the screen). */
+  const flyBlocked = (px: number, py: number) => {
+    if (!high) return true;
+    if (px < EDGE.side + FEET_HALF || px >= w - EDGE.side - FEET_HALF || py < EDGE.top || py >= h - EDGE.bottom) return true;
+    if (FEET.some((d) => high[Math.floor(py) * w + Math.floor(px + d)] === 1)) return true;
+    return (py < SKY || roofs.some(([x, y, rw, rh]) => px >= x && px <= x + rw && py >= y && py <= y + rh)) && feetBlocked(px, py);
+  };
+  /**
+   * The ground you can walk to from the start, as cells of STEP px (found once, when someone first flies): only there you can
+   * land, so nobody ends up shut in behind some rocks or on the wrong side of a cliff.
+   */
+  let walk: { cols: number; rows: number; on: Uint8Array } | null = null;
+  const walkable = () => {
+    if (walk) return walk;
+    const cols = Math.ceil(w / STEP), rows = Math.ceil(h / STEP), on = new Uint8Array(cols * rows);
+    const from = freeSpotNear(m.spawn[0], m.spawn[1]), todo = [Math.floor(from.y / STEP) * cols + Math.floor(from.x / STEP)];
+    on[todo[0]] = 1;
+    while (todo.length) {
+      const i = todo.pop()!, cx = i % cols, cy = (i - cx) / cols;
+      for (const [x, y] of [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]]) {
+        if (x < 0 || y < 0 || x >= cols || y >= rows || on[y * cols + x] || feetBlocked(x * STEP, y * STEP)) continue;
+        on[y * cols + x] = 1; todo.push(y * cols + x);
+      }
+    }
+    return (walk = { cols, rows, on });
+  };
+  /** Can whoever flies here come down? */
+  const canLand = (px: number, py: number) => {
+    if (!canFly || feetBlocked(px, py)) return false;
+    const { cols, rows, on } = walkable(), cx = Math.floor(px / STEP), cy = Math.floor(py / STEP);
+    for (let y = Math.max(0, cy - 1); y <= Math.min(rows - 1, cy + 1); y++) for (let x = Math.max(0, cx - 1); x <= Math.min(cols - 1, cx + 1); x++) if (on[y * cols + x]) return true;
+    return false;
+  };
+  /** The nearest place to come down to (here, if it is one). */
+  const landNear = (px: number, py: number): { x: number; y: number } => {
+    const x = Math.round(px), y = Math.round(py);
+    if (!canFly) return freeSpotNear(x, y);
+    if (canLand(x, y)) return { x, y };
+    const { cols, on } = walkable();
+    let best = -1, d = Infinity;
+    for (let i = 0; i < on.length; i++) if (on[i]) { const dx = (i % cols) * STEP - x, dy = Math.floor(i / cols) * STEP - y, k = dx * dx + dy * dy; if (k < d) { d = k; best = i; } }
+    return best < 0 ? { x: m.spawn[0], y: m.spawn[1] } : { x: (best % cols) * STEP, y: Math.floor(best / cols) * STEP };
+  };
+  /** The place to go on flying from: here, or right beside it (positions travel rounded); else, over the nearest ground. */
+  const skyNear = (px: number, py: number): { x: number; y: number } => {
+    const x = Math.round(px), y = Math.round(py);
+    for (let r = 0; r <= 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !flyBlocked(x + dx, y + dy)) return { x: x + dx, y: y + dy };
+    return landNear(x, y);
+  };
+  /** Is there ground right under someone flying, for their shadow? (not past the cliff, nor on the hill's wall) */
+  const shadowAt = (px: number, py: number): boolean => {
+    const x = Math.floor(px), y = Math.floor(py);
+    if (x < 0 || y < 0 || x >= w || y >= h) return false;
+    return blocked[y * w + x] !== 1 || low?.[y * w + x] === 1 || high?.[y * w + x] === 1;
+  };
   /** Are the feet (x, y) on ice? */
   const isOnIce = (px: number, py: number): boolean => {
     const x = Math.floor(px), y = Math.floor(py);
@@ -100,7 +163,7 @@ function build(name: string) {
   const doorAt = (px: number, py: number, margin = 0) => doors.find(({ rect: [x, y, rw, rh] }) =>
     px >= x - margin && px <= x + rw + margin && py >= y - margin && py <= y + rh + margin) ?? null;
 
-  return { name, map: m, w, h, spawn: { x: m.spawn[0], y: m.spawn[1] }, objects: m.objects, feetBlocked, isOnIce, groundAt, onSnow, seatNear, seatLift, freeSpotNear, doors, doorAt };
+  return { name, map: m, w, h, spawn: { x: m.spawn[0], y: m.spawn[1] }, objects: m.objects, feetBlocked, isOnIce, groundAt, onSnow, seatNear, seatLift, freeSpotNear, canFly, flyBlocked, canLand, landNear, skyNear, shadowAt, doors, doorAt };
 }
 export type World = ReturnType<typeof build>;
 

@@ -44,6 +44,8 @@ export interface PlayerState {
   sleep?: boolean;
   /** Crying (an action that stays on until they turn it off). */
   cry?: boolean;
+  /** In the air, with their wings (only outside; see vuelo.ts). */
+  fly?: boolean;
   /** Drawing: an easel in front of them. cara: the side they face; hoja: the sheet has something drawn. */
   pinta?: Painting; cara?: 1 | -1; hoja?: boolean;
   /** What the hand holds: a food (its name in assets/sprites/comida/), SNOWBALL, an instrument, or nothing. */
@@ -78,7 +80,7 @@ export type ClientMsg =
   /** Throws the snowball in the hand to the ground point (x, y). */
   | { t: 'throw'; x: number; y: number }
   /** bolsa: a guest's secret key to their backpack (an account's goes with the account). */
-  | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number]; mapa?: string; bolsa?: string }
+  | { t: 'hello'; token?: string; name: string; appearance: Appearance; at?: [number, number]; mapa?: string; bolsa?: string; vuela?: boolean }
   /** Stepped on a door that leads to this map: the server answers with 'map'. */
   | { t: 'enter'; mapa: string }
   | { t: 'move'; x: number; y: number; anim: Anim; hf?: boolean; g?: number; ex?: Expression | null }
@@ -100,6 +102,8 @@ export type ClientMsg =
   | { t: 'friendSet'; to: string; note?: string; pin?: boolean }
   /** /zzz (on) or woke up (moved, wrote something). */
   | { t: 'sleep'; on: boolean }
+  /** Takes off, or comes down here (or at the nearest place where that can be done). */
+  | { t: 'fly'; on: boolean }
   /** Started or stopped crying. */
   | { t: 'cry'; on: boolean }
   /** Waves, nods or shakes the head (once: everyone plays it). */
@@ -158,6 +162,8 @@ export type ServerMsg =
   | { t: 'otraVentana' }
   | { t: 'sleep'; id: string; on: boolean }
   | { t: 'cry'; id: string; on: boolean }
+  /** Took off or came down; x, y: put there by the server (it was not a place to land, or the wings are gone). To yourself: only then. */
+  | { t: 'fly'; id: string; on: boolean; x?: number; y?: number }
   | { t: 'gesture'; id: string; g: Gesture }
   /** Map food i was taken (on: false, hidden for everyone) or came back (on: true). */
   | { t: 'food'; i: number; on: boolean }

@@ -19,7 +19,7 @@ export function getFrame(app: Appearance, pose: PoseName, headFlip = false, gaze
   let m = cache.get(app);
   if (!m) cache.set(app, (m = new Map()));
   // every field separated: "walk1" + gaze 2 must not read as "walk12" with the eyes centered
-  const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}${face.noShadow ? '/ns' : ''}${face.item ? '/' + face.item : ''}${face.head ? '/h' + face.head : ''}${face.tears !== undefined ? '/t' + face.tears : ''}${full ? '/full' : ''}`;
+  const key = `${pose}/${headFlip ? 1 : 0}/${gaze}/${face.eyes ?? ""},${face.eyesL ?? ""},${face.brows ?? ""},${face.mouth ?? ""},${face.look ?? ""},${face.lookL ?? ""}${face.noShadow ? '/ns' : ''}${face.item ? '/' + face.item : ''}${face.head ? '/h' + face.head : ''}${face.tears !== undefined ? '/t' + face.tears : ''}${face.fly !== undefined ? '/f' + face.fly : ''}${face.wings ? '/w' : ''}${full ? '/full' : ''}`;
   let cv = frames.get(m, key);
   if (!cv) {
     const fr = renderCharacter(app, pose, headFlip, gaze, face, false, full);
@@ -148,6 +148,8 @@ const TRANS_MS = 120;
 /** Poses from standing to lying down, in order (the artist's sit and lie sequences). */
 const LADDER: PoseName[] = ['stand', 'sitA', 'sitB', 'sit', 'kneel', 'lie'];
 const STEP: Record<Anim, number> = { idle: 0, walk: 0, run: 0, sit: 3, lie: 5, skate: 0 };
+/** In the air: one of the walk's frames (every garment has it drawn), a foot behind. */
+const AIR_POSE: PoseName = 'walk3';
 /** Pushing on the ice: one leg, glide, the other leg, glide (ms each). */
 const SKATE_CYCLE: [PoseName, number][] = [['skate1', 180], ['stand', 220], ['skate2', 180], ['stand', 220]];
 const SKATE_MS = SKATE_CYCLE.reduce((t, s) => t + s[1], 0);
@@ -191,6 +193,7 @@ export class Animator {
   pose(now: number): PoseName {
     const p = this.peek(now);
     if (p) return p;
+    if (this.air) return AIR_POSE;
     if (this.anim === 'walk' || this.anim === 'run')
       return `walk${Math.floor(now / (this.anim === 'run' ? RUN_MS : WALK_MS)) % WALK_FRAMES}` as PoseName;
     if (this.anim === 'skate') {
@@ -206,6 +209,8 @@ export class Animator {
     else if (dx > 0.01) this.face = 1;
   }
 
+  /** Flying: the legs hang, one bent, whatever it does. */
+  air = false;
   /** True while a sit/lie/get-up animation is playing. */
   busy(now: number) { return this.peek(now) !== null; }
 }
@@ -258,13 +263,44 @@ export function headCenterOf(pose: PoseName, face: 1 | -1): [number, number] {
   return [x * face, y];
 }
 
+/** Leaning forward while flying: how many rows down from the neck move one more pixel back. */
+const LEAN_ROWS = [0, 9, 5.5];
+const leans = new WeakMap<HTMLCanvasElement, HTMLCanvasElement[]>();
+/** The same frame leaning: its rows move whole, everything worn with them, so nothing loses its shape. */
+function leaned(cv: HTMLCanvasElement, pose: PoseName, k: number): HTMLCanvasElement {
+  if (!LEAN_ROWS[k]) return cv;
+  let all = leans.get(cv);
+  if (!all) leans.set(cv, (all = []));
+  let o = all[k];
+  if (!o) {
+    o = all[k] = document.createElement('canvas');
+    o.width = cv.width; o.height = cv.height;
+    const g = o.getContext('2d', IN_MEMORY)!, neck = PAD_TOP + POSE_BITMAPS[pose].nk[1] + 2;
+    g.drawImage(cv, 0, 0, cv.width, neck, 0, 0, cv.width, neck);
+    for (let y = neck; y < cv.height; y++) g.drawImage(cv, 0, y, cv.width, 1, -Math.round((y - neck) / LEAN_ROWS[k]), y, cv.width, 1);
+  }
+  return o;
+}
+/** What is drawn for a look, from back to front: one frame, or flying, the wings (they beat on their own, so few pictures are needed) and the body. */
+function framesOf(app: Appearance, pose: PoseName, headFlip: boolean, gaze: number, look: FaceOverride): HTMLCanvasElement[] {
+  if (look.fly === undefined) return [getFrame(app, pose, headFlip, gaze, look, true)];
+  const { lean = 0, fly, ...rest } = look, legs = look.legs ?? pose;
+  return [
+    getFrame(app, legs, headFlip, 0, { fly, wings: true, noShadow: true }, true),
+    leaned(getFrame(app, pose, headFlip, gaze, { ...rest, fly: -1 }, true), legs, lean),
+  ];
+}
+
 /**
  * Draws the character with its feet at integer (x, y), `scale` device pixels per sprite pixel.
  * face = -1 mirrors the sprite around its feet (walking or resting towards the left).
  * headFlip turns only the head to the other side; gaze is where the pupils look.
  */
 export function drawCharacter(ctx: CanvasRenderingContext2D, app: Appearance, pose: PoseName, x: number, y: number, scale = 1, face: 1 | -1 = 1, headFlip = false, gaze = 0, look: FaceOverride = {}) {
-  const cv = getFrame(app, pose, headFlip, gaze, look, true), { im, x: fx, y: fy } = onSheet(cv);
+  for (const cv of framesOf(app, pose, headFlip, gaze, look)) drawFrame(ctx, cv, x, y, scale, face);
+}
+function drawFrame(ctx: CanvasRenderingContext2D, cv: HTMLCanvasElement, x: number, y: number, scale: number, face: 1 | -1) {
+  const { im, x: fx, y: fy } = onSheet(cv);
   const top = Math.round(y - ANCHOR_Y * scale) - PAD_TOP * scale;
   if (face === 1) {
     ctx.drawImage(im, fx, fy, cv.width, cv.height, Math.round(x - ANCHOR_X * scale) - PAD_X * scale, top, cv.width * scale, cv.height * scale);
@@ -299,7 +335,9 @@ function outlineOf(cv: HTMLCanvasElement, color: string) {
  * arguments as drawCharacter.
  */
 export function drawCharacterOutline(ctx: CanvasRenderingContext2D, app: Appearance, pose: PoseName, x: number, y: number, scale = 1, face: 1 | -1 = 1, headFlip = false, gaze = 0, look: FaceOverride = {}) {
-  const o = outlineOf(getFrame(app, pose, headFlip, gaze, look, true), '#fff');
+  for (const cv of framesOf(app, pose, headFlip, gaze, look)) drawOutline(ctx, outlineOf(cv, '#fff'), x, y, scale, face);
+}
+function drawOutline(ctx: CanvasRenderingContext2D, o: HTMLCanvasElement, x: number, y: number, scale: number, face: 1 | -1) {
   const top = Math.round(y - ANCHOR_Y * scale) - (PAD_TOP + 1) * scale;
   if (face === 1) {
     ctx.drawImage(o, Math.round(x - ANCHOR_X * scale) - (PAD_X + 1) * scale, top, o.width * scale, o.height * scale);

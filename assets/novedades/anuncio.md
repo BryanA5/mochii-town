@@ -63,7 +63,22 @@
     como este bloque. Sirve para dejarte notas o esconder algo sin borrarlo.
 -->
 version: 0.1.7-beta
-titulo: ¡Llegaron las capuchas, las capas y las alas!
+titulo: ¡Ahora puedes volar con tus alas!
+
+# 🪽 ¡A volar!
+
+**Lo pidieron y ya está aquí: con unas alas puestas, tu mochi puede volar.** Sirven todas las alas del juego.
+
+![Mochis volando sobre la colina con sus alas](vuelo.png)
+
+- 🦋 **Para volar:** ponte unas alas (en **Personajes**, pestaña **accesorios**) y toca el botón de las alitas, a la derecha. En PC, pulsa **C** estando de pie
+- ⬇️ **Para bajar:** toca el mismo botón. En PC, pulsa **X**
+- ⛰️ **Cruza por el aire** la colina, las cercas, las piedras y hasta el acantilado de la montaña. Los árboles, los postes y los edificios no se pueden atravesar
+- 🚪 Para entrar a la escuela o al restaurante, primero baja al suelo
+
+---
+
+# 🎀 Accesorios nuevos
 
 **🎀 ¡58 accesorios nuevos para tu personaje!** Búscalos en **Personajes**, en la pestaña **accesorios**.
 

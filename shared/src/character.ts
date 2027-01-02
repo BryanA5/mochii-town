@@ -4,7 +4,8 @@
  * level, and is recolored from the player's skin and clothes. Hairstyles are the artist's pixels too
  * (recolored tone by tone); clothes accessories are overlays with automatic outlines. Runs in the browser and in Node (returns raw RGBA).
  */
-import { RELIEVE, relieveHair, relieveShadows } from './relieve.ts';
+import { NEAR, RELIEVE, relieveHair, relieveShadows } from './relieve.ts';
+import { beatStamp } from './vuelo.ts';
 import { hexToRgb, isHex, outlineOf, shadowOf, deepOf, lightOf, mix, type RGB } from './color.ts';
 import { MARKINGS } from './markings.ts';
 import {
@@ -400,6 +401,8 @@ export function sanitizeAppearance(raw: unknown): Appearance {
 
 /** Slots whose colors can have a custom outline. */
 export const OUTLINE_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'hairBase', 'hairLocks', 'hairBangs', 'top', 'bottom', 'shoes', 'socks', 'head', 'face', 'glasses', 'neck', 'horns', 'tail', 'phones', 'hood', 'cape', 'wings', 'pigtailL', 'pigtailR'];
+/** The wings worn, by name (undefined: none). */
+export const wingsName = (app: Appearance): string | undefined => WING_ART[app.wings.id - 1]?.name;
 /** The custom outline of an item's color i, or null (automatic, or custom outlines off). */
 export function customOutline(app: Appearance, slot: ItemSlot, i: number): string | null {
   return app.outlines && OUTLINE_SLOTS.includes(slot) ? app[slot].o?.[i] ?? null : null;
@@ -447,7 +450,11 @@ export interface FaceOverride {
   /** The head moved (px, on screen as drawn) and the face moved on it a little more: nodding, shaking the head. */
   head?: [dx: number, dy: number, faceX: number, faceY: number];
   /** Crying: the frame of the tears (0 .. TEAR_FRAMES - 1). */
-  tears?: number }
+  tears?: number;
+  /** Flying: the frame of the wings' beat; only when drawing: -1 = the body without its wings, and `wings` = only them (see drawCharacter). */
+  fly?: number; wings?: boolean;
+  /** Flying forward: how much the body leans from the neck down (only when drawing, 0 = not at all). */
+  lean?: number }
 /** Frames of the tears' loop. */
 export const TEAR_FRAMES = 6;
 export function expressionFace(e: Expression | null): FaceOverride {
@@ -1228,6 +1235,8 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   const playing = seated && !!itemArt;
   const armAt = (x: number, y: number) => 'abcABC'.includes(pose.bm.tags[y - pose.bm.oy]?.[x - pose.bm.ox] ?? '.');
   const nearArm = (x: number, y: number) => armAt(x, y) || armAt(x - 1, y) || armAt(x + 1, y) || armAt(x, y - 1) || armAt(x, y + 1);
+  /** Drawing only the wings: all their pixels, also those behind the body (it leans on its own, and would uncover a hole): color, is it outline. */
+  const behind = new Map<number, [number, boolean]>();
   const drawArt = (st: ArtStamp, slot: ItemSlot, z: number, g: string, at: (x: number, y: number) => [number, number]) => {
     const tint = artTint(slot), two = st.pal.some(isSecond), tint2 = two ? artTint(slot, 1) : tint;
     const idx = st.pal.map((c) => (isFixed(c) ? b.colorIdx(c.slice(1)) : isSecond(c) ? tint2(c.slice(1)) : tint(c)));
@@ -1241,6 +1250,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
       const [x, y] = at(st.ox + rx, st.oy + ry);
       if (playing && z > 5.7 && z < 6 && armAt(x, y)) return;
       const up = g === 'topArt' && y < pose.hy + HH + RAISED && nearArm(x, y);
+      if (face.wings && g === 'wingArt' && inside(x, y)) behind.set(pxAt(x, y), [idx[parseInt(ch, 36)], parseInt(ch, 36) === lineAt]);
       const i = b.set(x, y, { z: up ? RAISED_Z.art : z, g, col: idx[parseInt(ch, 36)] });
       if (i >= 0) { b.fx[i] = 1; const k = parseInt(ch, 36); if (k === lineAt) b.line[i] = 1; if (back) b.vol[i] = 2; else if (k === plain) b.vol[i] = 1; }
     }));
@@ -1278,11 +1288,14 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   // on the back: the wings behind everything, the cape over the pigtails and under the tail and the long hair.
   // They follow the neck. Walking, the wings beat a little and the cape trails behind.
   const [nx, ny] = pose.bm.nk, step = /^walk(\d+)$/.exec(poseName), phase = step ? (+step[1] / WALK_FRAMES) * 2 * Math.PI : 0;
-  const moving = !!step || poseName === 'skate1' || poseName === 'skate2';
-  if (wingArt) drawArt(resting(wingArt, ANCHOR_Y - ny), 'wings', 0.2, 'wingArt', (x, y) => [nx + x, ny + y + (step ? Math.round((Math.max(0, Math.abs(x) - 4) / 40) * 4 * Math.sin(phase)) : 0)]);
+  const moving = !!step || poseName === 'skate1' || poseName === 'skate2', fly = face.fly;
+  if (wingArt && fly !== undefined) {
+    // in the air: the beat of these wings (no ground to rest on)
+    if (fly >= 0) drawArt(beatStamp(wingArt, wingArt.name, fly, artOutlineIdx(wingArt).toString(36)), 'wings', 0.2, 'wingArt', (x, y) => [nx + x, ny + y]);
+  } else if (wingArt) drawArt(resting(wingArt, ANCHOR_Y - ny), 'wings', 0.2, 'wingArt', (x, y) => [nx + x, ny + y + (step ? Math.round((Math.max(0, Math.abs(x) - 4) / 40) * 4 * Math.sin(phase)) : 0)]);
   if (capeArt) {
     const long = capeArt.rows.length;
-    drawArt(resting(capeArt, ANCHOR_Y - ny), 'cape', 0.5, 'capeArt', (x, y) => {
+    drawArt(fly === undefined ? resting(capeArt, ANCHOR_Y - ny) : capeArt, 'cape', 0.5, 'capeArt', (x, y) => {
       const t = Math.max(0, y - capeArt.oy) / long;
       return [nx + x - (moving ? Math.round(t ** 1.5 * (3 + 1.5 * Math.sin(phase + 2 * t))) : 0), ny + y];
     });
@@ -1397,6 +1410,15 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   if (RELIEVE.on) relieveHair(out, layered, [PAD_X + hx + Math.min(hm(0), hm(HW - 1)), PAD_TOP + hy, HW]);
   stampFace(out, b, hx + faceX, hy + faceY, app, hm, gaze, skinLine, face.tears);
   if (RELIEVE.on) relieveShadows(out, layered, PAD_TOP + hy + Math.min(EYE_BOX_L.y, EYE_BOX_R.y));
+  if (face.wings) {
+    const w = b.groups.indexOf('wingArt');
+    for (let i = 0; i < N; i++) {
+      if (b.g[i] === w) continue;
+      const p = behind.get(i), c = p && b.colors[p[0]], k = p && !p[1] && RELIEVE.on ? NEAR : [1, 1, 1];
+      if (c) for (let j = 0; j < 3; j++) out[i * 4 + j] = c[j] * k[j];
+      out[i * 4 + 3] = c ? 255 : 0;
+    }
+  }
   if (full) return { width: FULL_W, height: FULL_H, ox: PAD_X, oy: PAD_TOP, data: out };
   const cut = new Uint8ClampedArray(FRAME_W * FRAME_H * 4);
   for (let y = 0; y < FRAME_H; y++) cut.set(out.subarray(pxAt(0, y) * 4, pxAt(FRAME_W, y) * 4), y * FRAME_W * 4);
