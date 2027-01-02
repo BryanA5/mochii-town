@@ -881,6 +881,34 @@ function pressedHair(h: HairLayers, hat: AccessoryArt | undefined) {
   return out;
 }
 /**
+ * A hat worn over a hood. The hood stays whole behind it (its ears, eyes or fin show beside and above the hat);
+ * lift: the rows a low hat (a cap, a beret) goes up to sit on the hood's top instead of inside it;
+ * bits: what would be left of a tip behind a tall hat, a loose crumb floating over its crown: not drawn.
+ */
+const ON_HOOD = new Map<string, { lift: number; bits: Set<string> }>();
+function hatOnHood(hood: AccessoryArt, hat: AccessoryArt) {
+  const key = hood.name + '|' + hat.name, known = ON_HOOD.get(key);
+  if (known) return known;
+  const cells = (a: AccessoryArt) => a.rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === '.' ? [] : [[a.ox + x, a.oy + y] as const])));
+  const plain = HOOD_ART[0], mid = plain.ox + plain.rows[0].length / 2, crown = (a: AccessoryArt) => Math.min(...cells(a).filter(([x]) => Math.abs(x - mid) < 7).map(([, y]) => y));
+  const lift = Math.max(0, Math.min(4, crown(hat) - crown(plain) + 1));
+  const covered = new Set(cells(hat).map(([x, y]) => x + ',' + (y - lift))), left = new Set(cells(hood).map(([x, y]) => x + ',' + y).filter((k) => !covered.has(k)));
+  const bits = new Set<string>(), tall = crown(hat) < crown(plain) - 8;
+  while (tall && left.size) {
+    const piece = [left.values().next().value!];
+    left.delete(piece[0]);
+    for (const k of piece) {
+      const [x, y] = k.split(',').map(Number);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = x + dx + ',' + (y + dy); if (left.delete(n)) piece.push(n); }
+    }
+    const xs = piece.map((k) => +k.split(',')[0]);
+    if (piece.length < 45 && Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - mid) < 7) for (const k of piece) bits.add(k);
+  }
+  const out = { lift, bits };
+  ON_HOOD.set(key, out);
+  return out;
+}
+/**
  * Long hair rests on the ground when sitting or lying: how many rows above it each column ends
  * (g: the ground's row in the drawing). The ends are rounded and each lock ends in its own tip.
  */
@@ -1330,21 +1358,18 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   // horns and animal ears: over the front hair, under hats
   const hornArt = HORN_ART[app.horns.id - 1];
   if (hornArt) drawArt(hornArt, 'horns', 8.5, 'hornArt', (x, y) => [hx + hm(x), hy + y]);
+  const over = hoodArt && worn && !worn.loose ? hatOnHood(hoodArt, worn) : null;
   // the hood: over the front hair, under raised arms, horns (they come through it), headphones and hats; its lining, behind the head
   if (hoodArt) {
     const at = (x: number, y: number): [number, number] => [hx + hm(x), hy + y];
     if (hoodArt.other) drawArt(hoodArt.other, 'hood', 1.1, 'hoodBack', at);
-    // a hat over the hood presses its tip (or its animal ears) down: nothing of it above the hat's lower edge
-    const low = new Map<number, number>();
-    if (worn && !worn.loose) worn.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') low.set(worn.ox + x, worn.oy + y); }));
-    const xs = [...low.keys()], xl = Math.min(...xs), xr = Math.max(...xs);
-    drawArt(hoodArt, 'hood', 8.1, 'hoodArt', (x, y) => (y < (low.get(Math.max(xl, Math.min(xr, x))) ?? -99) ? [x, -999] : at(x, y)));
+    drawArt(hoodArt, 'hood', 8.1, 'hoodArt', (x, y) => (over?.bits.has(x + ',' + y) ? [x, -999] : at(x, y)));
   }
   // headphones: over the front hair and the horns, under hats
   const phoneArt = PHONE_ART[app.phones.id - 1];
   if (phoneArt) drawArt(phoneArt, 'phones', 8.7, 'phoneArt', (x, y) => [hx + hm(x), hy + y]);
   const headArt = HEAD_ART[app.head.id - ART_FROM.head];
-  if (headArt) drawArt(headArt, 'head', headArt.loose ? 8.95 : 9, 'headArt', (x, y) => [hx + hm(x), hy + y]);
+  if (headArt) drawArt(headArt, 'head', headArt.loose ? 8.95 : 9, 'headArt', (x, y) => [hx + hm(x), hy + y - (over?.lift ?? 0)]);
 
   // 3. ground shadow + outlines (the artist's pixels keep their own outline)
   const out = new Uint8ClampedArray(N * 4);
