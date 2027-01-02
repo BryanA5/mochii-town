@@ -1,0 +1,47 @@
+{
+ "1-capucha": {
+  "color": [
+   "#7c8bb8"
+  ]
+ },
+ "2-capucha-puntiaguda": {
+  "color": [
+   "#4f7a5a",
+   "#e0b85c"
+  ]
+ },
+ "3-capucha-de-gato": {
+  "color": [
+   "#4a4657",
+   "#ff9ec4"
+  ]
+ },
+ "4-capucha-de-conejo": {
+  "color": [
+   "#fff6f0",
+   "#ffb3c4"
+  ]
+ },
+ "5-capucha-de-oso": {
+  "color": [
+   "#a5714b",
+   "#f0c8a0"
+  ]
+ },
+ "6-capucha-de-rana": {
+  "color": [
+   "#7cc255"
+  ]
+ },
+ "7-capucha-de-dinosaurio": {
+  "color": [
+   "#6cb86a",
+   "#ffb347"
+  ]
+ },
+ "8-capucha-de-tiburon": {
+  "color": [
+   "#7a9ab8"
+  ]
+ }
+}

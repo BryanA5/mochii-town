@@ -13,7 +13,7 @@
 // grown from the previous version of the pose (or from parado for new walk frames), then set by
 // the part map (applyParts). A pose without a map gets its arms measured instead (fixArms).
 import { readdirSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs';
-import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, PIGTAIL_DIRS, HAIR_PART_DIRS, TAIL_ART_DIR, PHONE_ART_DIR, INSTRUMENT_DIRS, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, readWide, toPalette, walkFile } from './sprites-lib.ts';
+import { BODY_DIR, PARTS_DIR, PART_COLORS, BOTTOM_ART_DIR, HEAD_ART_DIR, NECK_ART_DIR, HORN_ART_DIR, EAR_ART_DIR, SOCK_ART_DIR, SHOE_ART_DIR, FACE_ART_DIR, GLASSES_ART_DIR, PIGTAIL_DIRS, HAIR_PART_DIRS, TAIL_ART_DIR, PHONE_ART_DIR, HOOD_ART_DIR, CAPE_ART_DIR, WING_ART_DIR, INSTRUMENT_DIRS, HAIR_DIR, HAIR_BACK_DIR, TOP_ART_DIR, BROW_DIR, MOUTH_DIR, EYE_DIR, PUPIL_DIR, PUPIL_NAMES, GEN_FILE, FRAME, FIXED_POSES, FOREARM_COLORS, BODY_PAL, HAIR_PAL, FACE_CHARS, readGrid, readPixels, readWide, toPalette, walkFile } from './sprites-lib.ts';
 import { POSE_BITMAPS } from '../shared/src/poses.gen.ts';
 import { encodePng } from './png.ts';
 import { autoGarment, anchor, looseness, type GarmentConfig, type Part, type Parts, type Pixels, type PoseBody } from './ropa-auto.ts';
@@ -826,11 +826,29 @@ const hipOf = (p: Out): [number, number] => {
 const HIP_BASE = new Map(FIXED_POSES.filter(([, pose, base]) => base && pose !== 'lieSled').map(([, pose, base]) => [pose, base!]));
 const HIPS = Object.fromEntries(poses.map((p) => [p.name, hipOf(poses.find((q) => q.name === HIP_BASE.get(p.name)) ?? p)]));
 for (const n in HIPS) if (/^walk\d+$/.test(n)) HIPS[n][0] = HIPS.stand[0];
-/** One PNG per accessory, aligned with parado.png, as a stamp relative to (ax, ay). */
-function accessories(root: URL, what: string, ax: number, ay: number, aboveGround = false) {
-  return (existsSync(root) ? readdirSync(root) : [])
-    .filter((f) => /^\d+-.+\.png$/i.test(f))
-    .sort((a, b) => parseInt(a) - parseInt(b))
+/** opciones.json of an accessory folder, by file name: color = the colors it starts with (two with color2/),
+ *  suelto = it does not press the hair under it (tiaras, bows). */
+type AccOptions = Record<string, { color?: string[]; suelto?: boolean }>;
+/** One PNG per accessory, aligned with parado.png, as a stamp relative to (ax, ay).
+ *  extra: a subfolder with the part of each one that goes on the other side of the body (same file names). */
+function accessories(root: URL, what: string, ax: number, ay: number, aboveGround = false, extra?: string) {
+  const optUrl = new URL('opciones.json', root);
+  const opts: AccOptions = existsSync(optUrl) ? JSON.parse(readFileSync(optUrl, 'utf8')) : {};
+  const names = (existsSync(root) ? readdirSync(root) : []).filter((f) => /^\d+-.+\.png$/i.test(f)).sort((a, b) => parseInt(a) - parseInt(b));
+  for (const k of Object.keys(opts)) if (!names.includes(k + '.png')) warn.push(`${what}/opciones.json: "${k}" no es ningún PNG de la carpeta`);
+  const others = new Map<string, Stamp>();
+  if (extra) for (const f of names) {
+    const dir = new URL(extra + '/', root);
+    if (!existsSync(new URL(f, dir))) continue;
+    const px: Pixels = readWide(new URL(f, dir));
+    for (const [sub, mark] of [['fijo/', '!'], ['color2/', '~']]) {
+      const u = new URL(sub + f, dir);
+      if (existsSync(u)) for (const k of readWide(u).keys()) { const c = px.get(k); if (c && !c.startsWith('!')) px.set(k, mark + c); }
+    }
+    const st = toStamp(px, `${what}/${extra}/${f}`, new Set());
+    if (st) others.set(f, { ...st, ox: st.ox - ax, oy: st.oy - ay });
+  }
+  return names
     .flatMap((f) => {
       const tinted = new Set<string>();
       const px: Pixels = readWide(new URL(f, root));
@@ -847,10 +865,17 @@ function accessories(root: URL, what: string, ax: number, ay: number, aboveGroun
         for (const k of readWide(fixUrl).keys()) { const c = px.get(k); if (c) { px.set(k, '!' + c); n++; } }
         if (!n) warn.push(`${what}/fijo/${f}: no coincide con ningún píxel de la prenda (se ignora)`);
       }
+      // color2/<same name>.png: the pixels of its second color (marked '~')
+      const twoUrl = new URL('color2/' + f, root);
+      if (existsSync(twoUrl)) for (const k of readWide(twoUrl).keys()) { const c = px.get(k); if (c && !c.startsWith('!')) px.set(k, '~' + c); }
       const st = toStamp(px, `${what}/${f}`, tinted);
       if (!st) { warn.push(`${what}/${f}: está vacío`); return []; }
       if (tinted.size) warn.push(`${what}/${f}: colores que no son grises (${[...tinted].join(', ')}): al teñir cambian de tono`);
-      return [{ name: f.replace(/^\d+-/, '').replace(/\.png$/i, '').replace(/[_-]+/g, ' '), ...st, ox: st.ox - ax, oy: st.oy - ay }];
+      const opt = opts[f.replace(/\.png$/i, '')] ?? {};
+      const bad = (opt.color ?? []).filter((c) => !/^#[0-9a-f]{6}$/i.test(c));
+      if (bad.length) warn.push(`${what}/opciones.json: ${f}: colores que no se entienden (${bad.join(', ')})`);
+      return [{ name: f.replace(/^\d+-/, '').replace(/\.png$/i, '').replace(/[_-]+/g, ' '), ...st, ox: st.ox - ax, oy: st.oy - ay,
+        color: bad.length ? undefined : opt.color?.map((c) => c.toLowerCase()), loose: !!opt.suelto, other: extra ? others.get(f) : undefined }];
     });
 }
 const headArt = accessories(HEAD_ART_DIR, 'ropa/cabeza', HX, HY);
@@ -863,6 +888,10 @@ const glassesArt = accessories(GLASSES_ART_DIR, 'ropa/lentes', HX, HY);
 // ropa/colas: tails, gray, in frame coordinates (the game moves them with the hips); ropa/audifonos: head-local
 const tailArt = accessories(TAIL_ART_DIR, 'ropa/colas', 0, 0, true);
 const phoneArt = accessories(PHONE_ART_DIR, 'ropa/audifonos', HX, HY);
+// ropa/capuchas: hoods, head-local, with their lining behind the head; ropa/capas and ropa/alas: on the back, they follow the neck
+const hoodArt = accessories(HOOD_ART_DIR, 'ropa/capuchas', HX, HY, false, 'atras');
+const capeArt = accessories(CAPE_ART_DIR, 'ropa/capas', ...NECKS.stand, false, 'frente');
+const wingArt = accessories(WING_ART_DIR, 'ropa/alas', ...NECKS.stand);
 // ropa/orejas: ears painted with the body's skin colors; the game recolors them with the player's
 // skin like the body, so the palette keeps the names: skin, shade, deep, line
 const EAR_KEYS: Record<string, string> = { [BODY_PAL.b]: 'skin', [BODY_PAL.s]: 'shade', [BODY_PAL.d]: 'deep', [BODY_PAL.o]: 'line' };
@@ -958,7 +987,9 @@ s.push('',
   'export interface GarmentArt { name: string; poses: Partial<Record<keyof typeof POSE_BITMAPS, ArtStamp>>; auto: string[] }',
   '/** An accessory drawn on parado.png (ropa/cabeza, cuernos, orejas, cara, lentes: head-local; ropa/cuello: relative to the neck anchor nk).',
   ' *  TAIL_ART: frame coordinates on parado (moved with the hips hp). EAR_ART palettes name the skin colors (skin, shade, deep, line): they take the player\'s skin. */',
-  'export interface AccessoryArt { name: string; ox: number; oy: number; rows: string[]; pal: string[] }');
+  '/** color: the colors it starts with (default white). loose: it does not press the hair. other: its part on the other side of the body',
+  ' *  (a hood\'s lining, behind the head; a cape\'s shoulders and clasp, in front). */',
+  'export interface AccessoryArt { name: string; ox: number; oy: number; rows: string[]; pal: string[]; color?: string[]; loose?: boolean; other?: ArtStamp }');
 const stampTs = (st: Stamp, ind: string) => `ox: ${st.ox}, oy: ${st.oy}, pal: ${JSON.stringify(st.pal).replace(/"/g, "'").replace(/,/g, ', ')},\n${ind}rows: ${tsRows(st.rows, ind)}`;
 for (const [nm, list] of [['TOP_ART', topArt], ['BOTTOM_ART', bottomArt], ['SOCK_ART', sockArt], ['SHOE_ART', shoeArt]] as const) {
   s.push(`export const ${nm}: GarmentArt[] = [`);
@@ -969,9 +1000,13 @@ for (const [nm, list] of [['TOP_ART', topArt], ['BOTTOM_ART', bottomArt], ['SOCK
   }
   s.push('];');
 }
-for (const [nm, list] of [['HEAD_ART', headArt], ['NECK_ART', neckArt], ['HORN_ART', hornArt], ['EAR_ART', earArt], ['FACE_ART', faceArt], ['GLASSES_ART', glassesArt], ['TAIL_ART', tailArt], ['PHONE_ART', phoneArt]] as const) {
+for (const [nm, list] of [['HEAD_ART', headArt], ['NECK_ART', neckArt], ['HORN_ART', hornArt], ['EAR_ART', earArt], ['FACE_ART', faceArt], ['GLASSES_ART', glassesArt], ['TAIL_ART', tailArt], ['PHONE_ART', phoneArt], ['HOOD_ART', hoodArt], ['CAPE_ART', capeArt], ['WING_ART', wingArt]] as const) {
   s.push(`export const ${nm}: AccessoryArt[] = [`);
-  for (const a of list) s.push(`  { name: '${a.name.replace(/'/g, "\\'")}', ${stampTs(a, '    ')} },`);
+  for (const a of list) {
+    const more = a as Partial<ReturnType<typeof accessories>[number]>;
+    const opt = (more.color ? `color: ['${more.color.join("', '")}'], ` : '') + (more.loose ? 'loose: true, ' : '') + (more.other ? `other: { ${stampTs(more.other, '      ')} },\n    ` : '');
+    s.push(`  { name: '${a.name.replace(/'/g, "\\'")}', ${opt}${stampTs(a, '    ')} },`);
+  }
   s.push('];');
 }
 s.push('/** Instruments held while playing, by name: a stamp per playing pose, drawn over the torso clothes (it leaves out where the arms go). */',
@@ -984,7 +1019,7 @@ for (const t of instruments) {
 s.push('};');
 s.push('');
 writeFileSync(GEN_FILE, s.join('\n'));
-console.log(`poses.gen.ts: ${poses.length} poses (${walkCount} de caminar), ${hairs.length} peinados y ${hairParts.reduce((n, [, l]) => n + l.length, 0)} partes de pelo, ${browLayers.length} cejas, ${mouthLayers.length} bocas, ${eyeLayers.length} ojos, ${pupilLayers.length} pupilas, ${topArt.length} prendas de torso (${topArt.reduce((n, t) => n + t.auto.length, 0)} poses automáticas), ${bottomArt.length} de piernas, ${sockArt.length} medias, ${shoeArt.length} calzados, ${headArt.length} accesorios de cabeza, ${neckArt.length} de cuello, ${hornArt.length} cuernos u orejas de animal, ${earArt.length} orejas, ${faceArt.length} de cara, ${glassesArt.length} lentes, ${pigtailL.length + pigtailB.length}+${pigtailR.length} coletas, ${tailArt.length} colas, ${phoneArt.length} audífonos`);
+console.log(`poses.gen.ts: ${poses.length} poses (${walkCount} de caminar), ${hairs.length} peinados y ${hairParts.reduce((n, [, l]) => n + l.length, 0)} partes de pelo, ${browLayers.length} cejas, ${mouthLayers.length} bocas, ${eyeLayers.length} ojos, ${pupilLayers.length} pupilas, ${topArt.length} prendas de torso (${topArt.reduce((n, t) => n + t.auto.length, 0)} poses automáticas), ${bottomArt.length} de piernas, ${sockArt.length} medias, ${shoeArt.length} calzados, ${headArt.length} accesorios de cabeza, ${neckArt.length} de cuello, ${hornArt.length} cuernos u orejas de animal, ${earArt.length} orejas, ${faceArt.length} de cara, ${glassesArt.length} lentes, ${pigtailL.length + pigtailB.length}+${pigtailR.length} coletas, ${tailArt.length} colas, ${phoneArt.length} audífonos, ${hoodArt.length} capuchas, ${capeArt.length} capas, ${wingArt.length} alas`);
 console.log(`  cabeza de parado: ${HH} filas (${HY} a ${HY + HH - 1}), ${HW} de ancho`);
 for (const h of headInfo) console.log('  ' + h);
 for (const w of warn) console.log('  aviso: ' + w);

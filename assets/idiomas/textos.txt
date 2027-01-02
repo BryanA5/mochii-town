@@ -352,6 +352,68 @@ esponjosa chica ¦ small fluffy ¦ маленький пушистый ¦ kecil 
 audifonos ¦ headphones ¦ наушники ¦ headphone
 audifonos grandes ¦ big headphones ¦ большие наушники ¦ headphone besar
 audifonos gato ¦ cat headphones ¦ наушники-кошка ¦ headphone kucing
+sombrero de bruja ¦ witch hat ¦ шляпа ведьмы ¦ topi penyihir
+sombrero de copa ¦ top hat ¦ цилиндр ¦ topi tinggi
+sombrero de paja ¦ straw hat ¦ соломенная шляпа ¦ topi jerami
+corona ¦ crown ¦ корона ¦ mahkota
+tiara ¦ tiara ¦ тиара ¦ tiara
+corona de flores ¦ flower crown ¦ венок из цветов ¦ mahkota bunga
+lazo grande ¦ big bow ¦ большой бант ¦ pita besar
+sombrero vaquero ¦ cowboy hat ¦ ковбойская шляпа ¦ topi koboi
+sombrero pirata ¦ pirate hat ¦ пиратская шляпа ¦ topi bajak laut
+gorro de cumpleanos ¦ party hat ¦ праздничный колпак ¦ topi ulang tahun
+aureola ¦ halo ¦ нимб ¦ lingkaran malaikat
+orejas oso ¦ bear ears ¦ медвежьи уши ¦ telinga beruang
+orejas raton ¦ mouse ears ¦ мышиные уши ¦ telinga tikus
+orejas perro caidas ¦ floppy dog ears ¦ висячие собачьи уши ¦ telinga anjing terkulai
+cuernos de carnero ¦ ram horns ¦ бараньи рога ¦ tanduk domba
+cuernos de reno ¦ reindeer antlers ¦ оленьи рога ¦ tanduk rusa
+antenas ¦ antennae ¦ усики ¦ antena
+cuerno de unicornio ¦ unicorn horn ¦ рог единорога ¦ tanduk unicorn
+rubor ¦ blush ¦ румянец ¦ rona pipi
+pecas ¦ freckles ¦ веснушки ¦ bintik-bintik
+bigotes de gato ¦ cat whiskers ¦ кошачьи усы ¦ kumis kucing
+antifaz ¦ eye mask ¦ полумаска ¦ topeng mata
+parche ¦ eye patch ¦ повязка на глаз ¦ penutup mata
+bigote ¦ mustache ¦ усы ¦ kumis
+barba ¦ beard ¦ борода ¦ janggut
+estrellitas ¦ little stars ¦ звёздочки ¦ bintang kecil
+cicatriz ¦ scar ¦ шрам ¦ bekas luka
+nariz roja ¦ red nose ¦ красный нос ¦ hidung merah
+lentes de corazon ¦ heart glasses ¦ очки-сердечки ¦ kacamata hati
+lentes de estrella ¦ star glasses ¦ очки-звёзды ¦ kacamata bintang
+lentes 3d ¦ 3D glasses ¦ 3D-очки ¦ kacamata 3D
+bandana ¦ bandana ¦ бандана ¦ bandana
+perlas ¦ pearls ¦ жемчуг ¦ mutiara
+collar corazon ¦ heart necklace ¦ кулон-сердце ¦ kalung hati
+cascabel ¦ bell collar ¦ ошейник с бубенчиком ¦ kalung lonceng
+collar de flores ¦ flower necklace ¦ цветочное ожерелье ¦ kalung bunga
+gorguera ¦ ruff collar ¦ жабо ¦ kerah renda
+medalla ¦ medal ¦ медаль ¦ medali
+capucha ¦ hood ¦ капюшон ¦ tudung
+capucha puntiaguda ¦ pointed hood ¦ остроконечный капюшон ¦ tudung runcing
+capucha de gato ¦ cat hood ¦ капюшон-кошка ¦ tudung kucing
+capucha de conejo ¦ bunny hood ¦ капюшон-кролик ¦ tudung kelinci
+capucha de oso ¦ bear hood ¦ капюшон-медведь ¦ tudung beruang
+capucha de rana ¦ frog hood ¦ капюшон-лягушка ¦ tudung katak
+capucha de dinosaurio ¦ dinosaur hood ¦ капюшон-динозавр ¦ tudung dinosaurus
+capucha de tiburon ¦ shark hood ¦ капюшон-акула ¦ tudung hiu
+capa larga ¦ long cape ¦ длинный плащ ¦ jubah panjang
+capa corta ¦ short cape ¦ короткий плащ ¦ jubah pendek
+capa real ¦ royal cape ¦ королевская мантия ¦ jubah kerajaan
+capa de vampiro ¦ vampire cape ¦ плащ вампира ¦ jubah vampir
+capa rota ¦ torn cape ¦ рваный плащ ¦ jubah robek
+capa estrellada ¦ starry cape ¦ звёздный плащ ¦ jubah berbintang
+alas de angel ¦ angel wings ¦ крылья ангела ¦ sayap malaikat
+alitas ¦ little wings ¦ крылышки ¦ sayap kecil
+alas de murcielago ¦ bat wings ¦ крылья летучей мыши ¦ sayap kelelawar
+alas de hada ¦ fairy wings ¦ крылья феи ¦ sayap peri
+alas de mariposa ¦ butterfly wings ¦ крылья бабочки ¦ sayap kupu-kupu
+alas de dragon ¦ dragon wings ¦ крылья дракона ¦ sayap naga
+Capuchas ¦ Hoods ¦ Капюшоны ¦ Tudung
+Alas ¦ Wings ¦ Крылья ¦ Sayap
+capas ¦ capes ¦ плащи ¦ jubah
+Capas para la espalda ¦ Capes ¦ Плащи ¦ Jubah
 normales ¦ normal ¦ обычные ¦ biasa
 cerrados ¦ closed ¦ закрытые ¦ tertutup
 felices ¦ happy ¦ счастливые ¦ senang

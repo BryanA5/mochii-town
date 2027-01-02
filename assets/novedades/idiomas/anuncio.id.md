@@ -1,5 +1,29 @@
-version: 0.1.6-beta
-titulo: Sekolah Mochii Town sudah buka!
+version: 0.1.7-beta
+titulo: Tudung, jubah, dan sayap sudah hadir!
+
+**🎀 58 aksesori baru untuk karaktermu!** Temukan di **Karakter**, di tab **aksesori**.
+
+![Karakter dengan tudung, jubah, sayap, dan topi baru](accesorios.png)
+
+- 🐸 **Tudung:** kucing, kelinci, beruang, katak, dinosaurus, hiu, dan lainnya. Rambut panjang keluar dari bawahnya, dan bisa ditambah tanduk, headphone, atau topi
+- 🧛 **Jubah:** panjang, pendek, kerajaan, vampir, robek, dan berbintang. Jubahnya berkibar saat kamu berjalan
+- 🦋 **Sayap:** malaikat, kelelawar, peri, kupu-kupu, naga, dan sayap mungil. Sayapnya juga mengepak!
+- 👑 **Untuk kepala:** topi penyihir, topi tinggi, topi koboi dan bajak laut, mahkota, tiara, mahkota bunga, pita, lingkaran malaikat, dan lainnya
+- 🦌 **Tanduk dan telinga:** beruang, tikus, anjing, domba jantan, rusa kutub, antena, dan unicorn
+- 🥸 **Wajah, kacamata, dan leher:** kumis, janggut, topeng, penutup mata, bintik wajah, kacamata hati dan bintang, mutiara, bandana, lonceng, dan lainnya
+
+Masing-masing dimulai dengan warnanya sendiri dan bisa kamu ubah. Banyak yang punya **dua warna**!
+
+## ✨ Hal kecil lainnya
+
+- 📱 **Game berjalan lebih lancar di ponsel**, terutama saat malam dan ketika ramai
+- 🏀 **Basket di ponsel:** tekan dan tahan untuk membidik, dan panduan menunjukkan arah bola
+- 💇 Rambut **utuh** kini berada di atas **dasar** dan **helai**, jadi lebih mudah dipadukan
+- 🔧 Di beberapa ponsel, browser tertutup sendiri setelah bermain beberapa saat. Sekarang sudah diperbaiki
+
+---
+
+# 🏫 Sekolah Mochii Town
 
 **🏫 Sekolah sudah membuka pintunya!** Cari di kota dan masuklah bersama temanmu: ada ruang kelas, perpustakaan, ruang seni, dan lapangan basket.
 

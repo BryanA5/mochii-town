@@ -46,6 +46,11 @@ export const HAIR_PART_DIRS = { atras: new URL('peinados/secciones/atras/', ASSE
 /** Animal tails (and wings): gray, tinted; they follow the hips. Headphones: gray, head-local like ropa/cuernos. */
 export const TAIL_ART_DIR = new URL('ropa/colas/', ASSETS);
 export const PHONE_ART_DIR = new URL('ropa/audifonos/', ASSETS);
+/** Hoods (head-local; atras/: their lining, behind the head), capes (behind the body; frente/: the shoulders and the
+ *  clasp, in front) and wings (behind everything): both relative to the neck anchor. */
+export const HOOD_ART_DIR = new URL('ropa/capuchas/', ASSETS);
+export const CAPE_ART_DIR = new URL('ropa/capas/', ASSETS);
+export const WING_ART_DIR = new URL('ropa/alas/', ASSETS);
 /** Instruments held in both hands: one folder each, a PNG (80x80, fixed colors) per playing pose. */
 export const INSTRUMENT_DIRS: Record<string, URL> = { guitarra: new URL('guitarra/', ASSETS), trompeta: new URL('trompeta/', ASSETS), violin: new URL('violin/', ASSETS), flauta: new URL('flauta/', ASSETS), piano: new URL('piano/', ASSETS) };
 /** Pupil files, in the order the game uses them (gaze directions). */

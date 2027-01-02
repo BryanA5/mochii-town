@@ -1,9 +1,53 @@
 // Lo escribe `npm run anuncio` desde assets/novedades/anuncio.md. No lo edites a mano.
 export const ANUNCIO: { id: string; version: string; titulo: string; bloques: any[]; idiomas?: Record<string, { titulo: string; bloques: any[] }> } = {
-  "id": "2027-01-01T01:11:44.048Z",
-  "version": "0.1.6-beta",
-  "titulo": "¡Abrió la escuela de Mochii Town!",
+  "id": "2027-01-02T01:27:59.805Z",
+  "version": "0.1.7-beta",
+  "titulo": "¡Llegaron las capuchas, las capas y las alas!",
   "bloques": [
+    {
+      "t": "p",
+      "html": "<b>🎀 ¡58 accesorios nuevos para tu personaje!</b> Búscalos en <b>Personajes</b>, en la pestaña <b>accesorios</b>."
+    },
+    {
+      "t": "img",
+      "file": "accesorios.png",
+      "alt": "Personajes con capuchas, capas, alas y sombreros nuevos"
+    },
+    {
+      "t": "ul",
+      "items": [
+        "🐸 <b>Capuchas:</b> gato, conejo, oso, rana, dinosaurio, tiburón y más. El pelo largo sale por debajo, y puedes sumarles cuernos, audífonos o un gorro",
+        "🧛 <b>Capas:</b> larga, corta, real, de vampiro, rota y estrellada. Ondean cuando caminas",
+        "🦋 <b>Alas:</b> de ángel, de murciélago, de hada, de mariposa, de dragón y unas alitas. ¡También aletean!",
+        "👑 <b>Para la cabeza:</b> sombrero de bruja, de copa, vaquero y pirata, corona, tiara, corona de flores, lazo, aureola y más",
+        "🦌 <b>Cuernos y orejas:</b> oso, ratón, perro, carnero, reno, antenas y unicornio",
+        "🥸 <b>Cara, lentes y cuello:</b> bigote, barba, antifaz, parche, pecas, lentes de corazón y de estrella, perlas, bandana, cascabel y más"
+      ]
+    },
+    {
+      "t": "p",
+      "html": "Cada uno empieza con su propio color y puedes cambiarlo. ¡Muchos tienen <b>dos colores</b>!"
+    },
+    {
+      "t": "h2",
+      "html": "✨ Otras cositas"
+    },
+    {
+      "t": "ul",
+      "items": [
+        "📱 <b>El juego va más fluido en celulares</b>, sobre todo de noche y cuando hay mucha gente",
+        "🏀 <b>Baloncesto en celular:</b> mantén presionado para apuntar, y una guía te muestra hacia dónde va el balón",
+        "💇 El cabello <b>completo</b> ahora va encima de la <b>base</b> y los <b>mechones</b>, para combinarlos mejor",
+        "🔧 En algunos celulares el navegador se cerraba solo después de jugar un rato. Ya está corregido"
+      ]
+    },
+    {
+      "t": "hr"
+    },
+    {
+      "t": "h1",
+      "html": "🏫 La escuela de Mochii Town"
+    },
     {
       "t": "p",
       "html": "<b>🏫 ¡La escuela ya abrió sus puertas!</b> Búscala en el pueblo y entra con tus amigos: tiene salón de clases, biblioteca, salón de arte y una cancha de baloncesto."
@@ -106,8 +150,52 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
   ],
   "idiomas": {
     "en": {
-      "titulo": "The Mochii Town school is open!",
+      "titulo": "Hoods, capes and wings are here!",
       "bloques": [
+        {
+          "t": "p",
+          "html": "<b>🎀 58 new accessories for your character!</b> Find them in <b>Characters</b>, in the <b>accessories</b> tab."
+        },
+        {
+          "t": "img",
+          "file": "accesorios.png",
+          "alt": "Characters with the new hoods, capes, wings and hats"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "🐸 <b>Hoods:</b> cat, bunny, bear, frog, dinosaur, shark and more. Long hair comes out from under them, and you can add horns, headphones or a hat",
+            "🧛 <b>Capes:</b> long, short, royal, vampire, torn and starry. They sway when you walk",
+            "🦋 <b>Wings:</b> angel, bat, fairy, butterfly, dragon and a tiny pair. They flap too!",
+            "👑 <b>For your head:</b> witch hat, top hat, cowboy and pirate hats, crown, tiara, flower crown, bow, halo and more",
+            "🦌 <b>Horns and ears:</b> bear, mouse, dog, ram, reindeer, antennae and unicorn",
+            "🥸 <b>Face, glasses and neck:</b> mustache, beard, mask, eye patch, freckles, heart and star glasses, pearls, bandana, bell and more"
+          ]
+        },
+        {
+          "t": "p",
+          "html": "Each one starts in its own color and you can change it. Many have <b>two colors</b>!"
+        },
+        {
+          "t": "h2",
+          "html": "✨ Other little things"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "📱 <b>The game runs smoother on phones</b>, especially at night and when there are lots of people",
+            "🏀 <b>Basketball on phones:</b> press and hold to aim, and a guide shows you where the ball will go",
+            "💇 <b>full</b> hair now goes over the <b>base</b> and the <b>locks</b>, so they combine better",
+            "🔧 On some phones the browser closed by itself after playing for a while. That is fixed"
+          ]
+        },
+        {
+          "t": "hr"
+        },
+        {
+          "t": "h1",
+          "html": "🏫 The Mochii Town school"
+        },
         {
           "t": "p",
           "html": "<b>🏫 The school has opened its doors!</b> Find it in town and go in with your friends: it has a classroom, a library, an art room and a basketball court."
@@ -210,8 +298,52 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
       ]
     },
     "ru": {
-      "titulo": "Школа Mochii Town открыта!",
+      "titulo": "Капюшоны, плащи и крылья уже здесь!",
       "bloques": [
+        {
+          "t": "p",
+          "html": "<b>🎀 58 новых аксессуаров для вашего персонажа!</b> Ищите их в разделе <b>Персонажи</b>, на вкладке <b>аксессуары</b>."
+        },
+        {
+          "t": "img",
+          "file": "accesorios.png",
+          "alt": "Персонажи в новых капюшонах, плащах, шляпах и с крыльями"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "🐸 <b>Капюшоны:</b> кошка, кролик, медведь, лягушка, динозавр, акула и другие. Длинные волосы видны из-под капюшона, а сверху можно добавить рога, наушники или шляпу",
+            "🧛 <b>Плащи:</b> длинный, короткий, королевский, вампирский, рваный и звёздный. Они колышутся при ходьбе",
+            "🦋 <b>Крылья:</b> ангела, летучей мыши, феи, бабочки, дракона и маленькие крылышки. Они ещё и машут!",
+            "👑 <b>Для головы:</b> шляпа ведьмы, цилиндр, ковбойская и пиратская шляпы, корона, тиара, венок из цветов, бант, нимб и другое",
+            "🦌 <b>Рога и уши:</b> медведь, мышь, собака, баран, олень, антенны и единорог",
+            "🥸 <b>Лицо, очки и шея:</b> усы, борода, маска, повязка на глаз, веснушки, очки-сердца и очки-звёзды, жемчуг, бандана, колокольчик и другое"
+          ]
+        },
+        {
+          "t": "p",
+          "html": "У каждого аксессуара свой начальный цвет, и его можно поменять. У многих <b>два цвета</b>!"
+        },
+        {
+          "t": "h2",
+          "html": "✨ Ещё немного нового"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "📱 <b>На телефонах игра идёт плавнее</b>, особенно ночью и когда вокруг много людей",
+            "🏀 <b>Баскетбол на телефоне:</b> нажмите и удерживайте, чтобы прицелиться, а подсказка покажет, куда полетит мяч",
+            "💇 Причёска из раздела <b>целиком</b> теперь ложится поверх разделов <b>основа</b> и <b>пряди</b>, поэтому их удобнее сочетать",
+            "🔧 На некоторых телефонах браузер сам закрывался после недолгой игры. Это исправлено"
+          ]
+        },
+        {
+          "t": "hr"
+        },
+        {
+          "t": "h1",
+          "html": "🏫 Школа Mochii Town"
+        },
         {
           "t": "p",
           "html": "<b>🏫 Школа открыла свои двери!</b> Найдите её в городке и заходите с друзьями: там есть класс, библиотека, художественная комната и баскетбольная площадка."
@@ -314,8 +446,52 @@ export const ANUNCIO: { id: string; version: string; titulo: string; bloques: an
       ]
     },
     "id": {
-      "titulo": "Sekolah Mochii Town sudah buka!",
+      "titulo": "Tudung, jubah, dan sayap sudah hadir!",
       "bloques": [
+        {
+          "t": "p",
+          "html": "<b>🎀 58 aksesori baru untuk karaktermu!</b> Temukan di <b>Karakter</b>, di tab <b>aksesori</b>."
+        },
+        {
+          "t": "img",
+          "file": "accesorios.png",
+          "alt": "Karakter dengan tudung, jubah, sayap, dan topi baru"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "🐸 <b>Tudung:</b> kucing, kelinci, beruang, katak, dinosaurus, hiu, dan lainnya. Rambut panjang keluar dari bawahnya, dan bisa ditambah tanduk, headphone, atau topi",
+            "🧛 <b>Jubah:</b> panjang, pendek, kerajaan, vampir, robek, dan berbintang. Jubahnya berkibar saat kamu berjalan",
+            "🦋 <b>Sayap:</b> malaikat, kelelawar, peri, kupu-kupu, naga, dan sayap mungil. Sayapnya juga mengepak!",
+            "👑 <b>Untuk kepala:</b> topi penyihir, topi tinggi, topi koboi dan bajak laut, mahkota, tiara, mahkota bunga, pita, lingkaran malaikat, dan lainnya",
+            "🦌 <b>Tanduk dan telinga:</b> beruang, tikus, anjing, domba jantan, rusa kutub, antena, dan unicorn",
+            "🥸 <b>Wajah, kacamata, dan leher:</b> kumis, janggut, topeng, penutup mata, bintik wajah, kacamata hati dan bintang, mutiara, bandana, lonceng, dan lainnya"
+          ]
+        },
+        {
+          "t": "p",
+          "html": "Masing-masing dimulai dengan warnanya sendiri dan bisa kamu ubah. Banyak yang punya <b>dua warna</b>!"
+        },
+        {
+          "t": "h2",
+          "html": "✨ Hal kecil lainnya"
+        },
+        {
+          "t": "ul",
+          "items": [
+            "📱 <b>Game berjalan lebih lancar di ponsel</b>, terutama saat malam dan ketika ramai",
+            "🏀 <b>Basket di ponsel:</b> tekan dan tahan untuk membidik, dan panduan menunjukkan arah bola",
+            "💇 Rambut <b>utuh</b> kini berada di atas <b>dasar</b> dan <b>helai</b>, jadi lebih mudah dipadukan",
+            "🔧 Di beberapa ponsel, browser tertutup sendiri setelah bermain beberapa saat. Sekarang sudah diperbaiki"
+          ]
+        },
+        {
+          "t": "hr"
+        },
+        {
+          "t": "h1",
+          "html": "🏫 Sekolah Mochii Town"
+        },
         {
           "t": "p",
           "html": "<b>🏫 Sekolah sudah membuka pintunya!</b> Cari di kota dan masuklah bersama temanmu: ada ruang kelas, perpustakaan, ruang seni, dan lapangan basket."

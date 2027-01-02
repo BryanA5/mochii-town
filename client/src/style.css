@@ -203,8 +203,8 @@ a.accent:hover { filter: brightness(1.15); }
 .igrid canvas { width: 72px; height: 72px; image-rendering: pixelated; }
 .igrid .x { font-size: 34px; color: #8d939c; }
 .grid button.on .x { color: #555; }
-.subtabs { display: flex; gap: 2px; border-bottom: 1px solid #3a3a3a; margin-bottom: 12px; }
-.subtabs button { background: none; border: none; color: var(--accent); padding: 8px 16px; cursor: pointer; border-radius: 4px 4px 0 0; font-size: 16px; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid #3a3a3a; margin-bottom: 12px; }
+.subtabs button { background: none; border: none; color: var(--accent); padding: 8px 16px; cursor: pointer; border-radius: 4px 4px 0 0; font-size: 16px; white-space: nowrap; }
 .subtabs button.on { background: #2e2e2e; color: #fff; }
 .check { display: flex; align-items: center; gap: 6px; margin: 6px 0; color: #ccc; cursor: pointer; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
@@ -572,7 +572,7 @@ a.accent:hover { filter: brightness(1.15); }
   .row { grid-template-columns: 1fr; gap: 6px; }
   .facerow { grid-template-columns: 1fr 40px; }
   .facerow > .fbody { grid-column: 1 / -1; }
-  .subtabs { overflow-x: auto; scrollbar-width: none; }
+  .subtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .subtabs button { padding: 8px 11px; font-size: 15px; white-space: nowrap; }
   .opts button { width: 56px; height: 56px; }
   .opts button canvas { width: 50px; height: 50px; }

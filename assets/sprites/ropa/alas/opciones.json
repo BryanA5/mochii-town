@@ -1,0 +1,36 @@
+{
+ "1-alas-de-angel": {
+  "color": [
+   "#ffffff"
+  ]
+ },
+ "2-alitas": {
+  "color": [
+   "#ffe3ee"
+  ]
+ },
+ "3-alas-de-murcielago": {
+  "color": [
+   "#4a3a5a",
+   "#8a4a9a"
+  ]
+ },
+ "4-alas-de-hada": {
+  "color": [
+   "#bdf0e6",
+   "#e3d2ff"
+  ]
+ },
+ "5-alas-de-mariposa": {
+  "color": [
+   "#3a3450",
+   "#ff9a4a"
+  ]
+ },
+ "6-alas-de-dragon": {
+  "color": [
+   "#4f7a5a",
+   "#a8c86a"
+  ]
+ }
+}

@@ -192,7 +192,7 @@ export function expressionBar(app: () => Appearance, current: () => Expression |
   /** The face in a card: the character's head without hair or hats, with this expression. */
   const bare = (a: Appearance): Appearance => {
     const none = { id: 0, c: [] };
-    return { ...a, hairFront: none, hairBack: none, hairBase: none, hairLocks: none, hairBangs: none, head: none, horns: none };
+    return { ...a, hairFront: none, hairBack: none, hairBase: none, hairLocks: none, hairBangs: none, head: none, horns: none, hood: none };
   };
   function card(a: Appearance, e: Expression, crop: [number, number, number, number]) {
     return icon(bare(a), e, crop);

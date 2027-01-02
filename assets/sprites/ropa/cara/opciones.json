@@ -1,0 +1,53 @@
+{
+ "5-rubor": {
+  "color": [
+   "#ffa3ad"
+  ]
+ },
+ "6-pecas": {
+  "color": [
+   "#c98a72"
+  ]
+ },
+ "7-bigotes-de-gato": {
+  "color": [
+   "#4a3a42"
+  ]
+ },
+ "8-antifaz": {
+  "color": [
+   "#7a4fb0",
+   "#ffd75e"
+  ]
+ },
+ "9-parche": {
+  "color": [
+   "#5a5260"
+  ]
+ },
+ "10-bigote": {
+  "color": [
+   "#7a5238"
+  ]
+ },
+ "11-barba": {
+  "color": [
+   "#8a5f42"
+  ]
+ },
+ "12-estrellitas": {
+  "color": [
+   "#ffd75e"
+  ]
+ },
+ "13-cicatriz": {
+  "color": [
+   "#c4687a"
+  ]
+ },
+ "14-nariz-roja": {
+  "color": [
+   "#f0434c"
+  ]
+ }
+}

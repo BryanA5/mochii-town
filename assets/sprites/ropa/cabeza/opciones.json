@@ -1,0 +1,71 @@
+{
+ "7-sombrero-de-bruja": {
+  "color": [
+   "#5b4a7e",
+   "#c46bd0"
+  ]
+ },
+ "8-sombrero-de-copa": {
+  "color": [
+   "#4a4657",
+   "#c8434c"
+  ]
+ },
+ "9-sombrero-de-paja": {
+  "color": [
+   "#f2cf7c",
+   "#d8434c"
+  ]
+ },
+ "10-corona": {
+  "color": [
+   "#ffd75e",
+   "#e0445a"
+  ],
+  "suelto": true
+ },
+ "11-tiara": {
+  "color": [
+   "#f4f2ff",
+   "#7fc8ff"
+  ],
+  "suelto": true
+ },
+ "12-corona-de-flores": {
+  "color": [
+   "#ff9ec4",
+   "#ffffff"
+  ],
+  "suelto": true
+ },
+ "13-lazo-grande": {
+  "color": [
+   "#ff7fa8"
+  ],
+  "suelto": true
+ },
+ "14-sombrero-vaquero": {
+  "color": [
+   "#a8714a",
+   "#5a3626"
+  ]
+ },
+ "15-sombrero-pirata": {
+  "color": [
+   "#4a4458",
+   "#e8b84a"
+  ]
+ },
+ "16-gorro-de-cumpleanos": {
+  "color": [
+   "#6fc3f2",
+   "#ffd75e"
+  ]
+ },
+ "17-aureola": {
+  "color": [
+   "#ffe27a"
+  ],
+  "suelto": true
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "7-orejas-oso": {
+  "color": [
+   "#9a6a48",
+   "#f2b8a8"
+  ]
+ },
+ "8-orejas-raton": {
+  "color": [
+   "#a9a4b4",
+   "#ffb3c4"
+  ]
+ },
+ "9-orejas-perro-caidas": {
+  "color": [
+   "#a5714b"
+  ]
+ },
+ "10-cuernos-de-carnero": {
+  "color": [
+   "#d9c3a0"
+  ]
+ },
+ "11-cuernos-de-reno": {
+  "color": [
+   "#a87850"
+  ]
+ },
+ "12-antenas": {
+  "color": [
+   "#4a4657",
+   "#ffd75e"
+  ]
+ },
+ "13-cuerno-de-unicornio": {
+  "color": [
+   "#fff3d6",
+   "#ffb8de"
+  ]
+ }
+}

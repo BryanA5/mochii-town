@@ -1,0 +1,41 @@
+{
+ "7-bandana": {
+  "color": [
+   "#d8434c",
+   "#ffffff"
+  ]
+ },
+ "8-perlas": {
+  "color": [
+   "#fff4ea"
+  ]
+ },
+ "9-collar-corazon": {
+  "color": [
+   "#ffd75e",
+   "#f0506a"
+  ]
+ },
+ "10-cascabel": {
+  "color": [
+   "#d8434c"
+  ]
+ },
+ "11-collar-de-flores": {
+  "color": [
+   "#ff7fa8",
+   "#ffb347"
+  ]
+ },
+ "12-gorguera": {
+  "color": [
+   "#ffffff"
+  ]
+ },
+ "13-medalla": {
+  "color": [
+   "#ffd75e",
+   "#4a7fe0"
+  ]
+ }
+}

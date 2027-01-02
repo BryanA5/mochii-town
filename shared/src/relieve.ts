@@ -15,6 +15,8 @@ export interface Layers {
   tone: Uint8Array;
   /** 1 = the main line of a garment or accessory. */
   line: Uint8Array;
+  /** 1 = the plain color of a hood; 2 = a cape or wings (any color). */
+  vol: Uint8Array;
   /** 1 = clothes, hair or an accessory; 0 = the bare body (it has its own shading). */
   art: Uint8Array;
   /** 1 = drawn on the face (eyes, brows, mouth): never in shadow, or the look is lost. */
@@ -31,7 +33,7 @@ const shine = (o: Out, i: number) => { const p = i * 4; for (let k = 0; k < 3; k
 
 /** The hair and the lines: before the face is drawn. head: where the head is (left, top, width). */
 export function relieveHair(o: Out, L: Layers, head: [number, number, number]) {
-  const { W, H, g, tone, line } = L, N = W * H, [hx, hy, hw] = head, cx = hx + hw / 2;
+  const { W, H, g, tone, line, vol } = L, N = W * H, [hx, hy, hw] = head, cx = hx + hw / 2;
   // (only the lines are looked at, and nothing is made per pixel: on a phone it has to be quick)
   const at: number[] = [], to: number[] = [], end = N - W;
   for (let i = W; i < end; i++) {
@@ -67,16 +69,30 @@ export function relieveHair(o: Out, L: Layers, head: [number, number, number]) {
     }
     x = e;
   }
+  // a hood: round like the head, darker at both sides, with the same shine (higher: it is bigger)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W;) {
+    if (vol[y * W + x] !== 1) { x++; continue; }
+    let e = x; while (e < W && vol[y * W + e] === 1) e++;
+    const n = e - x, mid = x < cx - 3 && e > cx + 3, left = (x + e) / 2 < cx, dark = n < 4 ? 0 : Math.min(3, Math.round(n * 0.25));
+    for (let a = x; a < e; a++) {
+      const i = y * W + a, toL = a - x, toR = e - 1 - a;
+      if ((mid || left) && toL < dark || (mid || !left) && toR < dark) { mul(o, i, HAIR_SIDE); continue; }
+      const d = (a + 0.5 - cx) / (hw / 2), band = Math.floor(y - (hy + d * d * 6));
+      if (d > -0.8 && d < 0.45 && band >= 0 && band < 3 && n > 5 && toL > dark + (band === 1 ? 0 : 1) && toR > dark + (band === 1 ? 0 : 1)) shine(o, i);
+    }
+    x = e;
+  }
 }
 
 /** How far down a layer's shadow goes on what is under it, by their heights (z). */
 function reach(from: number, to: number): number {
-  if (from >= 9) return to < 8.9 ? 3 : 0; // a hat
+  if (from >= 9) return to < 8.9 ? 3 : 0; // a hat (a tiara, a bow: a bit lower, 1)
   if (from >= 8.3) return to < 8.2 ? 1 : 0; // horns, headphones
+  if (from > 8.08 && from < 8.19) return to > 8.08 ? 0 : to > 6.9 ? 3 : 2; // a hood: on the hair, the face and the shoulders
   if (from >= 8) return to <= 7.5 ? (to > 6.9 ? 4 : 2) : 0; // the hair: on the face, on the clothes
   if (from >= 7.5) return 0; // glasses and face things: too thin
   if (from >= 6.9) return to <= 6 ? 2 : 0; // the head
-  if (from >= 6) return to < 6 ? 2 : 0; // the neck accessory
+  if (from >= 5.85) return to < 5.85 ? 2 : 0; // the neck accessory, the collar of a cape
   return to < from - 0.04 ? 1 : 0; // a garment on the next one
 }
 /**
@@ -84,10 +100,17 @@ function reach(from: number, to: number): number {
  * over it (under it, with a long fringe, only a soft touch next to the hair: the cheeks stay clean).
  */
 export function relieveShadows(o: Out, L: Layers, brow: number) {
-  const { W, H, z, g, ink, art, tone } = L;
+  const { W, H, z, g, ink, art, tone, vol } = L;
   for (let y = H - 1; y > 0; y--) for (let x = 0; x < W; x++) {
     const i = y * W + x;
     if (g[i] < 0 || ink[i]) continue;
+    if (vol[i] === 2) {
+      // on the back: in the shade of the whole body, at its sides too
+      let near = 9;
+      for (let k = 1; k <= 3 && near > k; k++) if ((x >= k && z[i - k] > 0.9) || (x + k < W && z[i + k] > 0.9) || (y >= k && z[i - k * W] > 0.9)) near = k;
+      if (near < 9) mul(o, i, near === 1 ? NEAR : SOFT);
+      continue;
+    }
     for (let k = 1; k <= 4 && y - k >= 0; k++) {
       const j = i - k * W;
       if (g[j] < 0) break;

@@ -29,6 +29,7 @@ const PIGTAIL_SLOTS: readonly ItemSlot[] = ['pigtailL', 'pigtailR'];
 
 /** The sections of the hair tab. */
 const HAIR_TAB: Record<string, ItemSlot[]> = { completo: ['hairFront'], base: ['hairBase'], flequillo: ['hairBangs'], mechones: ['hairLocks'], 'atrás': ['hairBack'], coletas: ['pigtailL', 'pigtailR'] };
+const ACC_TAB: Record<string, ItemSlot> = { cabeza: 'head', capuchas: 'hood', cuernos: 'horns', orejas: 'ears', 'audífonos': 'phones', cara: 'face', lentes: 'glasses', cuello: 'neck', capas: 'cape', alas: 'wings', colas: 'tail' };
 
 /** Item cards already drawn (by slot, item and colors), so the panel redraws fast. */
 const cardCache = new Map<string, HTMLCanvasElement>();
@@ -45,7 +46,7 @@ function itemCard(slot: ItemSlot, item: Appearance[ItemSlot], outlines: boolean)
   const bare = { ...structuredClone(newCharacter().appearance), skin: '#ff00ff', outlines };
   const withItem = { ...structuredClone(bare), [slot]: structuredClone(item) };
   // hair, pigtails and tails without the body: the part behind it shows too
-  const hair = HAIR_SLOTS.includes(slot) || slot === 'tail';
+  const hair = HAIR_SLOTS.includes(slot) || slot === 'tail' || slot === 'cape' || slot === 'wings';
   const relieve = RELIEVE.on;
   RELIEVE.on = relieve && hair; // its shadow on the body is not part of the item
   const fr = renderCharacter(withItem, 'stand', false, 0, {}, hair, true);
@@ -464,7 +465,10 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
         // each author's colors are the ones of that hair
         const cs = p === DESIGN_PATTERN && id !== a[slot].id ? c0.slice(0, 1) : c0;
         const own = a[slot].own;
-        a[slot] = { id, c: itemColors(slot, { id, c: cs, p }), ...(o ? { o } : {}), ...(p ? { p } : {}), ...(own ? { own } : {}) };
+        // a color nobody touched does not stay: the new item starts in its own (a brown hat, a red cape)
+        const was = CATALOG[slot][a[slot].id]?.colors ?? [];
+        const kept = isHair || slot === 'tail' ? cs : cs.map((v, i) => (v === was[i] ? '' : v));
+        a[slot] = { id, c: itemColors(slot, { id, c: kept, p }), ...(o ? { o } : {}), ...(p ? { p } : {}), ...(own ? { own } : {}) };
       }),
     ];
     // hair: the color patterns (one color for all, or several by regions), as cards of the hairstyle itself
@@ -520,7 +524,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
    */
   function faceCard(a: Appearance, drop: { mouth?: boolean; brows?: boolean; eyes?: boolean } = {}): Appearance {
     const none = { id: 0, c: [] };
-    const f: Appearance = { ...a, hairFront: none, hairBack: none, hairBase: none, hairLocks: none, hairBangs: none, head: none, horns: none, face: none, pigtailL: none, pigtailR: none, phones: none };
+    const f: Appearance = { ...a, hairFront: none, hairBack: none, hairBase: none, hairLocks: none, hairBangs: none, head: none, horns: none, face: none, pigtailL: none, pigtailR: none, phones: none, hood: none };
     if (drop.mouth) f.mouth = { id: 0 };
     if (drop.brows) f.brows = { ...a.brows, id: 0 };
     if (drop.eyes) f.eyes = structuredClone(newCharacter().appearance.eyes);
@@ -759,7 +763,7 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       if (s === 'calzado') rows.push(...itemSection('Calzado', 'shoes'));
       if (s === 'medias') rows.push(...itemSection('Medias', 'socks'));
     } else if (tab === 'accesorios') {
-      rows.push(subTabs('accesorios', ['cabeza', 'cuernos', 'orejas', 'audífonos', 'cara', 'lentes', 'cuello', 'colas']));
+      rows.push(subTabs('accesorios', ['cabeza', 'capuchas', 'cuernos', 'orejas', 'audífonos', 'cara', 'lentes', 'cuello', 'capas', 'alas', 'colas'], (n) => !!A[ACC_TAB[n]].id));
       const s = sub.accesorios;
       if (s === 'cabeza') rows.push(...itemSection('Accesorios de cabeza', 'head'));
       if (s === 'cuernos') rows.push(...itemSection('Cuernos y orejas de animal', 'horns'));
@@ -768,6 +772,9 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
       if (s === 'lentes') rows.push(...itemSection('Lentes', 'glasses'));
       if (s === 'cuello') rows.push(...itemSection('Accesorios de cuello', 'neck'));
       if (s === 'audífonos') rows.push(...itemSection('Audífonos', 'phones'));
+      if (s === 'capuchas') rows.push(...itemSection('Capuchas', 'hood'));
+      if (s === 'capas') rows.push(...itemSection('Capas para la espalda', 'cape'));
+      if (s === 'alas') rows.push(...itemSection('Alas', 'wings'));
       if (s === 'colas') rows.push(...itemSection('Colas', 'tail'));
     }
     panel.replaceChildren(...rows.filter((r): r is HTMLElement => !!r));

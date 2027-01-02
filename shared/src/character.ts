@@ -9,7 +9,7 @@ import { hexToRgb, isHex, outlineOf, shadowOf, deepOf, lightOf, mix, type RGB } 
 import { MARKINGS } from './markings.ts';
 import {
   POSE_BITMAPS, HEAD_ROWS, EYE_L as EYE_BOX_L, EYE_R as EYE_BOX_R, NOSE, HAIR_STYLES, BROW_LAYERS, MOUTH_LAYERS, EYE_LAYERS, PUPILS,
-  TOP_ART, BOTTOM_ART, SOCK_ART, SHOE_ART, HEAD_ART, NECK_ART, HORN_ART, EAR_ART, FACE_ART, GLASSES_ART, INSTRUMENT_ART,
+  TOP_ART, BOTTOM_ART, SOCK_ART, SHOE_ART, HEAD_ART, NECK_ART, HORN_ART, EAR_ART, FACE_ART, GLASSES_ART, WALK_FRAMES, HOOD_ART, CAPE_ART, WING_ART, INSTRUMENT_ART,
   PIGTAIL_LEFT, PIGTAIL_RIGHT, PIGTAIL_BACK, HAIR_BACKS, HAIR_BASES, HAIR_BANGS, HAIR_LOCKS, TAIL_ART, PHONE_ART, type PigtailBitmap,
   type PoseBitmap, type FaceLayer, type EyeBox, type ArtStamp, type AccessoryArt,
 } from './poses.gen.ts';
@@ -39,13 +39,15 @@ export const ANIMS: readonly Anim[] = ['idle', 'walk', 'run', 'sit', 'lie'];
 // Catalog
 
 export interface StyleDef { name: string; colors: string[]; slots?: string[] }
-export type ItemSlot = 'hairFront' | 'hairBack' | 'hairBase' | 'hairLocks' | 'hairBangs' | 'under' | 'top' | 'bottom' | 'shoes' | 'socks' | 'head' | 'face' | 'glasses' | 'neck' | 'horns' | 'ears' | 'pigtailL' | 'pigtailR' | 'tail' | 'phones';
-export const ITEM_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'hairBase', 'hairLocks', 'hairBangs', 'under', 'top', 'bottom', 'shoes', 'socks', 'head', 'face', 'glasses', 'neck', 'horns', 'ears', 'pigtailL', 'pigtailR', 'tail', 'phones'];
+export type ItemSlot = 'hairFront' | 'hairBack' | 'hairBase' | 'hairLocks' | 'hairBangs' | 'under' | 'top' | 'bottom' | 'shoes' | 'socks' | 'head' | 'face' | 'glasses' | 'neck' | 'horns' | 'ears' | 'pigtailL' | 'pigtailR' | 'tail' | 'phones' | 'hood' | 'cape' | 'wings';
+export const ITEM_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'hairBase', 'hairLocks', 'hairBangs', 'under', 'top', 'bottom', 'shoes', 'socks', 'head', 'face', 'glasses', 'neck', 'horns', 'ears', 'pigtailL', 'pigtailR', 'tail', 'phones', 'hood', 'cape', 'wings'];
 
 const NONE: StyleDef = { name: 'ninguno', colors: [] };
-/** The artist's art as catalog items: one color (white = exactly as drawn). */
-const artItems = (list: { name: string; poses?: Partial<Record<string, ArtStamp>> }[], slot: string): StyleDef[] => list.map((t) => (
-  t.poses?.stand?.pal.some(isSecond) ? { name: t.name, colors: ['#ffffff', '#ffffff'], slots: [slot, slot] } : { name: t.name, colors: ['#ffffff'], slots: [slot] }));
+/** The artist's art as catalog items: one color, or two (white = exactly as drawn), or the ones its opciones.json says it starts with. */
+const artItems = (list: { name: string; poses?: Partial<Record<string, ArtStamp>>; pal?: string[]; color?: string[]; other?: ArtStamp }[], slot: string): StyleDef[] => list.map((t) => {
+  const two = [t.poses?.stand?.pal, t.pal, t.other?.pal].some((p) => p?.some(isSecond));
+  return { name: t.name, colors: ['#ffffff', '#ffffff'].slice(0, two ? 2 : 1).map((w, i) => t.color?.[i] ?? w), slots: two ? [slot, slot] : [slot] };
+});
 /** The art stamp an art item shows on parado (for its automatic outline), or null. */
 function artStampOf(slot: ItemSlot, id: number): ArtStamp | null {
   if (slot === 'top') return TOP_ART[id - ART_FROM.top]?.poses.stand ?? null;
@@ -59,6 +61,9 @@ function artStampOf(slot: ItemSlot, id: number): ArtStamp | null {
   if (slot === 'glasses') return GLASSES_ART[id - 1] ?? null;
   if (slot === 'tail') return TAIL_ART[id - 1] ?? null;
   if (slot === 'phones') return PHONE_ART[id - 1] ?? null;
+  if (slot === 'hood') return HOOD_ART[id - 1] ?? null;
+  if (slot === 'cape') return CAPE_ART[id - 1] ?? null;
+  if (slot === 'wings') return WING_ART[id - 1] ?? null;
   return null;
 }
 /** An art palette color marked '!' keeps its drawn color: never tinted (the white of a Christmas hat). */
@@ -83,6 +88,17 @@ function artOutlineIdx(st: ArtStamp, second = false): number {
     }));
     v = n.indexOf(Math.max(...n));
     OUTLINE_IDX[0].set(st, v);
+  }
+  return v;
+}
+/** The palette index most of an art's inside is painted with (line: its outline's). */
+const PLAIN_IDX = new WeakMap<ArtStamp, number>();
+function plainIdx(st: ArtStamp, line: number): number {
+  let v = PLAIN_IDX.get(st);
+  if (v === undefined) {
+    const n = st.pal.map(() => 0);
+    for (const row of st.rows) for (const ch of row) if (ch !== '.' && parseInt(ch, 36) !== line) n[parseInt(ch, 36)]++;
+    PLAIN_IDX.set(st, (v = n.indexOf(Math.max(...n))));
   }
   return v;
 }
@@ -148,6 +164,10 @@ export const CATALOG: Record<ItemSlot, StyleDef[]> = {
   tail: [NONE, ...TAIL_ART.map((t) => ({ name: t.name, colors: [TAIL_DEFAULT], slots: ['Color de cola'] }))],
   /** Headphones (assets/sprites/ropa/audifonos). */
   phones: [NONE, ...artItems(PHONE_ART, 'Color')],
+  /** Hoods (assets/sprites/ropa/capuchas), capes (capas) and wings (alas). */
+  hood: [NONE, ...artItems(HOOD_ART, 'Color')],
+  cape: [NONE, ...artItems(CAPE_ART, 'Color')],
+  wings: [NONE, ...artItems(WING_ART, 'Color')],
 };
 /**
  * Item ids from these on are the artist's art (assets/sprites/ropa/): torso and leg clothes, head
@@ -248,6 +268,9 @@ export interface Appearance {
   pigtailR: Item;
   tail: Item;
   phones: Item;
+  hood: Item;
+  cape: Item;
+  wings: Item;
 }
 
 const none = (): Item => ({ id: 0, c: [] });
@@ -262,7 +285,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   outlines: false, respawn: false, noEyeShade: false, skinO: null,
   hairFront: none(), hairBack: none(), hairBase: none(), hairLocks: none(), hairBangs: none(), under: none(), top: none(), bottom: none(), shoes: none(), socks: none(),
   head: none(), face: none(), glasses: none(), neck: none(), horns: none(), ears: none(),
-  pigtailL: none(), pigtailR: none(), tail: none(), phones: none(),
+  pigtailL: none(), pigtailR: none(), tail: none(), phones: none(), hood: none(), cape: none(), wings: none(),
 };
 
 const hex = (v: unknown, def: string) => (isHex(v) ? (v.startsWith('#') ? v : '#' + v).toLowerCase() : def);
@@ -376,7 +399,7 @@ export function sanitizeAppearance(raw: unknown): Appearance {
 // (skin, hair, clothes, accessories; not the eyes or the face).
 
 /** Slots whose colors can have a custom outline. */
-export const OUTLINE_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'hairBase', 'hairLocks', 'hairBangs', 'top', 'bottom', 'shoes', 'socks', 'head', 'face', 'glasses', 'neck', 'horns', 'tail', 'phones', 'pigtailL', 'pigtailR'];
+export const OUTLINE_SLOTS: readonly ItemSlot[] = ['hairFront', 'hairBack', 'hairBase', 'hairLocks', 'hairBangs', 'top', 'bottom', 'shoes', 'socks', 'head', 'face', 'glasses', 'neck', 'horns', 'tail', 'phones', 'hood', 'cape', 'wings', 'pigtailL', 'pigtailR'];
 /** The custom outline of an item's color i, or null (automatic, or custom outlines off). */
 export function customOutline(app: Appearance, slot: ItemSlot, i: number): string | null {
   return app.outlines && OUTLINE_SLOTS.includes(slot) ? app[slot].o?.[i] ?? null : null;
@@ -479,6 +502,7 @@ class Buf {
   /** For the volume (relieve.ts): the hair's tone, the line of a drawing, and what is drawn on the face. */
   tone = new Uint8Array(N);
   line = new Uint8Array(N);
+  vol = new Uint8Array(N);
   ink = new Uint8Array(N);
   groups: string[] = [];
   colors: RGB[] = [];
@@ -505,7 +529,7 @@ class Buf {
     this.cov[i] = p.cov ?? 0;
     this.sh[i] = p.sh ?? 0;
     this.fo[i] = p.fo ? 1 : 0;
-    this.bm[i] = 0; this.sw[i] = 0; this.fx[i] = 0; this.tone[i] = 0; this.line[i] = 0;
+    this.bm[i] = 0; this.sw[i] = 0; this.fx[i] = 0; this.tone[i] = 0; this.line[i] = 0; this.vol[i] = 0;
     return i;
   }
   at(x: number, y: number) {
@@ -814,26 +838,31 @@ function hairRegions(h: HairLayers, pat: number) {
 /**
  * A hat presses the hair down: head-local pixels ("x,y") of a hairstyle that do not show with that hat
  * (what sticks out above it, and the volume beside it above its brim), and the ones that become outline
- * where the hair was cut.
+ * where the hair was cut. A hood covers the sides too: outside it, no hair until its bottom.
  */
 const PRESSED = new WeakMap<HairLayers, Map<string, { cut: Set<string>; edge: Set<string> }>>();
 function pressedHair(h: HairLayers, hat: AccessoryArt | undefined) {
   if (!hat) return null;
   let byHat = PRESSED.get(h);
   if (!byHat) PRESSED.set(h, (byHat = new Map()));
-  const known = byHat.get(hat.name);
+  const hood = HOOD_ART.includes(hat), key = (hood ? 'hood ' : '') + hat.name;
+  const known = byHat.get(key);
   if (known) return known;
   const top = new Map<number, number>(), low = new Map<number, number>();
   hat.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') { const X = hat.ox + x, Y = hat.oy + y; if (!top.has(X)) top.set(X, Y); low.set(X, Y); } }));
   const xs = [...top.keys()], xl = Math.min(...xs), xr = Math.max(...xs);
   const brim = (from: number, step: number) => Math.max(...[0, 1, 2].map((k) => low.get(from + k * step) ?? -99));
   const yl = brim(xl, 1), yr = brim(xr, -1);
+  // a hood: nothing beside it either, until the hair comes out from under it
+  const sides = new Map<number, [number, number]>(), under = Math.max(...low.values()) - 3;
+  if (hood) hat.rows.forEach((r, y) => sides.set(hat.oy + y, [hat.ox + r.search(/[^.]/), hat.ox + r.length - 1 - [...r].reverse().join('').search(/[^.]/)]));
+  const beside = (x: number, y: number) => { const s = sides.get(y) ?? [99, -99]; return y < under + Math.round(Math.max(0, xl + 5 - x, x - xr + 5) * 1.3) && (x < s[0] || x > s[1]); };
   const cut = new Set<string>(), edge = new Set<string>(), on = new Set<string>();
   for (const rows of [h.front, h.back]) rows.forEach((r, ry) => [...r].forEach((c, rx) => {
     if (c === '.') return;
     const x = h.x + rx, y = h.y + ry, d = x < xl ? xl - x : x > xr ? x - xr : 0;
     on.add(x + ',' + y);
-    if (d ? y < (x < xl ? yl : yr) - 2 + Math.round(d * 0.8) : y < (top.get(x) ?? -99)) cut.add(x + ',' + y);
+    if (hood ? beside(x, y) || y < (top.get(x) ?? -99) : d ? y < (x < xl ? yl : yr) - 2 + Math.round(d * 0.8) : y < (top.get(x) ?? -99)) cut.add(x + ',' + y);
   }));
   for (const k of on) {
     if (cut.has(k)) continue;
@@ -841,7 +870,7 @@ function pressedHair(h: HairLayers, hat: AccessoryArt | undefined) {
     if ([[0, -1], [-1, 0], [1, 0]].some(([dx, dy]) => cut.has(x + dx + ',' + (y + dy)))) edge.add(k);
   }
   const out = { cut, edge };
-  byHat.set(hat.name, out);
+  byHat.set(key, out);
   return out;
 }
 /**
@@ -853,6 +882,17 @@ function groundEnds(rows: string[], g: number): number[] | null {
   if (!row || !next || !/[^.]/.test(next)) return null;
   const on = (x: number) => (row[x] ?? '.') !== '.';
   return [...row].map((t, x) => (!on(x - 1) || !on(x + 1) ? 2 : !on(x - 2) || !on(x + 2) || t === '1' ? 1 : 0));
+}
+/** A cape or wings resting on the ground (g: its row, in the stamp's coordinates): what goes below is cut, with its outline. */
+function resting(st: ArtStamp, g: number): ArtStamp {
+  const at = g - st.oy, ends = groundEnds(st.rows, at);
+  if (!ends) return st.rows.length > at + 1 ? { ...st, rows: st.rows.slice(0, at + 1) } : st;
+  const line = artOutlineIdx(st).toString(36);
+  const rows = st.rows.slice(0, at + 1).map((row, y) => [...row].map((c, x) => {
+    const last = at - (ends[x] ?? 0);
+    return c === '.' || y > last ? '.' : y === last && (st.rows[y + 1]?.[x] ?? '.') !== '.' ? line : c;
+  }).join(''));
+  return { ...st, rows };
 }
 function drawHair(b: Buf, h: HairLayers | undefined, layer: 'front' | 'back', z: number, g: string, colors: string[], lines: (string | null)[], pat: number, hx: number, hy: number, hm: (x: number) => number, hat?: AccessoryArt) {
   if (!h) return;
@@ -1154,11 +1194,13 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
 
   // 2. overlays
   const { hx, hy } = pose;
-  const hat = HEAD_ART[app.head.id - ART_FROM.head];
+  const hoodArt = HOOD_ART[app.hood.id - 1], capeArt = CAPE_ART[app.cape.id - 1], wingArt = WING_ART[app.wings.id - 1];
+  // what presses the hair: the hood, or a hat (not a tiara or a bow: those sit on the hair)
+  const worn = HEAD_ART[app.head.id - ART_FROM.head], hat = hoodArt ?? (worn?.loose ? undefined : worn);
   /** One slot's hair. Pigtails take a whole hairstyle's color and outline unless they have their own. */
   const hair = (slot: ItemSlot, layer: 'front' | 'back', z: number) => {
     const it = app[slot], pig = slot === 'pigtailL' || slot === 'pigtailR', part = PART_ART[slot]?.[it.id - 1];
-    if (!it.id) return;
+    if (!it.id || (pig && hoodArt)) return; // under a hood, the pigtails go inside
     const cols = itemColors(slot, it), lines = cols.map((_, i) => customOutline(app, slot, i));
     if (pig && app.hairFront.id && !it.own) { cols[0] = itemColors('hairFront', app.hairFront)[0]; lines[0] = customOutline(app, 'hairFront', 0); }
     drawHair(b, slot === 'hairFront' ? HAIR_STYLES[it.id - 1] : part && layersOf(part, layer, pig), layer, z, pig ? 'pigtail' : slot === 'hairFront' && layer === 'back' ? 'hairBack' : slot, cols, lines, patternOf(slot, it), hx, hy, hm, pig ? undefined : hat);
@@ -1190,6 +1232,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
     const tint = artTint(slot), two = st.pal.some(isSecond), tint2 = two ? artTint(slot, 1) : tint;
     const idx = st.pal.map((c) => (isFixed(c) ? b.colorIdx(c.slice(1)) : isSecond(c) ? tint2(c.slice(1)) : tint(c)));
     const line = customOutline(app, slot, 0), lineAt = artOutlineIdx(st);
+    const plain = g === 'hoodArt' ? plainIdx(st, lineAt) : -1, back = g === 'capeArt' || g === 'wingArt';
     if (line) idx[lineAt] = b.colorIdx(line);
     const line2 = two ? customOutline(app, slot, 1) : null;
     if (line2) idx[artOutlineIdx(st, true)] = b.colorIdx(line2);
@@ -1199,7 +1242,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
       if (playing && z > 5.7 && z < 6 && armAt(x, y)) return;
       const up = g === 'topArt' && y < pose.hy + HH + RAISED && nearArm(x, y);
       const i = b.set(x, y, { z: up ? RAISED_Z.art : z, g, col: idx[parseInt(ch, 36)] });
-      if (i >= 0) { b.fx[i] = 1; if (parseInt(ch, 36) === lineAt) b.line[i] = 1; }
+      if (i >= 0) { b.fx[i] = 1; const k = parseInt(ch, 36); if (k === lineAt) b.line[i] = 1; if (back) b.vol[i] = 2; else if (k === plain) b.vol[i] = 1; }
     }));
   };
   /** A garment's stamp for this pose; a pose without one uses parado moved with the head. */
@@ -1232,6 +1275,19 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
     const dx = hp[0] - sp[0], dy = Math.min(hp[1] - sp[1], ANCHOR_Y - (tailArt.oy + tailArt.rows.length - 1));
     drawArt(tailArt, 'tail', 0.6, 'tailArt', (x, y) => [x + dx, y + dy]);
   }
+  // on the back: the wings behind everything, the cape over the pigtails and under the tail and the long hair.
+  // They follow the neck. Walking, the wings beat a little and the cape trails behind.
+  const [nx, ny] = pose.bm.nk, step = /^walk(\d+)$/.exec(poseName), phase = step ? (+step[1] / WALK_FRAMES) * 2 * Math.PI : 0;
+  const moving = !!step || poseName === 'skate1' || poseName === 'skate2';
+  if (wingArt) drawArt(resting(wingArt, ANCHOR_Y - ny), 'wings', 0.2, 'wingArt', (x, y) => [nx + x, ny + y + (step ? Math.round((Math.max(0, Math.abs(x) - 4) / 40) * 4 * Math.sin(phase)) : 0)]);
+  if (capeArt) {
+    const long = capeArt.rows.length;
+    drawArt(resting(capeArt, ANCHOR_Y - ny), 'cape', 0.5, 'capeArt', (x, y) => {
+      const t = Math.max(0, y - capeArt.oy) / long;
+      return [nx + x - (moving ? Math.round(t ** 1.5 * (3 + 1.5 * Math.sin(phase + 2 * t))) : 0), ny + y];
+    });
+    if (capeArt.other) drawArt(capeArt.other, 'cape', 5.9, 'capeFront', (x, y) => [nx + x, ny + y]);
+  }
   const neckArt = NECK_ART[app.neck.id - ART_FROM.neck];
   if (neckArt) drawArt(neckArt, 'neck', 6, 'neckArt', (x, y) => [pose.bm.nk[0] + x, pose.bm.nk[1] + y]);
   // face things and glasses: over the eyes and mouth (z > 7), under the front hair; mirrored with the head
@@ -1246,7 +1302,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   hair('hairBangs', 'front', FRINGE_Z);
   // ears (in the head's skin colors): over the head, under the front hair
   const earArt = EAR_ART[app.ears.id - 1];
-  if (earArt) {
+  if (earArt && !hoodArt) {
     const hc = hexToRgb(app.earC ?? app.headC ?? app.skin);
     const own = app.earC ? app.earO : app.headC ? app.headO : app.skinO;
     const line = app.outlines && own ? hexToRgb(own) : outlineOf(hc);
@@ -1261,11 +1317,21 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   // horns and animal ears: over the front hair, under hats
   const hornArt = HORN_ART[app.horns.id - 1];
   if (hornArt) drawArt(hornArt, 'horns', 8.5, 'hornArt', (x, y) => [hx + hm(x), hy + y]);
+  // the hood: over the front hair, under raised arms, horns (they come through it), headphones and hats; its lining, behind the head
+  if (hoodArt) {
+    const at = (x: number, y: number): [number, number] => [hx + hm(x), hy + y];
+    if (hoodArt.other) drawArt(hoodArt.other, 'hood', 1.1, 'hoodBack', at);
+    // a hat over the hood presses its tip (or its animal ears) down: nothing of it above the hat's lower edge
+    const low = new Map<number, number>();
+    if (worn && !worn.loose) worn.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') low.set(worn.ox + x, worn.oy + y); }));
+    const xs = [...low.keys()], xl = Math.min(...xs), xr = Math.max(...xs);
+    drawArt(hoodArt, 'hood', 8.1, 'hoodArt', (x, y) => (y < (low.get(Math.max(xl, Math.min(xr, x))) ?? -99) ? [x, -999] : at(x, y)));
+  }
   // headphones: over the front hair and the horns, under hats
   const phoneArt = PHONE_ART[app.phones.id - 1];
   if (phoneArt) drawArt(phoneArt, 'phones', 8.7, 'phoneArt', (x, y) => [hx + hm(x), hy + y]);
   const headArt = HEAD_ART[app.head.id - ART_FROM.head];
-  if (headArt) drawArt(headArt, 'head', 9, 'headArt', (x, y) => [hx + hm(x), hy + y]);
+  if (headArt) drawArt(headArt, 'head', headArt.loose ? 8.95 : 9, 'headArt', (x, y) => [hx + hm(x), hy + y]);
 
   // 3. ground shadow + outlines (the artist's pixels keep their own outline)
   const out = new Uint8ClampedArray(N * 4);
@@ -1327,7 +1393,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
       out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = 255;
     }
 
-  const layered = { W: FULL_W, H: FULL_H, z: b.z, g: b.g, tone: b.tone, line: b.line, art: b.fx, ink: b.ink };
+  const layered = { W: FULL_W, H: FULL_H, z: b.z, g: b.g, tone: b.tone, line: b.line, vol: b.vol, art: b.fx, ink: b.ink };
   if (RELIEVE.on) relieveHair(out, layered, [PAD_X + hx + Math.min(hm(0), hm(HW - 1)), PAD_TOP + hy, HW]);
   stampFace(out, b, hx + faceX, hy + faceY, app, hm, gaze, skinLine, face.tears);
   if (RELIEVE.on) relieveShadows(out, layered, PAD_TOP + hy + Math.min(EYE_BOX_L.y, EYE_BOX_R.y));

@@ -1,5 +1,29 @@
-version: 0.1.6-beta
-titulo: The Mochii Town school is open!
+version: 0.1.7-beta
+titulo: Hoods, capes and wings are here!
+
+**🎀 58 new accessories for your character!** Find them in **Characters**, in the **accessories** tab.
+
+![Characters with the new hoods, capes, wings and hats](accesorios.png)
+
+- 🐸 **Hoods:** cat, bunny, bear, frog, dinosaur, shark and more. Long hair comes out from under them, and you can add horns, headphones or a hat
+- 🧛 **Capes:** long, short, royal, vampire, torn and starry. They sway when you walk
+- 🦋 **Wings:** angel, bat, fairy, butterfly, dragon and a tiny pair. They flap too!
+- 👑 **For your head:** witch hat, top hat, cowboy and pirate hats, crown, tiara, flower crown, bow, halo and more
+- 🦌 **Horns and ears:** bear, mouse, dog, ram, reindeer, antennae and unicorn
+- 🥸 **Face, glasses and neck:** mustache, beard, mask, eye patch, freckles, heart and star glasses, pearls, bandana, bell and more
+
+Each one starts in its own color and you can change it. Many have **two colors**!
+
+## ✨ Other little things
+
+- 📱 **The game runs smoother on phones**, especially at night and when there are lots of people
+- 🏀 **Basketball on phones:** press and hold to aim, and a guide shows you where the ball will go
+- 💇 **full** hair now goes over the **base** and the **locks**, so they combine better
+- 🔧 On some phones the browser closed by itself after playing for a while. That is fixed
+
+---
+
+# 🏫 The Mochii Town school
 
 **🏫 The school has opened its doors!** Find it in town and go in with your friends: it has a classroom, a library, an art room and a basketball court.
 

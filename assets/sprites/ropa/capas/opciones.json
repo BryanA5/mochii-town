@@ -1,0 +1,34 @@
+{
+ "1-capa-larga": {
+  "color": [
+   "#4a5f9e"
+  ]
+ },
+ "2-capa-corta": {
+  "color": [
+   "#d8434c"
+  ]
+ },
+ "3-capa-real": {
+  "color": [
+   "#b8323f"
+  ]
+ },
+ "4-capa-de-vampiro": {
+  "color": [
+   "#3a3444",
+   "#c8323f"
+  ]
+ },
+ "5-capa-rota": {
+  "color": [
+   "#6a6478"
+  ]
+ },
+ "6-capa-estrellada": {
+  "color": [
+   "#3c3a78",
+   "#ffe27a"
+  ]
+ }
+}

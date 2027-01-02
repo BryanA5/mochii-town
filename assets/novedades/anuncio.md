@@ -62,8 +62,32 @@
     Todo lo que esté entre  <!- -  y  - ->  (sin los espacios) no se muestra,
     como este bloque. Sirve para dejarte notas o esconder algo sin borrarlo.
 -->
-version: 0.1.6-beta
-titulo: ¡Abrió la escuela de Mochii Town!
+version: 0.1.7-beta
+titulo: ¡Llegaron las capuchas, las capas y las alas!
+
+**🎀 ¡58 accesorios nuevos para tu personaje!** Búscalos en **Personajes**, en la pestaña **accesorios**.
+
+![Personajes con capuchas, capas, alas y sombreros nuevos](accesorios.png)
+
+- 🐸 **Capuchas:** gato, conejo, oso, rana, dinosaurio, tiburón y más. El pelo largo sale por debajo, y puedes sumarles cuernos, audífonos o un gorro
+- 🧛 **Capas:** larga, corta, real, de vampiro, rota y estrellada. Ondean cuando caminas
+- 🦋 **Alas:** de ángel, de murciélago, de hada, de mariposa, de dragón y unas alitas. ¡También aletean!
+- 👑 **Para la cabeza:** sombrero de bruja, de copa, vaquero y pirata, corona, tiara, corona de flores, lazo, aureola y más
+- 🦌 **Cuernos y orejas:** oso, ratón, perro, carnero, reno, antenas y unicornio
+- 🥸 **Cara, lentes y cuello:** bigote, barba, antifaz, parche, pecas, lentes de corazón y de estrella, perlas, bandana, cascabel y más
+
+Cada uno empieza con su propio color y puedes cambiarlo. ¡Muchos tienen **dos colores**!
+
+## ✨ Otras cositas
+
+- 📱 **El juego va más fluido en celulares**, sobre todo de noche y cuando hay mucha gente
+- 🏀 **Baloncesto en celular:** mantén presionado para apuntar, y una guía te muestra hacia dónde va el balón
+- 💇 El cabello **completo** ahora va encima de la **base** y los **mechones**, para combinarlos mejor
+- 🔧 En algunos celulares el navegador se cerraba solo después de jugar un rato. Ya está corregido
+
+---
+
+# 🏫 La escuela de Mochii Town
 
 **🏫 ¡La escuela ya abrió sus puertas!** Búscala en el pueblo y entra con tus amigos: tiene salón de clases, biblioteca, salón de arte y una cancha de baloncesto.
 
