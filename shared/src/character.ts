@@ -4,6 +4,7 @@
  * level, and is recolored from the player's skin and clothes. Hairstyles are the artist's pixels too
  * (recolored tone by tone); clothes accessories are overlays with automatic outlines. Runs in the browser and in Node (returns raw RGBA).
  */
+import { RELIEVE, relieveHair, relieveShadows } from './relieve.ts';
 import { hexToRgb, isHex, outlineOf, shadowOf, deepOf, lightOf, mix, type RGB } from './color.ts';
 import { MARKINGS } from './markings.ts';
 import {
@@ -475,6 +476,10 @@ class Buf {
   fx = new Uint8Array(N);
   /** 1 = a head pixel in the head's own color or a marking: its outline comes from that color. */
   hc = new Uint8Array(N);
+  /** For the volume (relieve.ts): the hair's tone, the line of a drawing, and what is drawn on the face. */
+  tone = new Uint8Array(N);
+  line = new Uint8Array(N);
+  ink = new Uint8Array(N);
   groups: string[] = [];
   colors: RGB[] = [];
   /** Each color's custom outline (undefined = automatic). */
@@ -500,7 +505,7 @@ class Buf {
     this.cov[i] = p.cov ?? 0;
     this.sh[i] = p.sh ?? 0;
     this.fo[i] = p.fo ? 1 : 0;
-    this.bm[i] = 0; this.sw[i] = 0; this.fx[i] = 0;
+    this.bm[i] = 0; this.sw[i] = 0; this.fx[i] = 0; this.tone[i] = 0; this.line[i] = 0;
     return i;
   }
   at(x: number, y: number) {
@@ -683,6 +688,25 @@ function buildBody(b: Buf, pose: PoseDef, hm: (x: number) => number, headX = 0, 
   }
   for (let i = 0; i < N; i++) if (b.t[i] >= 0) b.kn[i] = len.get(b.g[i] + ':' + b.t[i]) ?? 1;
 }
+/**
+ * The bare body of each pose, kept: it is the same for everyone and it was most of the time of a frame (on a phone,
+ * a jerk when people arrive). Only its pixels are kept (about 25 KB each).
+ */
+const BODY_KEYS = ['z', 'g', 't', 'k', 'kn', 'sh', 'fo', 'bm', 'sw'] as const;
+const BODIES = new Map<string, { at: number[]; groups: string[]; px: number[][] }>();
+function putBody(b: Buf, name: string, pose: PoseDef, flip: boolean, hm: (x: number) => number, headX: number, headY: number) {
+  const key = `${name}/${flip ? 1 : 0}/${headX}/${headY}`, kept = BODIES.get(key);
+  if (kept) {
+    b.groups = [...kept.groups];
+    BODY_KEYS.forEach((f, n) => { const to = b[f], from = kept.px[n]; for (let i = 0; i < from.length; i++) to[kept.at[i]] = from[i]; });
+    return;
+  }
+  buildBody(b, pose, hm, headX, headY);
+  const at: number[] = [];
+  for (let i = 0; i < N; i++) if (b.g[i] >= 0) at.push(i);
+  if (BODIES.size >= 160) BODIES.clear();
+  BODIES.set(key, { at, groups: [...b.groups], px: BODY_KEYS.map((f) => at.map((i) => b[f][i])) });
+}
 
 // ---------------------------------------------------------------------------------------------
 // Clothes covering body regions. k = position along the part, n = the part's length (so clothes
@@ -854,7 +878,7 @@ function drawHair(b: Buf, h: HairLayers | undefined, layer: 'front' | 'back', z:
       const k = regions ? Math.max(0, regions[ry][rx]) : 0;
       if (k && pat === DESIGN_PATTERN && h.mask?.[ry]?.[rx] !== '.' && t === h[layer][ry][rx]) t = '5'; // its author's exact color
       const i = b.set(hx + hm(h.x + rx), y, { z, g, col: (idx[k] ?? idx[0])[t] });
-      if (i >= 0) b.fx[i] = 1;
+      if (i >= 0) { b.fx[i] = 1; b.tone[i] = t === '7' ? 3 : +t; }
     }));
 }
 
@@ -911,7 +935,7 @@ function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: 
   const lashes = hexToRgb(E.lashes);
   const headG = b.groups.indexOf('head');
   const at = (lx: number, ly: number) => b.at(hx + hm(lx), hy + ly);
-  const put = (i: number, c: RGB) => { out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = 255; };
+  const put = (i: number, c: RGB) => { out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = 255; b.ink[i] = 1; };
   /** The color under a face pixel: the head's own color or marking there (else the skin). */
   const under = (i: number): [RGB, RGB] => {
     if (i >= 0 && b.hc[i]) { const c = b.colors[b.col[i]]; return [c, b.lines[b.col[i]] ?? outlineOf(c)]; }
@@ -943,7 +967,10 @@ function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: 
       const lx = l.x + rx;
       if (side !== undefined && sideOf(lx) !== side) return;
       const i = at(lx, l.y + ry);
-      if (free(i) && (!only || only.has(i))) put(i, keyAt(l.pal[parseInt(ch, 36)], i, sideOf(lx)));
+      if (!free(i) || (only && !only.has(i))) return;
+      const k = l.pal[parseInt(ch, 36)];
+      put(i, keyAt(k, i, sideOf(lx)));
+      if (k === 'skin' || k === 'shade' || k === 'deep') b.ink[i] = 0; // the skin around the eyes
     }));
   };
   // the eyes (each one its own style), and where they are white (the pupil may only go there)
@@ -1085,7 +1112,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   /** Head-local column -> head-local column (mirrored around the neck when the head is turned). */
   const hm = headFlip ? (lx: number) => 2 * NECK_X - lx : (lx: number) => lx;
   let b = new Buf();
-  buildBody(b, pose, hm, headX, headY);
+  putBody(b, POSE_BITMAPS[poseName] ? poseName : 'stand', pose, headFlip, hm, headX, headY);
   if (noBody) b = new Buf();
   const lie = pose.mode === 'lie';
 
@@ -1162,8 +1189,8 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   const drawArt = (st: ArtStamp, slot: ItemSlot, z: number, g: string, at: (x: number, y: number) => [number, number]) => {
     const tint = artTint(slot), two = st.pal.some(isSecond), tint2 = two ? artTint(slot, 1) : tint;
     const idx = st.pal.map((c) => (isFixed(c) ? b.colorIdx(c.slice(1)) : isSecond(c) ? tint2(c.slice(1)) : tint(c)));
-    const line = customOutline(app, slot, 0);
-    if (line) idx[artOutlineIdx(st)] = b.colorIdx(line);
+    const line = customOutline(app, slot, 0), lineAt = artOutlineIdx(st);
+    if (line) idx[lineAt] = b.colorIdx(line);
     const line2 = two ? customOutline(app, slot, 1) : null;
     if (line2) idx[artOutlineIdx(st, true)] = b.colorIdx(line2);
     st.rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
@@ -1172,7 +1199,7 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
       if (playing && z > 5.7 && z < 6 && armAt(x, y)) return;
       const up = g === 'topArt' && y < pose.hy + HH + RAISED && nearArm(x, y);
       const i = b.set(x, y, { z: up ? RAISED_Z.art : z, g, col: idx[parseInt(ch, 36)] });
-      if (i >= 0) b.fx[i] = 1;
+      if (i >= 0) { b.fx[i] = 1; if (parseInt(ch, 36) === lineAt) b.line[i] = 1; }
     }));
   };
   /** A garment's stamp for this pose; a pose without one uses parado moved with the head. */
@@ -1243,10 +1270,11 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
   // 3. ground shadow + outlines (the artist's pixels keep their own outline)
   const out = new Uint8ClampedArray(N * 4);
   const [scx, srx] = pose.shadow;
-  if (!face.noShadow) for (let y = ANCHOR_Y - 2; y <= ANCHOR_Y + 2; y++)
+  const [wide, deep, dark] = RELIEVE.on ? [2, 3.2, 82] : [0, 2.2, 60];
+  if (!face.noShadow) for (let y = ANCHOR_Y - 3; y <= ANCHOR_Y + 3; y++)
     for (let x = 0; x < FRAME_W; x++) {
-      const dx = (x + 0.5 - scx) / srx, dyy = (y + 0.5 - (ANCHOR_Y + 0.5)) / 2.2;
-      if (dx * dx + dyy * dyy <= 1) out[pxAt(x, y) * 4 + 3] = 60;
+      const dx = (x + 0.5 - scx) / (srx + wide), dyy = (y + 0.5 - (ANCHOR_Y + 0.5)) / deep;
+      if (dx * dx + dyy * dyy <= 1) out[pxAt(x, y) * 4 + 3] = dark;
     }
   const outline = new Uint8Array(N);
   for (let y = -PAD_TOP; y < FRAME_H; y++)
@@ -1299,7 +1327,10 @@ export function renderCharacter(appIn: Appearance, poseName: PoseName = 'stand',
       out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = 255;
     }
 
+  const layered = { W: FULL_W, H: FULL_H, z: b.z, g: b.g, tone: b.tone, line: b.line, art: b.fx, ink: b.ink };
+  if (RELIEVE.on) relieveHair(out, layered, [PAD_X + hx + Math.min(hm(0), hm(HW - 1)), PAD_TOP + hy, HW]);
   stampFace(out, b, hx + faceX, hy + faceY, app, hm, gaze, skinLine, face.tears);
+  if (RELIEVE.on) relieveShadows(out, layered, PAD_TOP + hy + Math.min(EYE_BOX_L.y, EYE_BOX_R.y));
   if (full) return { width: FULL_W, height: FULL_H, ox: PAD_X, oy: PAD_TOP, data: out };
   const cut = new Uint8ClampedArray(FRAME_W * FRAME_H * 4);
   for (let y = 0; y < FRAME_H; y++) cut.set(out.subarray(pxAt(0, y) * 4, pxAt(FRAME_W, y) * 4), y * FRAME_W * 4);

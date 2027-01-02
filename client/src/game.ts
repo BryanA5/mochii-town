@@ -1,3 +1,4 @@
+import { RELIEVE } from '../../shared/src/relieve.ts';
 import { ask, h, toast } from './dom.ts';
 import { checkForUpdate, holdUpdates } from './update.ts';
 import { VoteFx, playVote } from './votos.ts';
@@ -2104,6 +2105,11 @@ export function startGame(root: HTMLElement, meIn: Character, token: string | un
       ? Math.max(cMin, ZOOM1_K * Math.max(Math.ceil(Math.sqrt((cssW * cssH * rdpr * rdpr) / OLD_VIEW_AREA)), Math.round(rdpr)) / rdpr)
       : Math.max(cMin, Math.round(zoom * rdpr) / rdpr);
     scale = Math.max(1, Math.floor(c * Math.min(rdpr, WORLD_DPR) + 1e-6));
+    // not a whole number of screen pixels per world pixel (zoom 1): drawn bigger and shrunk smoothly, so all the
+    // pixels look the same size (stretched, some are twice as big as others: the faces suffer)
+    const uneven = !COARSE && RELIEVE.on && c * rdpr - scale > 0.05;
+    if (uneven) scale++;
+    if (canvas.style.imageRendering !== (uneven ? 'auto' : '')) canvas.style.imageRendering = uneven ? 'auto' : '';
     const vw = Math.ceil(cssW / c), vh = Math.ceil(cssH / c);
     if (canvas.width !== vw * scale || canvas.height !== vh * scale) { canvas.width = vw * scale; canvas.height = vh * scale; }
     canvas.style.width = `${vw * c}px`; canvas.style.height = `${vh * c}px`;

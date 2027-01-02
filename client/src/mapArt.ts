@@ -5,6 +5,7 @@
  * The objects' lights come from the map (tile property "luces"); the light garlands between the
  * candy-cane posts are drawn in code, and their bulbs light up at night too (see lighting.ts).
  */
+import { RELIEVE } from '../../shared/src/relieve.ts';
 import { MAPS, MAP_TILE as T, type MapObject } from '../../shared/src/map.gen.ts';
 
 // only the game's images (not the vista_previa ones)
@@ -91,6 +92,54 @@ function foodShadow(im: HTMLImageElement, o: MapObject, flats: Uint8ClampedArray
   return [c, x0, y0];
 }
 
+/** Snow outdoors, per channel: this much -> this much, and the contrast kept around it. */
+const SNOW = [[230, 232, 0.47], [237, 239, 0.47], [248, 254, 0.4]];
+/**
+ * The ground's tiles, quieter, so the characters stand out on them: the snow outdoors is lighter and cleaner (not the
+ * ice); indoors the lines and spots are softer (between planks, on the tiles). The pictures are not touched.
+ */
+function calmSheet(im: HTMLImageElement, outdoors: boolean): HTMLCanvasElement | HTMLImageElement {
+  if (!RELIEVE.on) return im;
+  const c = document.createElement('canvas');
+  c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), o = d.data;
+  if (outdoors) {
+    // the path and the snow closer to each other and lighter: no spot darker than a shadow
+    for (let i = 0; i < o.length; i += 4) {
+      const ice = o[i + 1] - o[i] >= 18, t = ice || o[i + 2] < o[i] ? 0 : Math.max(0, Math.min(1, (o[i] - 110) / 60));
+      if (t) SNOW.forEach(([from, to, k], n) => { o[i + n] += (to - (from - o[i + n]) * k - o[i + n]) * t; });
+    }
+  } else {
+    // by color, never by place (or the tiles' edges would show): each color gets closer to the one most seen with it
+    const tiles: Map<number, number>[] = [], rgb = (k: number) => [k >> 16, (k >> 8) & 255, k & 255];
+    const keyAt = (i: number) => (o[i] << 16) | (o[i + 1] << 8) | o[i + 2];
+    for (let ty = 0; ty < c.height; ty += T) for (let tx = 0; tx < c.width; tx += T) {
+      const count = new Map<number, number>();
+      for (let y = ty; y < Math.min(c.height, ty + T); y++) for (let px = tx; px < Math.min(c.width, tx + T); px++) {
+        const i = (y * c.width + px) * 4;
+        if (o[i + 3] === 255) count.set(keyAt(i), (count.get(keyAt(i)) ?? 0) + 1);
+      }
+      tiles.push(count);
+    }
+    const to = new Map<number, number[]>();
+    for (const k of new Set(tiles.flatMap((t) => [...t.keys()]))) {
+      const sum = new Map<number, number>(), [r, g, b] = rgb(k);
+      for (const t of tiles) if (t.has(k)) for (const [q, n] of t) {
+        const [qr, qg, qb] = rgb(q);
+        if (Math.max(Math.abs(qr - r), Math.abs(qg - g), Math.abs(qb - b)) <= 45) sum.set(q, (sum.get(q) ?? 0) + n);
+      }
+      let main = k, best = 0;
+      for (const [q, n] of sum) if (n > best) { best = n; main = q; }
+      to.set(k, rgb(main).map((v, n) => rgb(k)[n] + (v - rgb(k)[n]) * 0.42));
+    }
+    for (let i = 0; i < o.length; i += 4) if (o[i + 3] === 255) { const t = to.get(keyAt(i))!; o[i] = t[0]; o[i + 1] = t[1]; o[i + 2] = t[2]; }
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+
 const cached = new Map<string, Promise<MapArt>>();
 /** A map's art, built once (tried again if it failed). */
 export function loadMap(name: string): Promise<MapArt> {
@@ -124,7 +173,7 @@ async function build(name: string): Promise<MapArt> {
   const [ground, g] = canvas();
 
   // 1. ground tiles
-  const sheet = img.get(GROUND_IMAGE)!;
+  const sheet = calmSheet(img.get(GROUND_IMAGE)!, !MAPS[name].fondo);
   GROUND.forEach((id, i) => {
     if (id < 0) return;
     const c = id % GROUND_COLUMNS, r = Math.floor(id / GROUND_COLUMNS);

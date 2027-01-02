@@ -1,3 +1,4 @@
+import { RELIEVE } from '../../shared/src/relieve.ts';
 import { tr } from './idioma.ts';
 import { h, modal, toast } from './dom.ts';
 import { floatingFigure, previewBox } from './preview.ts';
@@ -45,9 +46,12 @@ function itemCard(slot: ItemSlot, item: Appearance[ItemSlot], outlines: boolean)
   const withItem = { ...structuredClone(bare), [slot]: structuredClone(item) };
   // hair, pigtails and tails without the body: the part behind it shows too
   const hair = HAIR_SLOTS.includes(slot) || slot === 'tail';
+  const relieve = RELIEVE.on;
+  RELIEVE.on = relieve && hair; // its shadow on the body is not part of the item
   const fr = renderCharacter(withItem, 'stand', false, 0, {}, hair, true);
   // without the body the face is still drawn: comparing with the bare frame (no body) takes it out
   const base = renderCharacter(bare, 'stand', false, 0, {}, hair, true);
+  RELIEVE.on = relieve;
   const W = fr.width, H = fr.height;
   const keep = new Uint8Array(W * H);
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
