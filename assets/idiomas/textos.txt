@@ -139,6 +139,7 @@ Pupila (izquierda) ¦ Pupil (left) ¦ Зрачок (левый) ¦ Pupil (kiri)
 La mirada de siempre. Con doble clic en el juego tus ojos miran hacia otro lado; /e los devuelve aquí. Las pupilas de la derecha son de un solo píxel. ¦ Your usual gaze. Double-clicking in the game makes your eyes look elsewhere; /e brings them back here. The pupils on the right are a single pixel. ¦ Обычный взгляд. Двойной клик в игре отводит глаза в сторону; /e возвращает их сюда. Зрачки справа — в один пиксель. ¦ Tatapan biasamu. Klik dua kali di game membuat matamu melihat ke arah lain; /e mengembalikannya. Pupil di sebelah kanan hanya satu piksel.
 Pestañas ¦ Eyelashes ¦ Ресницы ¦ Bulu mata
 Quitar sombreado de ojos ¦ Remove eye shading ¦ Убрать тень на глазах ¦ Hilangkan bayangan mata
+Punto de brillo en los ojos ¦ Sparkle in the eyes ¦ Блик в глазах ¦ Titik kilau di mata
 Cejas ¦ Eyebrows ¦ Брови ¦ Alis
 Color de cejas ¦ Eyebrow color ¦ Цвет бровей ¦ Warna alis
 Boca ¦ Mouth ¦ Рот ¦ Mulut

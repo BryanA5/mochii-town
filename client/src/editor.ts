@@ -586,6 +586,9 @@ export function openEditor(root: HTMLElement, original: Character, isNew: boolea
     const noShade = h('input', { type: 'checkbox', checked: A.noEyeShade }) as HTMLInputElement;
     noShade.onchange = () => update((a) => (a.noEyeShade = noShade.checked));
     rows.push(h('label.check', {}, noShade, ' Quitar sombreado de ojos'));
+    const dot = h('input', { type: 'checkbox', checked: !A.noEyeDot }) as HTMLInputElement;
+    dot.onchange = () => update((a) => (a.noEyeDot = !dot.checked));
+    rows.push(h('label.check', {}, dot, ' Punto de brillo en los ojos'));
     rows.push(h('div.section', {}, 'Cejas'));
     rows.push(grid(A.brows.id, BROW_STYLES.length, BROW_STYLES, CROP.face, (a, id) => (a.brows.id = id), true, (a) => faceCard(a, { mouth: true })));
     if (A.brows.id) rows.push(colorRow('Color de cejas', () => A.brows.c, (a, v) => (a.brows.c = v), DOTS[0]));

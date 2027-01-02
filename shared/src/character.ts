@@ -247,6 +247,8 @@ export interface Appearance {
   respawn: boolean;
   /** Without the eye shading: the grey row on the white under the lashes is plain white. */
   noEyeShade: boolean;
+  /** Without the white dot of light on each iris. */
+  noEyeDot: boolean;
   /** The skin's outline (null = automatic). */
   skinO: string | null;
   hairFront: Item;
@@ -283,7 +285,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   brows: { id: 0, c: '#b79aa2' },
   mouth: { id: 0 },
   blush: { on: false, c: '#ffb3c1' },
-  outlines: false, respawn: false, noEyeShade: false, skinO: null,
+  outlines: false, respawn: false, noEyeShade: false, noEyeDot: false, skinO: null,
   hairFront: none(), hairBack: none(), hairBase: none(), hairLocks: none(), hairBangs: none(), under: none(), top: none(), bottom: none(), shoes: none(), socks: none(),
   head: none(), face: none(), glasses: none(), neck: none(), horns: none(), ears: none(),
   pigtailL: none(), pigtailR: none(), tail: none(), phones: none(), hood: none(), cape: none(), wings: none(),
@@ -380,6 +382,7 @@ export function sanitizeAppearance(raw: unknown): Appearance {
     outlines: a.outlines === true,
     respawn: a.respawn === true,
     noEyeShade: a.noEyeShade === true,
+    noEyeDot: a.noEyeDot === true,
     skinO: isHex(a.skinO) ? hex(a.skinO, '') : null,
   } as Appearance;
   for (const s of ITEM_SLOTS) {
@@ -1090,7 +1093,7 @@ function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: 
   for (const side of [0, 1]) {
     const dir = gaze > 0 ? gaze : looks[side] % GAZES;
     const p = PUPILS[dir] ?? PUPILS[0];
-    if (looks[side] < GAZES) { layer(p, whiteAt, side); continue; }
+    if (looks[side] < GAZES) { layer(p, whiteAt, side); if (!app.noEyeDot) eyeDot(p, side); continue; }
     const [tx, ty] = tinyPupil(side, dir, whiteLocal[side]);
     const i = at(tx, ty);
     if (free(i) && whiteAt.has(i)) put(i, irises[side]);
@@ -1113,6 +1116,21 @@ function stampFace(out: Uint8ClampedArray, b: Buf, hx: number, hy: number, app: 
   }
   layer(MOUTH_LAYERS[app.mouth.id - 1]);
   if (tears !== undefined) stampTears(tears);
+
+  /** The dot of light: on the iris that shows, its left column and middle row (the upper one of two), so that it goes with the pupil wherever it looks. */
+  function eyeDot(p: FaceLayer | undefined, side: number) {
+    const seen: [number, number, number][] = [];
+    p?.rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
+      const lx = p.x + rx, ly = p.y + ry;
+      if (ch === '.' || p.pal[parseInt(ch, 36)] !== 'iris' || sideOf(lx) !== side) return;
+      const i = at(lx, ly);
+      if (free(i) && whiteAt.has(i)) seen.push([lx, ly, i]);
+    }));
+    if (seen.length < 4) return; // almost closed: no room for it
+    // a column the corner of the eye cuts to one pixel doesn't count: the dot would look like the white
+    const cols = [...new Set(seen.map(([x]) => x))].sort((a, c) => a - c).map((x) => seen.filter((q) => q[0] === x).sort((a, c) => a[1] - c[1])), col = cols.find((c) => c.length > 1);
+    if (col) put(col[(col.length - 1) >> 1][2], [255, 255, 255]);
+  }
 
   /** Tears: a wet line running down from each eye, and a drop that grows at its end and falls. */
   function stampTears(frame: number) {
